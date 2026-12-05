@@ -1,6 +1,6 @@
 -- Test 03: start_attempt (live/grace/replay/resume), save_answer, timers, log_violation, submit_attempt, check_answer.
 begin;
-set local search_path = public, extensions, pgtap;
+set local search_path = public, extensions;
 
 select plan(22);
 

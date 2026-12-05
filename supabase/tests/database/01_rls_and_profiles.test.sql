@@ -1,6 +1,6 @@
 -- Test 01: Auth trigger, profile onboarding, role escalation prevention, and core RLS policies.
 begin;
-set local search_path = public, extensions, pgtap;
+set local search_path = public, extensions;
 
 select plan(23);
 

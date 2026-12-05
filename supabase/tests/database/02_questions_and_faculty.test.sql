@@ -1,6 +1,6 @@
 -- Test 02: Faculty approval flow, pending faculty restrictions, and atomic create/update_question.
 begin;
-set local search_path = public, extensions, pgtap;
+set local search_path = public, extensions;
 
 select plan(22);
 

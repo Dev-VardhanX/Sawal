@@ -1,6 +1,6 @@
 -- Test 04: get_leaderboard (ranking, exclusions, visibility) and get_quiz_results (ownership & admin access).
 begin;
-set local search_path = public, extensions, pgtap;
+set local search_path = public, extensions;
 
 select plan(13);
 

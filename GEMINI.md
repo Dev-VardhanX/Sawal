@@ -20,12 +20,14 @@ content. There is no web admin portal. Everything is free-tier.
    `local.properties`, `google-services.json`, `*.jks`, `*.keystore`,
    `secrets.*`, service-role keys, or any file that may hold a secret.
 3. NEVER run a Supabase CLI command that touches a hosted project
-   (`supabase link`, `supabase db push`, any command with `--linked` or
-   `--db-url`, `supabase migration repair`, `supabase functions deploy`, and so
-   on), and never connect to a hosted database. Write migration files and give
-   the developer the exact commands; the DEVELOPER runs them. You may run
+   (`supabase link`, `supabase db push` with `--remote`, `--linked`, or
+   `--db-url`, any command with `--remote`, `--linked`, or `--db-url`,
+   `supabase migration repair`, `supabase functions deploy`, and so on), and
+   never connect to a hosted database. Write migration files and give the
+   developer the exact commands; the DEVELOPER runs them. You may run
    local-only commands (`supabase db reset`, `supabase test db`, without
-   `--linked` or `--db-url`) when the developer says the local stack is running.
+   `--remote`, `--linked`, or `--db-url`) when the developer says the local
+   stack is running.
 4. NEVER use any ERP data, ERP login, or college ERP website. The app has its
    own backend and its own accounts.
 5. NEVER put real keys, URLs, or credentials in code, docs, tests, or logs. Use
@@ -39,8 +41,9 @@ content. There is no web admin portal. Everything is free-tier.
 - **local:** Supabase in Docker (`supabase start`). Used for development and SQL
   tests.
 - **dev:** the hosted Supabase project for testing the app. Only the developer
-  runs `supabase link` and `supabase db push` against it, after checking
-  `supabase db push --dry-run`.
+  runs `supabase link`, `supabase db push --remote` (after checking
+  `supabase db push --remote --dry-run`), and `supabase test db --remote`
+  against it.
 - **prod:** a separate hosted project created at release time. It gets the same
   migrations and its own keys. Never touch it unless the developer names a
   release step explicitly in chat.
