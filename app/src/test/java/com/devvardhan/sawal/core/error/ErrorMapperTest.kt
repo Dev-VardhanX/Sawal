@@ -55,8 +55,36 @@ class ErrorMapperTest {
     @Test
     fun `maps domain server messages to friendly resources`() {
         assertEquals(
+            UiText.Resource(R.string.error_invalid_credentials),
+            ErrorMapper.mapHttpError(400, "Invalid login credentials"),
+        )
+        assertEquals(
+            UiText.Resource(R.string.error_email_already_registered),
+            ErrorMapper.mapHttpError(422, "User already registered"),
+        )
+        assertEquals(
+            UiText.Resource(R.string.error_email_not_confirmed),
+            ErrorMapper.mapHttpError(400, "Email not confirmed"),
+        )
+        assertEquals(
             UiText.Resource(R.string.error_duplicate_roll),
             ErrorMapper.mapHttpError(409, "College roll number is already registered"),
+        )
+        assertEquals(
+            UiText.Resource(R.string.error_invalid_year),
+            ErrorMapper.mapHttpError(400, "Year must be between 1 and 4"),
+        )
+        assertEquals(
+            UiText.Resource(R.string.error_profile_already_completed),
+            ErrorMapper.mapHttpError(403, "Profile has already been completed and cannot be changed"),
+        )
+        assertEquals(
+            UiText.Resource(R.string.error_forbidden),
+            ErrorMapper.mapHttpError(403, "Only active admins can review faculty accounts"),
+        )
+        assertEquals(
+            UiText.Resource(R.string.error_not_pending_faculty),
+            ErrorMapper.mapHttpError(400, "Target user is not a pending faculty request"),
         )
         assertEquals(
             UiText.Resource(R.string.error_quiz_not_started),

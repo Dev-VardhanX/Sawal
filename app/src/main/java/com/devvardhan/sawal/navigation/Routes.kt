@@ -2,9 +2,34 @@ package com.devvardhan.sawal.navigation
 
 import kotlinx.serialization.Serializable
 
-@Serializable
-data object SignInRoute
+sealed interface AppRoute
 
 @Serializable
-data object HomeRoute
+data object LoadingRoute : AppRoute
 
+@Serializable
+data object SignInRoute : AppRoute
+
+@Serializable
+data object RoleChoiceRoute : AppRoute
+
+@Serializable
+data object StudentProfileRoute : AppRoute
+
+@Serializable
+data object FacultyRequestRoute : AppRoute
+
+@Serializable
+data object PendingRoute : AppRoute
+
+@Serializable
+data object RejectedRoute : AppRoute
+
+@Serializable
+data object StudentHomeRoute : AppRoute
+
+@Serializable
+data object FacultyHomeRoute : AppRoute
+
+@Serializable
+data object AdminHomeRoute : AppRoute

@@ -11,6 +11,15 @@ import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 
 /**
+ * Lightweight typed exception usable by domain/repository layers and fake test
+ * repositories to carry HTTP-equivalent status codes and server error markers.
+ */
+class ServerErrorException(
+    val statusCode: Int,
+    override val message: String,
+) : Exception(message)
+
+/**
  * Maps internal network, Supabase, and unexpected exceptions to safe user-facing
  * string resources. Raw exception messages are never returned directly to the UI.
  */
@@ -35,10 +44,18 @@ object ErrorMapper {
         if (isConnectivityError(throwable)) {
             return UiText.Resource(R.string.error_no_internet)
         }
+        if (throwable is IllegalStateException && throwable.message == "Backend is not configured") {
+            return UiText.Resource(R.string.error_backend_not_configured)
+        }
 
         val restException = causeChain(throwable).filterIsInstance<RestException>().firstOrNull()
         if (restException != null) {
             return mapRestException(restException)
+        }
+
+        val serverException = causeChain(throwable).filterIsInstance<ServerErrorException>().firstOrNull()
+        if (serverException != null) {
+            return mapHttpError(statusCode = serverException.statusCode, rawMessage = serverException.message)
         }
 
         return UiText.Resource(R.string.error_generic)
@@ -83,12 +100,37 @@ object ErrorMapper {
     }
 
     private val domainMessageMap: List<Pair<String, Int>> = listOf(
+        // Supabase Auth
+        "invalid login credentials" to R.string.error_invalid_credentials,
+        "invalid_credentials" to R.string.error_invalid_credentials,
+        "user already registered" to R.string.error_email_already_registered,
+        "already been registered" to R.string.error_email_already_registered,
+        "email not confirmed" to R.string.error_email_not_confirmed,
+        "signup is disabled" to R.string.error_signup_disabled,
+        "password should be at least" to R.string.error_weak_password,
+        "weak_password" to R.string.error_weak_password,
+        // Profile onboarding & admin RPCs
         "college roll number is already registered" to R.string.error_duplicate_roll,
         "profiles_college_roll" to R.string.error_duplicate_roll,
+        "year must be between 1 and 4" to R.string.error_invalid_year,
+        "profile has already been completed" to R.string.error_profile_already_completed,
+        "target user is not a pending faculty request" to R.string.error_not_pending_faculty,
+        "target user profile not found" to R.string.error_not_found,
+        "profile not found" to R.string.error_not_found,
+        "only active admins" to R.string.error_forbidden,
+        "cannot review your own account" to R.string.error_forbidden,
+        "admins cannot" to R.string.error_forbidden,
+        "faculty account is already active" to R.string.error_forbidden,
+        "authentication required" to R.string.error_unauthorized,
+        "name must be between" to R.string.error_invalid_input,
+        "branch must be between" to R.string.error_invalid_input,
+        "section must be between" to R.string.error_invalid_input,
+        "college roll must be between" to R.string.error_invalid_input,
+        "department must be at most" to R.string.error_invalid_input,
+        // Quiz & attempt RPCs
         "has not started yet" to R.string.error_quiz_not_started,
         "time limit exceeded" to R.string.error_time_limit_exceeded,
         "already attempted this live quiz" to R.string.error_already_attempted,
         "answers are not available until the live quiz ends" to R.string.error_answers_locked,
     )
 }
-

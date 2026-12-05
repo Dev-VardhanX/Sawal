@@ -1,30 +1,177 @@
 package com.devvardhan.sawal.navigation
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.devvardhan.sawal.R
+import com.devvardhan.sawal.core.ui.ErrorState
+import com.devvardhan.sawal.core.ui.LoadingState
+import com.devvardhan.sawal.domain.model.AuthState
+import com.devvardhan.sawal.domain.model.UserRole
+import com.devvardhan.sawal.feature.admin.AdminHomeRouteScreen
+import com.devvardhan.sawal.feature.auth.AuthSessionUiState
+import com.devvardhan.sawal.feature.auth.AuthSessionViewModel
+import com.devvardhan.sawal.feature.auth.FacultyRequestRouteScreen
+import com.devvardhan.sawal.feature.auth.PendingScreen
+import com.devvardhan.sawal.feature.auth.RejectedScreen
+import com.devvardhan.sawal.feature.auth.RoleChoiceScreen
 import com.devvardhan.sawal.feature.auth.SignInRouteScreen
-import com.devvardhan.sawal.feature.home.HomePlaceholderScreen
+import com.devvardhan.sawal.feature.auth.StudentProfileRouteScreen
+import com.devvardhan.sawal.feature.home.FacultyHomeScreen
+import com.devvardhan.sawal.feature.home.StudentHomeScreen
 
 @Composable
 fun SawalNavHost(
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
+    authSessionViewModel: AuthSessionViewModel = hiltViewModel(),
 ) {
+    val sessionUiState by authSessionViewModel.uiState.collectAsStateWithLifecycle()
+    val targetRoute = resolveDestination(sessionUiState.authState)
+
+    // AuthState is the single authority for top-level routing and clears the back stack on change.
+    LaunchedEffect(targetRoute) {
+        navController.navigate(targetRoute) {
+            popUpTo(navController.graph.id) { inclusive = true }
+            launchSingleTop = true
+        }
+    }
+
     NavHost(
         navController = navController,
-        startDestination = SignInRoute,
+        startDestination = LoadingRoute,
         modifier = modifier,
     ) {
+        composable<LoadingRoute> {
+            AuthLoadingGate(
+                sessionUiState = sessionUiState,
+                onRetry = authSessionViewModel::retryProfileLoad,
+                onSignOut = authSessionViewModel::signOut,
+            )
+        }
         composable<SignInRoute> {
             SignInRouteScreen()
         }
-        composable<HomeRoute> {
-            HomePlaceholderScreen()
+        composable<RoleChoiceRoute> {
+            if (sessionUiState.authState is AuthState.NeedsOnboarding) {
+                RoleChoiceScreen(
+                    onSelectStudent = { navController.navigate(StudentProfileRoute) },
+                    onSelectFaculty = { navController.navigate(FacultyRequestRoute) },
+                    onSignOut = authSessionViewModel::signOut,
+                )
+            }
+        }
+        composable<StudentProfileRoute> {
+            if (sessionUiState.authState is AuthState.NeedsOnboarding) {
+                StudentProfileRouteScreen()
+            }
+        }
+        composable<FacultyRequestRoute> {
+            if (sessionUiState.authState is AuthState.NeedsOnboarding) {
+                FacultyRequestRouteScreen()
+            }
+        }
+        composable<PendingRoute> {
+            if (sessionUiState.authState is AuthState.Pending) {
+                PendingScreen(
+                    isRefreshing = sessionUiState.isRefreshing,
+                    error = sessionUiState.error,
+                    isNoInternet = sessionUiState.isNoInternet,
+                    onRefresh = authSessionViewModel::refreshProfile,
+                    onSignOut = authSessionViewModel::signOut,
+                )
+            }
+        }
+        composable<RejectedRoute> {
+            if (sessionUiState.authState is AuthState.Rejected) {
+                RejectedScreen(onSignOut = authSessionViewModel::signOut)
+            }
+        }
+        composable<StudentHomeRoute> {
+            val active = sessionUiState.authState as? AuthState.Active
+            if (active != null && active.role == UserRole.STUDENT) {
+                StudentHomeScreen(
+                    profile = active.profile,
+                    onSignOut = authSessionViewModel::signOut,
+                )
+            }
+        }
+        composable<FacultyHomeRoute> {
+            val active = sessionUiState.authState as? AuthState.Active
+            if (active != null && active.role == UserRole.FACULTY) {
+                FacultyHomeScreen(
+                    profile = active.profile,
+                    onSignOut = authSessionViewModel::signOut,
+                )
+            }
+        }
+        composable<AdminHomeRoute> {
+            val active = sessionUiState.authState as? AuthState.Active
+            if (active != null && active.role == UserRole.ADMIN) {
+                AdminHomeRouteScreen(
+                    adminProfile = active.profile,
+                    onSignOut = authSessionViewModel::signOut,
+                )
+            }
         }
     }
 }
 
+@Composable
+private fun AuthLoadingGate(
+    sessionUiState: AuthSessionUiState,
+    onRetry: () -> Unit,
+    onSignOut: () -> Unit,
+) {
+    Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+        val error = sessionUiState.error
+        if (error != null) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                ErrorState(
+                    title = if (sessionUiState.isNoInternet) {
+                        stringResource(R.string.error_no_internet_title)
+                    } else {
+                        null
+                    },
+                    message = error.asString(),
+                    onRetry = onRetry,
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = onSignOut,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(text = stringResource(R.string.action_sign_out))
+                }
+            }
+        } else {
+            LoadingState(modifier = Modifier.padding(innerPadding))
+        }
+    }
+}

@@ -1,0 +1,89 @@
+package com.devvardhan.sawal.data.repository
+
+import com.devvardhan.sawal.core.di.BackendConfig
+import com.devvardhan.sawal.core.di.DispatcherProvider
+import com.devvardhan.sawal.domain.model.AuthSession
+import com.devvardhan.sawal.domain.model.SignUpOutcome
+import com.devvardhan.sawal.domain.repository.AuthRepository
+import dagger.Lazy
+import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.providers.builtin.Email
+import io.github.jan.supabase.auth.status.SessionStatus
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class SupabaseAuthRepository @Inject constructor(
+    private val supabaseClient: Lazy<SupabaseClient>,
+    private val backendConfig: BackendConfig,
+    private val dispatchers: DispatcherProvider,
+) : AuthRepository {
+
+    override val sessionState: Flow<AuthSession>
+        get() = if (!backendConfig.isConfigured) {
+            flowOf(AuthSession.SignedOut)
+        } else {
+            supabaseClient.get().auth.sessionStatus
+                .map { status ->
+                    when (status) {
+                        is SessionStatus.Initializing -> AuthSession.Loading
+                        is SessionStatus.Authenticated -> {
+                            val userId = status.session.user?.id
+                            if (userId != null) {
+                                AuthSession.SignedIn(userId = userId)
+                            } else {
+                                AuthSession.SignedOut
+                            }
+                        }
+                        is SessionStatus.NotAuthenticated -> AuthSession.SignedOut
+                        is SessionStatus.RefreshFailure -> AuthSession.SignedOut
+                    }
+                }
+                .flowOn(dispatchers.io)
+        }
+
+    override suspend fun signIn(email: String, password: String) {
+        requireConfigured()
+        withContext(dispatchers.io) {
+            supabaseClient.get().auth.signInWith(Email) {
+                this.email = email.trim()
+                this.password = password
+            }
+        }
+    }
+
+    override suspend fun signUp(email: String, password: String): SignUpOutcome {
+        requireConfigured()
+        return withContext(dispatchers.io) {
+            val auth = supabaseClient.get().auth
+            auth.signUpWith(Email) {
+                this.email = email.trim()
+                this.password = password
+            }
+            if (auth.currentSessionOrNull() != null) {
+                SignUpOutcome.SIGNED_IN
+            } else {
+                SignUpOutcome.CHECK_EMAIL
+            }
+        }
+    }
+
+    override suspend fun signOut() {
+        if (!backendConfig.isConfigured) return
+        withContext(dispatchers.io) {
+            supabaseClient.get().auth.signOut()
+        }
+    }
+
+    private fun requireConfigured() {
+        check(backendConfig.isConfigured) {
+            "Backend is not configured"
+        }
+    }
+}

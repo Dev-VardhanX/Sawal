@@ -3,21 +3,101 @@
     <string name="sign_in_tagline">College MCQ &amp; Live Quiz Platform</string>
     <string name="backend_configured">Backend: configured</string>
     <string name="backend_not_configured">Backend: not configured</string>
-    <string name="sign_in_placeholder_note">Sign-in flow will be enabled in the next step.</string>
-    <string name="home_placeholder_title">Home</string>
-    <string name="home_placeholder_subtitle">Quiz dashboard placeholder.</string>
+
+    <!-- Common actions & states -->
     <string name="action_retry">Retry</string>
+    <string name="action_sign_out">Sign out</string>
+    <string name="action_refresh">Refresh status</string>
     <string name="state_loading">Loading…</string>
     <string name="state_empty_default_title">Nothing here yet</string>
     <string name="state_empty_default_message">Check back later or pull to refresh.</string>
+
+    <!-- Sign in / sign up -->
+    <string name="sign_in_title">Sign in</string>
+    <string name="sign_up_title">Create account</string>
+    <string name="label_email">Email</string>
+    <string name="label_password">Password</string>
+    <string name="password_supporting_min_length">At least 8 characters</string>
+    <string name="cd_show_password">Show password</string>
+    <string name="cd_hide_password">Hide password</string>
+    <string name="action_sign_in">Sign in</string>
+    <string name="action_sign_up">Sign up</string>
+    <string name="switch_to_sign_up">Need an account? Sign up</string>
+    <string name="switch_to_sign_in">Already have an account? Sign in</string>
+    <string name="sign_up_check_email">Account created. Check your email to confirm your address before signing in.</string>
+
+    <!-- Role choice -->
+    <string name="role_choice_title">Choose your role</string>
+    <string name="role_choice_subtitle">Select how you will use Sawal. This determines your onboarding setup.</string>
+    <string name="role_student_title">Student</string>
+    <string name="role_student_desc">Take live and open quizzes and view your scores.</string>
+    <string name="role_faculty_title">Faculty</string>
+    <string name="role_faculty_desc">Create subjects, questions, and quizzes (requires admin approval).</string>
+
+    <!-- Student onboarding -->
+    <string name="student_profile_title">Student profile</string>
+    <string name="student_profile_subtitle">Enter your college details once. Only an admin can edit them later.</string>
+    <string name="label_full_name">Full name</string>
+    <string name="label_branch">Branch</string>
+    <string name="label_year">Year (1–4)</string>
+    <string name="year_option_format">Year %1$d</string>
+    <string name="label_section">Section</string>
+    <string name="label_college_roll">College roll number</string>
+    <string name="action_complete_profile">Save and continue</string>
+
+    <!-- Faculty onboarding & pending / rejected -->
+    <string name="faculty_request_title">Faculty verification</string>
+    <string name="faculty_request_subtitle">Submit your details so a college admin can approve your faculty account.</string>
+    <string name="label_department_optional">Department (optional)</string>
+    <string name="action_submit_faculty_request">Submit request</string>
+    <string name="pending_title">Waiting for admin approval</string>
+    <string name="pending_message">Your faculty account request is pending review by an admin. Tap Refresh status once approved.</string>
+    <string name="rejected_title">Request not approved</string>
+    <string name="rejected_message">Your faculty access request was not approved. Please contact your department admin or sign out.</string>
+
+    <!-- Home screens -->
+    <string name="home_student_title">Student Home</string>
+    <string name="home_faculty_title">Faculty Home</string>
+    <string name="home_admin_title">Admin Home</string>
+    <string name="home_signed_in_user_format">%1$s · %2$s</string>
+    <string name="role_label_student">Student</string>
+    <string name="role_label_faculty">Faculty</string>
+    <string name="role_label_admin">Admin</string>
+    <string name="home_quizzes_coming_soon">Subjects and quizzes will appear here in the next steps.</string>
+    <string name="admin_pending_queue_title">Pending faculty approvals</string>
+    <string name="admin_pending_empty_title">No pending requests</string>
+    <string name="admin_pending_empty_message">All faculty requests have been reviewed.</string>
+    <string name="admin_no_department">No department specified</string>
+    <string name="admin_no_email">No email on file</string>
+    <string name="action_approve">Approve</string>
+    <string name="action_reject">Reject</string>
+
+    <!-- Validation & mapped errors -->
+    <string name="error_invalid_email">Enter a valid email address.</string>
+    <string name="error_password_too_short">Password must be at least 8 characters.</string>
+    <string name="error_name_required">Enter your full name (1–120 characters).</string>
+    <string name="error_branch_required">Enter your branch (1–80 characters).</string>
+    <string name="error_invalid_year">Year must be between 1 and 4.</string>
+    <string name="error_section_required">Enter your section (1–20 characters).</string>
+    <string name="error_college_roll_required">Enter your college roll number (1–40 characters).</string>
+    <string name="error_department_too_long">Department must be at most 120 characters.</string>
+
+    <string name="error_backend_not_configured">Backend is not configured in this build.</string>
     <string name="error_no_internet_title">No internet connection</string>
     <string name="error_no_internet">Please check your internet connection and try again.</string>
     <string name="error_timeout">The request timed out. Please try again.</string>
+    <string name="error_invalid_credentials">Incorrect email or password.</string>
+    <string name="error_email_already_registered">An account with this email already exists.</string>
+    <string name="error_email_not_confirmed">Please confirm your email address before signing in.</string>
+    <string name="error_signup_disabled">New sign-ups are currently disabled.</string>
+    <string name="error_weak_password">Choose a stronger password (at least 8 characters).</string>
     <string name="error_unauthorized">Your session has expired. Please sign in again.</string>
     <string name="error_forbidden">You do not have permission to perform this action.</string>
     <string name="error_not_found">The requested item could not be found.</string>
     <string name="error_conflict">This action conflicts with existing data.</string>
     <string name="error_duplicate_roll">This college roll number is already registered.</string>
+    <string name="error_profile_already_completed">Your profile is already completed and cannot be edited.</string>
+    <string name="error_not_pending_faculty">This user is no longer a pending faculty request.</string>
     <string name="error_quiz_not_started">This live quiz has not started yet.</string>
     <string name="error_time_limit_exceeded">Time limit exceeded. Your submission could not be accepted.</string>
     <string name="error_already_attempted">You have already attempted this live quiz.</string>
