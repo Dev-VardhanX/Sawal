@@ -1,0 +1,146 @@
+# Build order and decisions
+
+Version 2, 5 December 2026. Do one step at a time, in order. Do not start a step
+until the developer says so. Each step ends with its "done when" checks.
+
+## Part A: decisions (with reasons)
+
+| # | Decision | Reason |
+|---|---|---|
+| D1 | Separate app with its own Supabase project | Keeps data, keys, and risk separate from any other app |
+| D2 | No web admin portal; admin and faculty tools live in the app | One codebase, less work; server rules keep it safe |
+| D3 | No offline mode; Room is only a speed cache | Quizzes need the server clock and hidden answers |
+| D4 | Two quiz kinds: live and open; a live quiz becomes open after `ends_at` | Matches the HOD's wish: timed live quizzes, untimed practice later |
+| D5 | Same question set for everyone; optional shuffle of question and option order per student | Fair ranking and less copying; order saved per attempt |
+| D6 | Own-pace live quizzes first | Per-student shuffle makes a same-time (Kahoot-style) mode impossible; it is later and optional |
+| D7 | Timers: total time and per-question time, creator sets a default with overrides | Flexible for different quiz styles |
+| D8 | Server is the source of truth for grading, timers, eligibility, and reveal rules | Students cannot cheat by editing the app or the phone clock |
+| D9 | Answer keys live in a table students can never read | Row-level security guarantees it even if the app is modified |
+| D10 | Live-quiz answers are released only after `ends_at` | Early finishers cannot pass answers to others |
+| D11 | Leaderboard: score desc, then time asc; ranked only if joined within the grace period (default 5 minutes) | Fair to those who start on time; late joiners can still take part |
+| D12 | Leaderboard is polled every 5 seconds, not Realtime | Views cannot be subscribed to; avoids the free-tier 200 connection cap |
+| D13 | Anti-cheat is best effort: full screen, `FLAG_SECURE`, no back button, focus-loss logging, auto-submit after a limit | Android cannot fully lock a phone; detection plus flags is realistic |
+| D14 | Photo questions and photo options; images compressed to about 200 KB | Free storage is 1 GB; faster loading |
+| D15 | Sign-in: Google (main) and email with password; email confirmation OFF at first | Built-in email sending allows 2 emails per hour; free custom SMTP later for resets |
+| D16 | Students enter name, branch, year, section, college roll at first login; roll is unique; students cannot edit later | Reliable identification without college emails |
+| D17 | Faculty need admin approval before getting faculty powers | Anyone with a Google account can install the app |
+| D18 | Faculty questions go live immediately; admins can remove any | Faculty are trusted and approved; avoids an approval bottleneck |
+| D19 | Faculty create subjects and units; one shared question bank per subject | The app ships empty; faculty own the content |
+| D20 | Admins: the developer and the HOD | Setup and oversight |
+| D21 | CSV import dropped. Manual form first; Word, PDF, pasted-text import later; AI import later and optional | Teachers are not technical; CSV is too hard for them |
+| D22 | Word, PDF, and pasted-text import runs on the device with a parser and a preview screen | Free, private, and no AI cost |
+| D23 | Results: students get a share card (image); faculty get a PDF download; Excel-ready file later | No hosting needed; faculty need a file for records |
+| D24 | Everything free: Supabase free plan, Firebase Crashlytics, Android Studio, GitHub | The developer wants zero cost |
+| D25 | No deadline: about 4 weeks plus a pilot, quality first | The HOD wants the best result, not the fastest |
+
+## Part B: build order
+
+Order inside every step: database first, then data layer, then UI, then tests.
+
+### Week 1: foundation
+
+**S1. Database and security (SQL only, no Android code)**
+- Create: migrations for all tables in `docs/SYSTEM_DESIGN.md`, RLS policies, and
+  the functions `complete_profile`, `request_faculty`, `review_faculty`,
+  `set_role`, `create_question`, `update_question`, `start_attempt` (with
+  resume), `save_answer`, `log_violation`, `submit_attempt`, `check_answer`,
+  `get_leaderboard`, `get_quiz_results`.
+- Tests in `supabase/tests/`.
+- Done when: all SQL tests pass on a LOCAL Supabase, and tests prove that a
+  student cannot read `quiz_answer_keys`, removed questions, or other students'
+  attempts; cannot write attempts directly; cannot submit after the time limit;
+  cannot call `check_answer` on a live quiz before `ends_at`; cannot approve
+  themselves as faculty; cannot reuse a `college_roll`; and a pending faculty
+  member cannot create questions.
+
+**S2. Android project skeleton**
+- Create: Gradle setup, Hilt, theme, Navigation, Supabase client wiring through
+  `BuildConfig` fields, Crashlytics hook, base error and loading components.
+- Done when: the app builds, launches to a placeholder sign-in screen, and no
+  secret appears in the repo.
+
+**S3. Auth, profile, faculty approval**
+- Create: Google and email sign-in, role choice, student profile screen, faculty
+  pending screen, admin approval screen, role-based navigation.
+- Done when: a new student completes the profile and reaches Home; a new faculty
+  account sees the pending screen; an admin can approve it; a student cannot
+  reach faculty or admin screens even by calling the functions directly.
+
+**S4. Subjects and units**
+- Create: faculty create, edit subjects and units; admin rename, merge, archive;
+  students browse; Room cache with refresh.
+- Done when: an empty app shows a clear "create your first subject" state for
+  faculty and "nothing here yet" for students, and lists open instantly from cache.
+
+### Week 2: questions and open quizzes
+
+**S5. Question form**
+- Create: manual question form (body, options, correct option, explanation,
+  unit, optional image, optional time limit, lock option order), image
+  compression and upload, edit and remove own questions.
+- Done when: a faculty member adds a question with an image option and it
+  appears in the subject bank; a student cannot see it removed; invalid input is
+  rejected in the app and in SQL.
+
+**S6. Quiz builder (open quizzes first)**
+- Create: pick questions from the subject bank, set shuffle toggles, publish an
+  open quiz; the student quiz list.
+- Done when: a published open quiz shows up for students.
+
+**S7. Open quiz player**
+- Create: untimed player, instant `check_answer` feedback, result screen, mistake
+  review, attempt history storage.
+- Done when: a student completes an open quiz, sees score and review, and
+  retakes it; answers never appear in Room or logs for unfinished live quizzes.
+
+### Week 3: live quizzes
+
+**S8. Live quiz player**
+- Create: live quiz lobby, timers (total and per question), full screen,
+  `FLAG_SECURE`, back-button handling and the Leave dialog, focus-loss logging,
+  auto-save and resume, submit with retry, results after `ends_at`.
+- Done when: a live quiz runs end to end on two devices; killing and reopening
+  the app resumes the same question in the same order; a late submit is
+  rejected; a student who leaves the app too many times is auto-submitted and
+  flagged; answers unlock only after the window closes.
+
+**S9. Leaderboard and sharing**
+- Create: `get_leaderboard` screen with 5-second polling, grace-period ranking,
+  share result card, replay of an ended live quiz (untimed, unranked, answers
+  shown).
+- Done when: a student who joins inside the grace period is ranked; one who
+  joins later is not; replays never appear on the leaderboard.
+
+**S10. Faculty results**
+- Create: results screen with name, roll, section, score, time, violations;
+  replay attempts listed separately; PDF download.
+- Done when: a faculty member sees only their own quizzes' results; an admin
+  sees all; the PDF opens correctly on a phone.
+
+### Week 4: import, polish, pilot
+
+**S11. Word, PDF, pasted-text import**
+- Create: text extraction (`.docx`, PDF, ML Kit for scans), the parser, the
+  preview screen with highlighted problems, bulk add through `create_question`.
+- Done when: parser unit tests pass on at least 3 real sample documents from
+  teachers; nothing is saved until the teacher taps Add all.
+
+**S12. Polish and pilot**
+- Create: attempt history, weak topics, empty and error states, strings cleanup,
+  security review of all RLS policies and functions, APK build.
+- Done when: a pilot with a few faculty and about 10 students runs one live quiz
+  and one open quiz without data problems; the developer has a list of fixes.
+
+## Part C: after v1 (do not build unless asked)
+
+Bookmarks, search, multi-correct and true/false questions, Excel-ready export,
+AI question import, push notifications, same-time live mode, previous-year paper
+quizzes, negative marking, Hindi and English toggle.
+
+## Part D: open items for the developer (not for the agent)
+
+- App name and package id (needed for the Supabase and Firebase projects).
+- Google sign-in setup (OAuth client) for the new Supabase project.
+- Free custom SMTP later for password reset (Gmail app password or Brevo).
+- Three sample question documents from teachers, for S11.
+- Check Supabase and Gemini free-tier limits before the pilot.
