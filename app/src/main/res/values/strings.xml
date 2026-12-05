@@ -1,3 +1,29 @@
 <resources>
     <string name="app_name">Sawal</string>
+    <string name="sign_in_tagline">College MCQ &amp; Live Quiz Platform</string>
+    <string name="backend_configured">Backend: configured</string>
+    <string name="backend_not_configured">Backend: not configured</string>
+    <string name="sign_in_placeholder_note">Sign-in flow will be enabled in the next step.</string>
+    <string name="home_placeholder_title">Home</string>
+    <string name="home_placeholder_subtitle">Quiz dashboard placeholder.</string>
+    <string name="action_retry">Retry</string>
+    <string name="state_loading">Loading…</string>
+    <string name="state_empty_default_title">Nothing here yet</string>
+    <string name="state_empty_default_message">Check back later or pull to refresh.</string>
+    <string name="error_no_internet_title">No internet connection</string>
+    <string name="error_no_internet">Please check your internet connection and try again.</string>
+    <string name="error_timeout">The request timed out. Please try again.</string>
+    <string name="error_unauthorized">Your session has expired. Please sign in again.</string>
+    <string name="error_forbidden">You do not have permission to perform this action.</string>
+    <string name="error_not_found">The requested item could not be found.</string>
+    <string name="error_conflict">This action conflicts with existing data.</string>
+    <string name="error_duplicate_roll">This college roll number is already registered.</string>
+    <string name="error_quiz_not_started">This live quiz has not started yet.</string>
+    <string name="error_time_limit_exceeded">Time limit exceeded. Your submission could not be accepted.</string>
+    <string name="error_already_attempted">You have already attempted this live quiz.</string>
+    <string name="error_answers_locked">Answers will be available after the live quiz ends.</string>
+    <string name="error_rate_limited">Too many requests. Please wait a moment and try again.</string>
+    <string name="error_server">Server error. Please try again in a moment.</string>
+    <string name="error_invalid_input">Please check your input and try again.</string>
+    <string name="error_generic">Something went wrong. Please try again.</string>
 </resources>
