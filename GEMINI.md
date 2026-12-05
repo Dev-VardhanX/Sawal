@@ -19,9 +19,13 @@ content. There is no web admin portal. Everything is free-tier.
 2. NEVER read, open, print, copy, or search the contents of: `.env*`,
    `local.properties`, `google-services.json`, `*.jks`, `*.keystore`,
    `secrets.*`, service-role keys, or any file that may hold a secret.
-3. NEVER connect to, query, migrate, or modify a hosted or production Supabase
-   project. Write migration files and give the developer the exact commands to
-   run against a LOCAL Supabase (`supabase start`) or a staging project.
+3. NEVER run a Supabase CLI command that touches a hosted project
+   (`supabase link`, `supabase db push`, any command with `--linked` or
+   `--db-url`, `supabase migration repair`, `supabase functions deploy`, and so
+   on), and never connect to a hosted database. Write migration files and give
+   the developer the exact commands; the DEVELOPER runs them. You may run
+   local-only commands (`supabase db reset`, `supabase test db`, without
+   `--linked` or `--db-url`) when the developer says the local stack is running.
 4. NEVER use any ERP data, ERP login, or college ERP website. The app has its
    own backend and its own accounts.
 5. NEVER put real keys, URLs, or credentials in code, docs, tests, or logs. Use
@@ -29,6 +33,21 @@ content. There is no web admin portal. Everything is free-tier.
    developer fills in locally, and document the field names only.
 6. NEVER add paid services, paid SDKs, or anything that needs a billing account.
 7. NEVER delete or overwrite files outside this repo.
+
+## Environments
+
+- **local:** Supabase in Docker (`supabase start`). Used for development and SQL
+  tests.
+- **dev:** the hosted Supabase project for testing the app. Only the developer
+  runs `supabase link` and `supabase db push` against it, after checking
+  `supabase db push --dry-run`.
+- **prod:** a separate hosted project created at release time. It gets the same
+  migrations and its own keys. Never touch it unless the developer names a
+  release step explicitly in chat.
+- Never edit a migration that has already been pushed. Add a new migration
+  instead.
+- Dev and prod keys live only in the developer's `local.properties` (or CI
+  secrets), never in the repo. Dev uses fake data only.
 
 ## How to work
 

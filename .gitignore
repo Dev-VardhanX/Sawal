@@ -13,3 +13,12 @@
 .externalNativeBuild
 .cxx
 local.properties
+/.idea/deploymentTargetSelector.xml
+
+# Secrets and signing keys (never commit)
+.env*
+google-services.json
+**/google-services.json
+*.jks
+*.keystore
+secrets.*
