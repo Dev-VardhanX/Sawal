@@ -88,6 +88,9 @@ Notes:
 ## 5. Security model
 
 - RLS is enabled on every table.
+- Every new table needs RLS and explicit least-privilege GRANTs in the same
+  migration, because Supabase no longer auto-grants to API roles. Never GRANT
+  ALL. `anon` gets nothing unless the data is public.
 - **Students** can: read their own profile; read subjects and units; read
   non-removed questions and options; read published quizzes and their own
   attempts. They can NOT read `quiz_answer_keys`, removed questions, other

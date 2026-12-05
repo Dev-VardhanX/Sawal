@@ -102,6 +102,9 @@ content. There is no web admin portal. Everything is free-tier.
 
 - Every table has RLS enabled. Students cannot read `quiz_answer_keys`, removed
   questions, or other students' attempts.
+- Every new table needs RLS and explicit least-privilege GRANTs in the same
+  migration, because Supabase no longer auto-grants to API roles. Never GRANT
+  ALL. `anon` gets nothing unless the data is public.
 - Students never write attempts directly. Only the SQL functions listed in
   `docs/SYSTEM_DESIGN.md` can.
 - All SQL functions that change data are `security definer`, set a safe

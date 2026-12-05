@@ -2,7 +2,7 @@
 begin;
 set local search_path = public, extensions;
 
-select plan(23);
+select plan(28);
 
 -- Helper to create a user in auth.users (fires private.handle_new_user trigger).
 create function pg_temp.create_auth_user(p_id uuid, p_email text, p_meta jsonb default '{}'::jsonb)
@@ -107,11 +107,14 @@ select throws_ok(
     'Student cannot insert into profiles directly'
 );
 
-update public.profiles
-set role = 'admin', status = 'rejected', college_roll = '23CS999'
-where id = '11111111-1111-1111-1111-111111111101';
+select throws_ok(
+    $$update public.profiles set role = 'admin', status = 'rejected', college_roll = '23CS999' where id = '11111111-1111-1111-1111-111111111101'$$,
+    '42501',
+    null,
+    'Student cannot update profiles directly'
+);
 
--- Verify role, status, and college_roll remained unchanged after direct UPDATE attempt (0 rows matched by RLS).
+-- Verify role, status, and college_roll remained unchanged after direct UPDATE attempt.
 reset role;
 select is(
     (select role::text || ':' || status::text || ':' || college_roll from public.profiles where id = '11111111-1111-1111-1111-111111111101'),
@@ -285,22 +288,29 @@ select lives_ok(
     $$select public.start_attempt('33333333-3333-3333-3333-333333333301'::uuid)$$,
     'Student1 starts own open quiz attempt'
 );
-update public.quiz_attempts
-set score = 999, counts_for_leaderboard = true, status = 'submitted'
-where user_id = '11111111-1111-1111-1111-111111111101';
-
-delete from public.quiz_attempts
-where user_id = '11111111-1111-1111-1111-111111111101';
-
-update public.quiz_attempt_questions
-set is_correct = true, selected_option_ids = array[gen_random_uuid()]
-where attempt_id in (
-    select id from public.quiz_attempts where user_id = '11111111-1111-1111-1111-111111111101'
+select throws_ok(
+    $$update public.quiz_attempts set score = 999, counts_for_leaderboard = true, status = 'submitted' where user_id = '11111111-1111-1111-1111-111111111101'$$,
+    '42501',
+    null,
+    'Student1 cannot update quiz_attempts directly'
 );
-
-delete from public.quiz_attempt_questions
-where attempt_id in (
-    select id from public.quiz_attempts where user_id = '11111111-1111-1111-1111-111111111101'
+select throws_ok(
+    $$delete from public.quiz_attempts where user_id = '11111111-1111-1111-1111-111111111101'$$,
+    '42501',
+    null,
+    'Student1 cannot delete quiz_attempts directly'
+);
+select throws_ok(
+    $$update public.quiz_attempt_questions set is_correct = true, selected_option_ids = array[gen_random_uuid()] where attempt_id in (select id from public.quiz_attempts where user_id = '11111111-1111-1111-1111-111111111101')$$,
+    '42501',
+    null,
+    'Student1 cannot update quiz_attempt_questions directly'
+);
+select throws_ok(
+    $$delete from public.quiz_attempt_questions where attempt_id in (select id from public.quiz_attempts where user_id = '11111111-1111-1111-1111-111111111101')$$,
+    '42501',
+    null,
+    'Student1 cannot delete quiz_attempt_questions directly'
 );
 
 reset role;
