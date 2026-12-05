@@ -39,8 +39,8 @@ begin
         raise exception 'Branch must be between 1 and 80 characters'
             using errcode = '22023';
     end if;
-    if year is null or year not between 1 and 6 then
-        raise exception 'Year must be between 1 and 6'
+    if year is null or year not between 1 and 4 then
+        raise exception 'Year must be between 1 and 4'
             using errcode = '22023';
     end if;
     if char_length(v_section) not between 1 and 20 then

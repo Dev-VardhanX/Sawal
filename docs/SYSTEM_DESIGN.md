@@ -42,7 +42,7 @@ Android app (Kotlin, Compose)
 | faculty | choose Faculty at signup, then an admin approves | create subjects, questions, quizzes; see results |
 | admin | set manually in the dashboard (developer, HOD) | everything, plus approve faculty, remove content, fix profiles, change roles |
 
-`profiles.status`: `pending` (faculty waiting for approval), `active`,
+`profiles.status`: `incomplete` (new account before onboarding), `pending` (faculty waiting for approval), `active`,
 `rejected`. A faculty account with status other than `active` has no faculty
 powers. Students are `active` once the profile is complete.
 
@@ -80,6 +80,8 @@ Notes:
 - One shared question bank per subject: any active faculty member can use any
   non-removed question of a subject in a quiz. A faculty member edits only their
   own questions; admins edit or remove any.
+- `profiles.year` and `subjects.year` are `smallint` in `1..4`; `subjects.semester`
+  is `smallint` in `1..8`.
 - Add `updated_at` to tables the app caches, so the app can refresh only what
   changed.
 
@@ -101,6 +103,9 @@ Notes:
 - Answers and explanations for a live quiz are released only after `ends_at`.
 - Every data-changing function is `security definer`, sets a safe `search_path`,
   checks role and status inside, and is revoked from `public` and `anon`.
+- Internal RLS helpers, the `auth.users` signup trigger, and shared
+  grading/serialization helpers live in a `private` schema (not exposed by
+  PostgREST).
 
 ## 6. Server functions (RPC)
 
@@ -110,11 +115,11 @@ Notes:
 | `request_faculty(name, department)` | any signed-in user | Sets role faculty, status pending. |
 | `review_faculty(user_id, approve)` | admin | Sets status active or rejected. |
 | `set_role(user_id, role)` | admin | Changes a role. |
-| `create_question(...)` / `update_question(...)` | faculty, admin | Writes the question, its options, and its answer key in one transaction. Validates option count and the correct option(s). |
+| `create_question(subject_id, unit_id, body, options, correct_indices, explanation, image_url, type, time_limit_sec, lock_option_order)` / `update_question(question_id, unit_id, body, options, correct_indices, explanation, image_url, type, time_limit_sec, lock_option_order)` | faculty, admin | Writes the question, its options (`jsonb` array), and its answer key (`correct_indices`) in one transaction. Validates option count and the correct option(s). |
 | `start_attempt(quiz_id)` | active user | See 7.1. Returns questions WITHOUT answers. Resumes an unsubmitted attempt if one exists and is still within time. |
 | `save_answer(attempt_id, question_id, selected_option_ids)` | attempt owner | Saves one answer. Enforces time limits. |
 | `log_violation(attempt_id)` | attempt owner | Adds 1 to violations. Auto-submits at `max_violations`. |
-| `submit_attempt(attempt_id)` | attempt owner | Grades on the server and stores the score. |
+| `submit_attempt(attempt_id, forfeit default false)` | attempt owner | Grades on the server and stores the score (`submitted` or `forfeited`). |
 | `check_answer(question_id, option_id)` | active user | Returns correct or wrong plus the explanation. Only for open quizzes, or live quizzes after `ends_at`. |
 | `get_leaderboard(quiz_id)` | active user | Ranked rows for a live quiz. Respects `leaderboard_visibility`. |
 | `get_quiz_results(quiz_id)` | quiz owner, admin | All attempts with name, roll, section, score, time, violations, flags. |
@@ -170,8 +175,11 @@ negative marking.
 ### 7.5 Leaderboard
 
 - Rank by score descending, then `time_taken_sec` ascending.
-- Include only `counts_for_leaderboard = true` and `is_replay = false`.
-- Show full names, initials, or nothing, per `leaderboard_visibility`.
+- Include only `counts_for_leaderboard = true`, `is_replay = false`, and
+  `status = 'submitted'` (excludes replays, unranked, `forfeited`, and violation
+  `auto_submitted` attempts).
+- Show full names, initials, or nothing (0 rows when `hidden`), per
+  `leaderboard_visibility`.
 - During a live quiz the app polls `get_leaderboard` about every 5 seconds while
   the leaderboard screen is visible. No Realtime subscription in v1 (it avoids
   the 200 connection cap and views cannot be subscribed to).

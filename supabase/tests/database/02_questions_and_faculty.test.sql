@@ -2,7 +2,7 @@
 begin;
 set local search_path = public, extensions, pgtap;
 
-select plan(15);
+select plan(22);
 
 create function pg_temp.create_auth_user(p_id uuid, p_email text)
 returns void
@@ -89,12 +89,18 @@ select throws_ok(
     'Pending faculty cannot call create_question'
 );
 
--- 5. Pending faculty cannot insert into quiz_questions directly.
+-- 5. Pending faculty cannot insert into quiz_questions or quizzes directly.
 select throws_ok(
     $$insert into public.quiz_questions (subject_id, body, created_by) values ('22222222-2222-2222-2222-222222222211', 'Direct bypass', '11111111-1111-1111-1111-111111111201')$$,
     '42501',
     null,
     'Pending faculty cannot insert quiz_questions directly'
+);
+select throws_ok(
+    $$insert into public.quizzes (title, subject_id, kind, status, created_by) values ('Pending Quiz', '22222222-2222-2222-2222-222222222211', 'open', 'draft', '11111111-1111-1111-1111-111111111201')$$,
+    '42501',
+    null,
+    'Pending faculty cannot create quizzes'
 );
 
 -- 6. Admin rejects then user re-requests, then admin approves.
@@ -129,6 +135,18 @@ select throws_ok(
     null,
     'Rejected faculty cannot create questions'
 );
+select throws_ok(
+    $$insert into public.subjects (branch, year, semester, name, created_by) values ('CSE', 3, 5, 'Rejected Subject', '11111111-1111-1111-1111-111111111201')$$,
+    '42501',
+    null,
+    'Rejected faculty cannot create subjects'
+);
+select throws_ok(
+    $$insert into public.quizzes (title, subject_id, kind, status, created_by) values ('Rejected Quiz', '22222222-2222-2222-2222-222222222211', 'open', 'draft', '11111111-1111-1111-1111-111111111201')$$,
+    '42501',
+    null,
+    'Rejected faculty cannot create quizzes'
+);
 
 -- Re-request and get approved by admin.
 select lives_ok(
@@ -159,6 +177,20 @@ select set_config(
 select lives_ok(
     $$insert into public.subjects (branch, year, semester, name, created_by) values ('CSE', 3, 5, 'Networks', '11111111-1111-1111-1111-111111111201')$$,
     'Approved active faculty can create subjects'
+);
+
+select throws_ok(
+    $$insert into public.subjects (branch, year, semester, name, created_by) values ('CSE', 5, 5, 'Bad Year', '11111111-1111-1111-1111-111111111201')$$,
+    '23514',
+    null,
+    'subjects rejects year outside 1..4'
+);
+
+select throws_ok(
+    $$insert into public.subjects (branch, year, semester, name, created_by) values ('CSE', 4, 9, 'Bad Sem', '11111111-1111-1111-1111-111111111201')$$,
+    '23514',
+    null,
+    'subjects rejects semester outside 1..8'
 );
 
 select throws_ok(
@@ -252,6 +284,30 @@ select throws_ok(
     '42501',
     null,
     'Faculty cannot update another faculty member question'
+);
+
+-- Admin can edit and soft-remove any faculty question.
+set local role authenticated;
+select set_config(
+    'request.jwt.claims',
+    '{"sub":"11111111-1111-1111-1111-111111111203","role":"authenticated"}',
+    true
+);
+select is(
+    (public.update_question(
+        current_setting('test.created_qid')::uuid,
+        null,
+        'Admin Edited OS question',
+        '[{"body":"Admin 1"},{"body":"Admin 2"}]'::jsonb,
+        array[1],
+        'Admin explanation'
+    ) ->> 'body'),
+    'Admin Edited OS question',
+    'Active admin can edit any faculty question'
+);
+select lives_ok(
+    format($$update public.quiz_questions set removed = true where id = %L::uuid$$, current_setting('test.created_qid')),
+    'Active admin can remove any faculty question'
 );
 
 reset role;

@@ -2,7 +2,7 @@
 begin;
 set local search_path = public, extensions, pgtap;
 
-select plan(21);
+select plan(22);
 
 create function pg_temp.create_auth_user(p_id uuid, p_email text)
 returns void
@@ -188,7 +188,32 @@ select throws_ok(
     ),
     '42501',
     null,
-    'check_answer fails on a live quiz before ends_at'
+    'check_answer fails for student on a live quiz before ends_at'
+);
+
+-- Faculty is also blocked from check_answer on a live quiz before ends_at.
+set local role authenticated;
+select set_config(
+    'request.jwt.claims',
+    '{"sub":"11111111-1111-1111-1111-111111111304","role":"authenticated"}',
+    true
+);
+select throws_ok(
+    format(
+        $$select public.check_answer(%L::uuid, %L::uuid)$$,
+        current_setting('test.q1_id'),
+        current_setting('test.q1_correct_opt')
+    ),
+    '42501',
+    null,
+    'check_answer fails for faculty on a live quiz before ends_at'
+);
+
+set local role authenticated;
+select set_config(
+    'request.jwt.claims',
+    '{"sub":"11111111-1111-1111-1111-111111111301","role":"authenticated"}',
+    true
 );
 
 select is(

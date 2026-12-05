@@ -131,9 +131,10 @@ revoke all on function private.format_initials(text) from public, anon, authenti
 
 -- RPC: get_leaderboard
 -- Caller: active user.
--- Why: returns ranked finalized attempts for a published live quiz, excluding replays
---      and late unranked attempts, ordered by score desc then time_taken_sec asc,
---      while respecting leaderboard_visibility (names, initials, hidden).
+-- Why: returns ranked finalized attempts for a published live quiz, excluding replays,
+--      unranked attempts, forfeited attempts, and violation auto-submitted attempts,
+--      ordered by score desc then time_taken_sec asc, while respecting
+--      leaderboard_visibility (names, initials, hidden — returning 0 rows when hidden).
 create or replace function public.get_leaderboard(quiz_id uuid)
 returns table (
     rank bigint,
@@ -219,7 +220,7 @@ begin
     where a.quiz_id = quiz_id
       and a.counts_for_leaderboard = true
       and a.is_replay = false
-      and a.status in ('submitted', 'auto_submitted')
+      and a.status = 'submitted'
     order by a.score desc, a.time_taken_sec asc, a.submitted_at asc;
 end;
 $$;

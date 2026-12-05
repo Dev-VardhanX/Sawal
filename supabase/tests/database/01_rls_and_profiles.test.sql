@@ -2,7 +2,7 @@
 begin;
 set local search_path = public, extensions, pgtap;
 
-select plan(21);
+select plan(23);
 
 -- Helper to create a user in auth.users (fires private.handle_new_user trigger).
 create function pg_temp.create_auth_user(p_id uuid, p_email text, p_meta jsonb default '{}'::jsonb)
@@ -108,15 +108,15 @@ select throws_ok(
 );
 
 update public.profiles
-set role = 'admin', status = 'active'
+set role = 'admin', status = 'rejected', college_roll = '23CS999'
 where id = '11111111-1111-1111-1111-111111111101';
 
--- Verify role remained unchanged after direct UPDATE attempt (0 rows matched by RLS).
+-- Verify role, status, and college_roll remained unchanged after direct UPDATE attempt (0 rows matched by RLS).
 reset role;
 select is(
-    (select role::text from public.profiles where id = '11111111-1111-1111-1111-111111111101'),
-    'student',
-    'Student role remains student after direct UPDATE attempt'
+    (select role::text || ':' || status::text || ':' || college_roll from public.profiles where id = '11111111-1111-1111-1111-111111111101'),
+    'student:active:23CS001',
+    'Student role, status, and college_roll remain unchanged after direct UPDATE attempt'
 );
 
 -- Act as student2: cannot reuse student1 college_roll (even with different case/spaces).
@@ -132,6 +132,13 @@ select throws_ok(
     '23505',
     null,
     'Student2 cannot reuse an existing college_roll (case-insensitive)'
+);
+
+select throws_ok(
+    $$select public.complete_profile('Bob Student', 'CSE', 5, 'A', '23CS002')$$,
+    '22023',
+    null,
+    'complete_profile rejects year outside 1..4'
 );
 
 select is(
@@ -282,11 +289,30 @@ update public.quiz_attempts
 set score = 999, counts_for_leaderboard = true, status = 'submitted'
 where user_id = '11111111-1111-1111-1111-111111111101';
 
+delete from public.quiz_attempts
+where user_id = '11111111-1111-1111-1111-111111111101';
+
+update public.quiz_attempt_questions
+set is_correct = true, selected_option_ids = array[gen_random_uuid()]
+where attempt_id in (
+    select id from public.quiz_attempts where user_id = '11111111-1111-1111-1111-111111111101'
+);
+
+delete from public.quiz_attempt_questions
+where attempt_id in (
+    select id from public.quiz_attempts where user_id = '11111111-1111-1111-1111-111111111101'
+);
+
 reset role;
 select is(
     (select status::text from public.quiz_attempts where user_id = '11111111-1111-1111-1111-111111111101'),
     'in_progress',
-    'Direct UPDATE by student on quiz_attempts cannot change status or score'
+    'Direct UPDATE/DELETE by student on quiz_attempts cannot mutate or delete attempt'
+);
+select is(
+    (select count(*)::integer from public.quiz_attempt_questions aq join public.quiz_attempts a on a.id = aq.attempt_id where a.user_id = '11111111-1111-1111-1111-111111111101' and aq.is_correct is null),
+    1,
+    'Direct UPDATE/DELETE by student on quiz_attempt_questions cannot mutate or delete rows'
 );
 
 select * from finish();
