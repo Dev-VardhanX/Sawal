@@ -1,6 +1,8 @@
 package com.devvardhan.sawal.core.di
 
 import com.devvardhan.sawal.BuildConfig
+import com.devvardhan.sawal.domain.auth.GoogleNonceGenerator
+import com.devvardhan.sawal.domain.auth.NonceGenerator
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -19,9 +21,14 @@ object SupabaseModule {
 
     @Provides
     @Singleton
+    fun provideNonceGenerator(): NonceGenerator = GoogleNonceGenerator()
+
+    @Provides
+    @Singleton
     fun provideBackendConfig(): BackendConfig = BackendConfig(
         supabaseUrl = BuildConfig.SUPABASE_URL,
         supabaseAnonKey = BuildConfig.SUPABASE_ANON_KEY,
+        googleWebClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID,
     )
 
     @Provides

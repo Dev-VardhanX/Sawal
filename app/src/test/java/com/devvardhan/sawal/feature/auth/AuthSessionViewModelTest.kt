@@ -5,6 +5,7 @@ import com.devvardhan.sawal.domain.model.AuthSession
 import com.devvardhan.sawal.domain.model.AuthState
 import com.devvardhan.sawal.domain.model.UserProfile
 import com.devvardhan.sawal.domain.model.UserRole
+import com.devvardhan.sawal.domain.auth.CredentialStateManager
 import com.devvardhan.sawal.domain.repository.LocalCacheCleaner
 import com.devvardhan.sawal.fake.FakeAuthRepository
 import com.devvardhan.sawal.fake.FakeProfileRepository
@@ -22,6 +23,13 @@ class AuthSessionViewModelTest {
     private class FakeCacheCleaner : LocalCacheCleaner {
         var clearCalls = 0
         override suspend fun clearAll() {
+            clearCalls++
+        }
+    }
+
+    private class FakeCredentialManager : CredentialStateManager {
+        var clearCalls = 0
+        override suspend fun clearCredentialState() {
             clearCalls++
         }
     }
@@ -58,5 +66,23 @@ class AuthSessionViewModelTest {
         authRepo.sessionState.value = AuthSession.SignedOut
         assertEquals(AuthState.SignedOut, vm.uiState.value.authState)
         assertEquals(1, cacheCleaner.clearCalls)
+    }
+
+    @Test
+    fun `signOut invokes repository and clears credential state`() {
+        val credManager = FakeCredentialManager()
+        val authRepo = FakeAuthRepository(credentialStateManager = credManager).apply {
+            sessionState.value = AuthSession.SignedIn("stu-1")
+            suggestedDisplayName.value = "Aarav"
+        }
+        val profileRepo = FakeProfileRepository()
+        val vm = AuthSessionViewModel(authRepo, profileRepo, FakeCacheCleaner())
+
+        vm.signOut()
+
+        assertEquals(1, authRepo.signOutCalls)
+        assertEquals(1, credManager.clearCalls)
+        assertEquals(AuthState.SignedOut, vm.uiState.value.authState)
+        assertEquals(null, authRepo.suggestedDisplayName.value)
     }
 }

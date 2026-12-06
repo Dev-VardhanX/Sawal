@@ -2,6 +2,7 @@ package com.devvardhan.sawal.feature.auth
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -24,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -38,6 +41,7 @@ import com.devvardhan.sawal.R
 import com.devvardhan.sawal.core.designsystem.SawalTheme
 import com.devvardhan.sawal.core.ui.LoadingState
 import com.devvardhan.sawal.core.util.UiText
+import com.devvardhan.sawal.data.auth.AndroidGoogleCredentialClient
 
 @Composable
 fun SignInRouteScreen(
@@ -45,6 +49,7 @@ fun SignInRouteScreen(
     viewModel: SignInViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     SignInScreen(
         uiState = uiState,
         onEmailChange = viewModel::onEmailChange,
@@ -52,6 +57,15 @@ fun SignInRouteScreen(
         onTogglePasswordVisibility = viewModel::togglePasswordVisibility,
         onToggleMode = viewModel::toggleMode,
         onSubmit = viewModel::submit,
+        onGoogleSignIn = {
+            viewModel.signInWithGoogle { webClientId, hashedNonce ->
+                AndroidGoogleCredentialClient.requestGoogleId(
+                    context = context,
+                    webClientId = webClientId,
+                    hashedNonce = hashedNonce,
+                )
+            }
+        },
         modifier = modifier,
     )
 }
@@ -64,6 +78,7 @@ fun SignInScreen(
     onTogglePasswordVisibility: () -> Unit,
     onToggleMode: () -> Unit,
     onSubmit: () -> Unit,
+    onGoogleSignIn: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
@@ -100,7 +115,7 @@ fun SignInScreen(
                         R.string.backend_configured
                     } else {
                         R.string.backend_not_configured
-                    }
+                    },
                 ),
                 style = MaterialTheme.typography.labelLarge,
                 color = if (uiState.isBackendConfigured) {
@@ -113,12 +128,37 @@ fun SignInScreen(
             Spacer(modifier = Modifier.height(24.dp))
             Text(
                 text = stringResource(
-                    if (uiState.mode == AuthMode.SIGN_IN) R.string.sign_in_title else R.string.sign_up_title
+                    if (uiState.mode == AuthMode.SIGN_IN) R.string.sign_in_title else R.string.sign_up_title,
                 ),
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(modifier = Modifier.height(16.dp))
+
+            if (uiState.isGoogleSignInEnabled) {
+                OutlinedButton(
+                    onClick = onGoogleSignIn,
+                    enabled = uiState.isBackendConfigured,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(text = stringResource(R.string.action_continue_with_google))
+                }
+                Spacer(modifier = Modifier.height(14.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    HorizontalDivider(modifier = Modifier.weight(1f))
+                    Text(
+                        text = stringResource(R.string.auth_or_divider),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    HorizontalDivider(modifier = Modifier.weight(1f))
+                }
+                Spacer(modifier = Modifier.height(14.dp))
+            }
 
             OutlinedTextField(
                 value = uiState.email,
@@ -152,7 +192,7 @@ fun SignInScreen(
                                     R.string.cd_hide_password
                                 } else {
                                     R.string.cd_show_password
-                                }
+                                },
                             ),
                         )
                     }
@@ -187,7 +227,7 @@ fun SignInScreen(
                 InlineErrorCard(
                     message = uiState.error.asString(),
                     isNoInternet = uiState.isNoInternet,
-                    onRetry = onSubmit,
+                    onRetry = if (uiState.lastAttemptedGoogle) onGoogleSignIn else onSubmit,
                 )
             }
 
@@ -199,7 +239,7 @@ fun SignInScreen(
             ) {
                 Text(
                     text = stringResource(
-                        if (uiState.mode == AuthMode.SIGN_IN) R.string.action_sign_in else R.string.action_sign_up
+                        if (uiState.mode == AuthMode.SIGN_IN) R.string.action_sign_in else R.string.action_sign_up,
                     ),
                 )
             }
@@ -211,7 +251,7 @@ fun SignInScreen(
                             R.string.switch_to_sign_up
                         } else {
                             R.string.switch_to_sign_in
-                        }
+                        },
                     ),
                 )
             }
@@ -263,6 +303,7 @@ private fun SignInScreenPreview() {
         SignInScreen(
             uiState = SignInUiState(
                 isBackendConfigured = true,
+                isGoogleSignInEnabled = true,
                 error = UiText.Resource(R.string.error_invalid_credentials),
             ),
             onEmailChange = {},
@@ -270,6 +311,7 @@ private fun SignInScreenPreview() {
             onTogglePasswordVisibility = {},
             onToggleMode = {},
             onSubmit = {},
+            onGoogleSignIn = {},
         )
     }
 }

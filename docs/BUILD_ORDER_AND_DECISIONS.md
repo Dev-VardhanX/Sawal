@@ -108,8 +108,8 @@ Order inside every step: database first, then data layer, then UI, then tests.
 - Verified by `supabase/tests/database/11_quiz_results.test.sql`, unit tests (`QuizResultsViewModelTest`, `QuizResultsPdfLayoutTest`, `ShareCardRulesTest`, `SubjectDetailViewModelTest`, `OpenQuizResultViewModelTest`, `LeaderboardViewModelTest`), and local-stack emulator smoke tests (including pulled 2-page PDF and `1080x1350` PNG checks).
 
 **S10. Google sign-in**
-- Add Google Sign-In OAuth / Credential Manager flow alongside email sign-in using the same `SupabaseAuthRepository` session/profile pipeline and role-based onboarding.
-- Done when: a student or faculty signs in with a Google account on a dev build, reaches onboarding/home cleanly, and existing email sign-in still passes.
+- Implemented in Gradle catalog + `BuildConfig.GOOGLE_WEB_CLIENT_ID` (`BackendConfig.isGoogleSignInEnabled`), `GoogleNonceGenerator` (random raw nonce + SHA-256 hex digest for Google -> raw nonce for Supabase `signInWith(IDToken)`), `AndroidGoogleCredentialClient` (`GetGoogleIdOption` / `GoogleIdTokenCredential` + `clearCredentialState()` on sign-out), `SignInScreen`/`ViewModel` (`"Continue with Google"` hidden when client ID empty; silent cancel; mapped no-account/network/invalid-token errors), editable Google display-name prefill in `StudentProfileViewModel` & `FacultyRequestViewModel`, and `PercentageRounding` fix across `QuizResultsScreen` / `LiveQuizResultScreen` (rounds `63.5%` to `64%`).
+- Verified via JVM unit tests (`GoogleNonceGeneratorTest`, `SignInViewModelTest`, `StudentProfileViewModelTest`, `FacultyRequestViewModelTest`, `AuthSessionViewModelTest`, `SupabaseAuthRepositoryTest`, `ErrorMapperTest`, `PercentageRoundingTest`) and local-stack emulator checks (email sign-in end-to-end, hidden vs visible Google button toggle, and graceful error on device without Google account). Real Google account picker sign-in against Google Cloud OAuth + hosted Supabase still requires running on a dev build with Play Store Google account + `GOOGLE_WEB_CLIENT_ID`.
 
 ### Week 4: import, polish, pilot
 
@@ -134,7 +134,12 @@ quizzes, negative marking, Hindi and English toggle.
 ## Part D: open items for the developer (not for the agent)
 
 - App name and package id (needed for the Supabase and Firebase projects).
-- Google sign-in setup (OAuth client) for the new Supabase project.
+- Google sign-in setup checklist (for each environment: dev and prod):
+  1. **Google Cloud OAuth consent screen:** Configure External (or Internal Workspace) consent screen with app name, support email, and scopes (`openid`, `email`, `profile`). Add test users if publishing status is Testing.
+  2. **OAuth Web client ID:** Create a *Web application* OAuth 2.0 Client ID in Google Cloud Console (no redirect URI needed for native ID-token exchange, or add Supabase callback if also used on web).
+  3. **OAuth Android client IDs:** Create an *Android* OAuth 2.0 Client ID for `com.devvardhan.sawal` using each signing key's **SHA-1** fingerprint (one for debug keystore, one for Play App Signing / release keystore).
+  4. **Supabase Auth Google provider:** Enable Google in Supabase Dashboard -> Authentication -> Providers -> Google, paste the *Web* client ID (+ client secret if required by the dashboard form; under Authorized Client IDs include the Web client ID, and keep "Skip Nonce Checks" OFF because the app sends raw nonce + SHA-256 hash).
+  5. **Local build config:** Set `GOOGLE_WEB_CLIENT_ID=<web-client-id>` in `local.properties` (never commit secrets), or pass `-PGOOGLE_WEB_CLIENT_ID=...` / `-PSAWAL_GOOGLE_WEB_CLIENT_ID=...` on Gradle builds.
 - Free custom SMTP later for password reset (Gmail app password or Brevo).
 - Three sample question documents from teachers, for S11.
 - Check Supabase and Gemini free-tier limits before the pilot.

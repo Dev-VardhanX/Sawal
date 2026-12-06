@@ -7,8 +7,12 @@ package com.devvardhan.sawal.core.di
 data class BackendConfig(
     val supabaseUrl: String,
     val supabaseAnonKey: String,
+    val googleWebClientId: String = "",
 ) {
     val isConfigured: Boolean
         get() = supabaseUrl.isNotBlank() && supabaseAnonKey.isNotBlank()
+
+    val isGoogleSignInEnabled: Boolean
+        get() = isConfigured && googleWebClientId.isNotBlank()
 }
 

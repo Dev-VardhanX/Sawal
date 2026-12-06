@@ -27,6 +27,10 @@ fun String.escapeBuildConfigString(): String =
 
 val gradleSupabaseUrl = providers.gradleProperty("SAWAL_SUPABASE_URL").orNull?.trim()
 val gradleSupabaseAnonKey = providers.gradleProperty("SAWAL_SUPABASE_ANON_KEY").orNull?.trim()
+val gradleGoogleWebClientId = (
+    providers.gradleProperty("GOOGLE_WEB_CLIENT_ID").orNull?.trim()
+        ?: providers.gradleProperty("SAWAL_GOOGLE_WEB_CLIENT_ID").orNull?.trim()
+    )
 
 val supabaseUrl = (
     gradleSupabaseUrl?.takeIf { it.isNotEmpty() }
@@ -36,6 +40,11 @@ val supabaseUrl = (
 val supabaseAnonKey = (
     gradleSupabaseAnonKey?.takeIf { it.isNotEmpty() }
         ?: localProps.getProperty("SUPABASE_ANON_KEY")?.trim()
+        ?: ""
+    ).escapeBuildConfigString()
+val googleWebClientId = (
+    gradleGoogleWebClientId
+        ?: localProps.getProperty("GOOGLE_WEB_CLIENT_ID")?.trim()
         ?: ""
     ).escapeBuildConfigString()
 
@@ -56,6 +65,7 @@ android {
 
         buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseAnonKey\"")
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
     }
 
     buildTypes {
@@ -122,6 +132,10 @@ dependencies {
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
+
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.googleid)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

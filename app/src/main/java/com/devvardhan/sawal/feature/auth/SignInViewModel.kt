@@ -6,6 +6,9 @@ import com.devvardhan.sawal.R
 import com.devvardhan.sawal.core.di.BackendConfig
 import com.devvardhan.sawal.core.error.ErrorMapper
 import com.devvardhan.sawal.core.util.UiText
+import com.devvardhan.sawal.domain.auth.GoogleIdResult
+import com.devvardhan.sawal.domain.auth.GoogleSignInCancelledException
+import com.devvardhan.sawal.domain.auth.NonceGenerator
 import com.devvardhan.sawal.domain.model.SignUpOutcome
 import com.devvardhan.sawal.domain.repository.AuthRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -24,6 +27,7 @@ enum class AuthMode {
 
 data class SignInUiState(
     val isBackendConfigured: Boolean,
+    val isGoogleSignInEnabled: Boolean = false,
     val mode: AuthMode = AuthMode.SIGN_IN,
     val email: String = "",
     val password: String = "",
@@ -32,16 +36,21 @@ data class SignInUiState(
     val error: UiText? = null,
     val isNoInternet: Boolean = false,
     val checkEmailMessage: Boolean = false,
+    val lastAttemptedGoogle: Boolean = false,
 )
 
 @HiltViewModel
 class SignInViewModel @Inject constructor(
     private val authRepository: AuthRepository,
-    backendConfig: BackendConfig,
+    private val backendConfig: BackendConfig,
+    private val nonceGenerator: NonceGenerator,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
-        SignInUiState(isBackendConfigured = backendConfig.isConfigured)
+        SignInUiState(
+            isBackendConfigured = backendConfig.isConfigured,
+            isGoogleSignInEnabled = backendConfig.isGoogleSignInEnabled,
+        ),
     )
     val uiState: StateFlow<SignInUiState> = _uiState.asStateFlow()
 
@@ -79,20 +88,34 @@ class SignInViewModel @Inject constructor(
         val trimmedEmail = current.email.trim()
         if (!EMAIL_REGEX.matches(trimmedEmail)) {
             _uiState.update {
-                it.copy(error = UiText.Resource(R.string.error_invalid_email), isNoInternet = false)
+                it.copy(
+                    error = UiText.Resource(R.string.error_invalid_email),
+                    isNoInternet = false,
+                    lastAttemptedGoogle = false,
+                )
             }
             return
         }
         if (current.password.length < MIN_PASSWORD_LENGTH) {
             _uiState.update {
-                it.copy(error = UiText.Resource(R.string.error_password_too_short), isNoInternet = false)
+                it.copy(
+                    error = UiText.Resource(R.string.error_password_too_short),
+                    isNoInternet = false,
+                    lastAttemptedGoogle = false,
+                )
             }
             return
         }
 
         viewModelScope.launch {
             _uiState.update {
-                it.copy(isSubmitting = true, error = null, isNoInternet = false, checkEmailMessage = false)
+                it.copy(
+                    isSubmitting = true,
+                    error = null,
+                    isNoInternet = false,
+                    checkEmailMessage = false,
+                    lastAttemptedGoogle = false,
+                )
             }
             try {
                 when (current.mode) {
@@ -112,6 +135,75 @@ class SignInViewModel @Inject constructor(
                 }
             } catch (e: CancellationException) {
                 throw e
+            } catch (t: Throwable) {
+                _uiState.update {
+                    it.copy(
+                        isSubmitting = false,
+                        error = ErrorMapper.map(t),
+                        isNoInternet = ErrorMapper.isConnectivityError(t),
+                    )
+                }
+            }
+        }
+    }
+
+    fun signInWithGoogle(
+        requestGoogleId: suspend (webClientId: String, hashedNonce: String) -> GoogleIdResult,
+    ) {
+        if (_uiState.value.isSubmitting) return
+
+        if (!backendConfig.isConfigured) {
+            _uiState.update {
+                it.copy(
+                    error = UiText.Resource(R.string.error_backend_not_configured),
+                    isNoInternet = false,
+                    lastAttemptedGoogle = true,
+                )
+            }
+            return
+        }
+
+        val webClientId = backendConfig.googleWebClientId.trim()
+        if (webClientId.isEmpty()) {
+            _uiState.update {
+                it.copy(
+                    error = UiText.Resource(R.string.error_google_not_configured),
+                    isNoInternet = false,
+                    lastAttemptedGoogle = true,
+                )
+            }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isSubmitting = true,
+                    error = null,
+                    isNoInternet = false,
+                    checkEmailMessage = false,
+                    lastAttemptedGoogle = true,
+                )
+            }
+            try {
+                val noncePair = nonceGenerator.generate()
+                val credential = requestGoogleId(webClientId, noncePair.hashedNonce)
+                authRepository.signInWithGoogle(
+                    idToken = credential.idToken,
+                    rawNonce = noncePair.rawNonce,
+                    displayName = credential.displayName,
+                )
+                _uiState.update { it.copy(isSubmitting = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: GoogleSignInCancelledException) {
+                _uiState.update {
+                    it.copy(
+                        isSubmitting = false,
+                        error = null,
+                        isNoInternet = false,
+                    )
+                }
             } catch (t: Throwable) {
                 _uiState.update {
                     it.copy(
