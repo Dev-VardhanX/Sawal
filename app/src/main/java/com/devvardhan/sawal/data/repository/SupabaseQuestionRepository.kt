@@ -35,6 +35,23 @@ class SupabaseQuestionRepository @Inject constructor(
     private val dispatchers: DispatcherProvider,
 ) : QuestionRepository {
 
+    override suspend fun getQuestionsForSubject(subjectId: String): List<Question> {
+        check(backendConfig.isConfigured) { "Backend is not configured" }
+        return withContext(dispatchers.io) {
+            supabaseClient.get().postgrest
+                .from("quiz_questions")
+                .select(columns = QUESTION_WITH_OPTIONS_COLUMNS) {
+                    filter {
+                        eq("subject_id", subjectId)
+                        eq("removed", false)
+                    }
+                    order("created_at", Order.DESCENDING)
+                }
+                .decodeList<QuestionDto>()
+                .map { it.toDomain() }
+        }
+    }
+
     override suspend fun getQuestionsForUnit(subjectId: String, unitId: String): List<Question> {
         check(backendConfig.isConfigured) { "Backend is not configured" }
         return withContext(dispatchers.io) {

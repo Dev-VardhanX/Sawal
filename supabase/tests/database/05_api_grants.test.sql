@@ -2,7 +2,7 @@
 begin;
 set local search_path = public, extensions;
 
-select plan(22);
+select plan(25);
 
 create function pg_temp.create_auth_user(p_id uuid, p_email text)
 returns void
@@ -163,6 +163,40 @@ select ok(
     and not has_function_privilege('public', 'public.remove_question(uuid)', 'EXECUTE')
     and not has_function_privilege('anon', 'public.remove_question(uuid)', 'EXECUTE'),
     'remove_question(uuid) execute is granted to authenticated only'
+);
+
+-- 23-24. authenticated has SELECT only (no INSERT/UPDATE/DELETE) on quizzes and quiz_quiz_questions.
+select ok(
+    has_table_privilege('authenticated', 'public.quizzes', 'SELECT')
+    and not has_table_privilege('authenticated', 'public.quizzes', 'INSERT')
+    and not has_table_privilege('authenticated', 'public.quizzes', 'UPDATE')
+    and not has_table_privilege('authenticated', 'public.quizzes', 'DELETE'),
+    'authenticated has SELECT only (no INSERT/UPDATE/DELETE) on public.quizzes'
+);
+
+select ok(
+    has_table_privilege('authenticated', 'public.quiz_quiz_questions', 'SELECT')
+    and not has_table_privilege('authenticated', 'public.quiz_quiz_questions', 'INSERT')
+    and not has_table_privilege('authenticated', 'public.quiz_quiz_questions', 'UPDATE')
+    and not has_table_privilege('authenticated', 'public.quiz_quiz_questions', 'DELETE'),
+    'authenticated has SELECT only (no INSERT/UPDATE/DELETE) on public.quiz_quiz_questions'
+);
+
+-- 25. Quiz builder RPCs are revoked from public/anon and granted to authenticated.
+select ok(
+    has_function_privilege('authenticated', 'public.create_quiz(text,uuid,uuid,boolean,boolean,integer,uuid[])', 'EXECUTE')
+    and not has_function_privilege('public', 'public.create_quiz(text,uuid,uuid,boolean,boolean,integer,uuid[])', 'EXECUTE')
+    and not has_function_privilege('anon', 'public.create_quiz(text,uuid,uuid,boolean,boolean,integer,uuid[])', 'EXECUTE')
+    and has_function_privilege('authenticated', 'public.update_quiz(uuid,text,uuid,uuid,boolean,boolean,integer,uuid[])', 'EXECUTE')
+    and not has_function_privilege('public', 'public.update_quiz(uuid,text,uuid,uuid,boolean,boolean,integer,uuid[])', 'EXECUTE')
+    and not has_function_privilege('anon', 'public.update_quiz(uuid,text,uuid,uuid,boolean,boolean,integer,uuid[])', 'EXECUTE')
+    and has_function_privilege('authenticated', 'public.set_quiz_status(uuid,public.quiz_status)', 'EXECUTE')
+    and not has_function_privilege('public', 'public.set_quiz_status(uuid,public.quiz_status)', 'EXECUTE')
+    and not has_function_privilege('anon', 'public.set_quiz_status(uuid,public.quiz_status)', 'EXECUTE')
+    and has_function_privilege('authenticated', 'public.delete_quiz(uuid)', 'EXECUTE')
+    and not has_function_privilege('public', 'public.delete_quiz(uuid)', 'EXECUTE')
+    and not has_function_privilege('anon', 'public.delete_quiz(uuid)', 'EXECUTE'),
+    'Quiz builder RPCs execute are granted to authenticated only'
 );
 
 reset role;

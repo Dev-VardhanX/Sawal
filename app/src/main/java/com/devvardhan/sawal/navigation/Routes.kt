@@ -49,3 +49,12 @@ data class QuestionFormRoute(
     val unitId: String,
     val questionId: String? = null,
 ) : AppRoute
+
+@Serializable
+data class QuizBuilderRoute(
+    val subjectId: String,
+    val quizId: String? = null,
+) : AppRoute
+
+@Serializable
+data class StudentQuizDetailRoute(val quizId: String) : AppRoute

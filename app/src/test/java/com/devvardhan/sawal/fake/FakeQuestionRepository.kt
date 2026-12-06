@@ -23,6 +23,13 @@ class FakeQuestionRepository : QuestionRepository {
     var activeUserId: String = "fac-1"
     private var seq = 0
 
+    override suspend fun getQuestionsForSubject(subjectId: String): List<Question> {
+        getQuestionsError?.let { throw it }
+        return questions
+            .map { it.question }
+            .filter { it.subjectId == subjectId && !it.removed }
+    }
+
     override suspend fun getQuestionsForUnit(subjectId: String, unitId: String): List<Question> {
         getQuestionsError?.let { throw it }
         return questions

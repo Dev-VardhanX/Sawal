@@ -140,6 +140,18 @@ class ErrorMapperTest {
             UiText.Resource(R.string.error_image_too_large),
             ErrorMapper.map(ImageTooLargeException()),
         )
+        assertEquals(
+            UiText.Resource(R.string.error_quiz_locked_attempts),
+            ErrorMapper.mapHttpError(400, "Cannot change questions on a quiz that already has student attempts"),
+        )
+        assertEquals(
+            UiText.Resource(R.string.error_question_used_in_published_quiz),
+            ErrorMapper.mapHttpError(403, "Cannot remove question because it is used in a published quiz"),
+        )
+        assertEquals(
+            UiText.Resource(R.string.error_quiz_publish_needs_question),
+            ErrorMapper.mapHttpError(400, "Publishing a quiz requires at least 1 active question"),
+        )
     }
 
     @Test

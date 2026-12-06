@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -28,7 +30,10 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -41,17 +46,25 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devvardhan.sawal.R
 import com.devvardhan.sawal.core.designsystem.SawalTheme
 import com.devvardhan.sawal.core.ui.EmptyState
 import com.devvardhan.sawal.core.ui.UiState
 import com.devvardhan.sawal.core.ui.UiStateContent
+import com.devvardhan.sawal.domain.model.QuizStatus
+import com.devvardhan.sawal.domain.model.QuizSummary
 import com.devvardhan.sawal.domain.model.Subject
 import com.devvardhan.sawal.domain.model.SubjectUnit
 import com.devvardhan.sawal.domain.model.UserProfile
 import com.devvardhan.sawal.domain.model.UserRole
+import com.devvardhan.sawal.domain.util.QuizRules
 import com.devvardhan.sawal.feature.auth.InlineErrorCard
+import com.devvardhan.sawal.feature.quiz.formatAttemptsAllowed
+import com.devvardhan.sawal.feature.quiz.formatQuestionCount
+import com.devvardhan.sawal.feature.quiz.formatShuffleSummary
 
 @Composable
 fun SubjectDetailRouteScreen(
@@ -59,6 +72,9 @@ fun SubjectDetailRouteScreen(
     profile: UserProfile,
     onBack: () -> Unit,
     onOpenUnitQuestions: (String) -> Unit,
+    onCreateQuiz: () -> Unit,
+    onEditQuiz: (String) -> Unit,
+    onOpenStudentQuiz: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SubjectDetailViewModel = hiltViewModel(),
 ) {
@@ -68,6 +84,10 @@ fun SubjectDetailRouteScreen(
             viewerRole = profile.role,
             currentUserId = profile.id,
         )
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.refreshUnits()
     }
 
     val state by viewModel.screenState.collectAsStateWithLifecycle()
@@ -82,7 +102,16 @@ fun SubjectDetailRouteScreen(
         state = state,
         onBack = onBack,
         onRetry = viewModel::refreshUnits,
+        onSelectTab = viewModel::selectTab,
         onOpenUnitQuestions = onOpenUnitQuestions,
+        onCreateQuiz = onCreateQuiz,
+        onEditQuiz = onEditQuiz,
+        onOpenStudentQuiz = onOpenStudentQuiz,
+        onPublishQuiz = viewModel::publishQuiz,
+        onArchiveQuiz = viewModel::archiveQuiz,
+        onOpenDeleteQuiz = viewModel::openDeleteQuizDialog,
+        onDismissDeleteQuiz = viewModel::dismissDeleteQuizDialog,
+        onConfirmDeleteQuiz = viewModel::confirmDeleteQuiz,
         onOpenRenameSubject = viewModel::openRenameSubjectDialog,
         onRenameSubjectInput = viewModel::onRenameSubjectInputChange,
         onDismissRenameSubject = viewModel::dismissRenameSubjectDialog,
@@ -116,7 +145,16 @@ fun SubjectDetailScreen(
     state: SubjectDetailScreenState,
     onBack: () -> Unit,
     onRetry: () -> Unit,
+    onSelectTab: (SubjectDetailTab) -> Unit,
     onOpenUnitQuestions: (String) -> Unit,
+    onCreateQuiz: () -> Unit,
+    onEditQuiz: (String) -> Unit,
+    onOpenStudentQuiz: (String) -> Unit,
+    onPublishQuiz: (QuizSummary) -> Unit,
+    onArchiveQuiz: (QuizSummary) -> Unit,
+    onOpenDeleteQuiz: (QuizSummary) -> Unit,
+    onDismissDeleteQuiz: () -> Unit,
+    onConfirmDeleteQuiz: () -> Unit,
     onOpenRenameSubject: () -> Unit,
     onRenameSubjectInput: (String) -> Unit,
     onDismissRenameSubject: () -> Unit,
@@ -233,65 +271,200 @@ fun SubjectDetailScreen(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.section_units_title),
-                            style = MaterialTheme.typography.titleLarge,
-                        )
-                        if (detail.canManageUnits && !detail.subject.archived) {
-                            Button(onClick = onOpenAddUnit, enabled = !state.isMutating) {
-                                Text(stringResource(R.string.action_add_unit))
+                    Spacer(modifier = Modifier.height(12.dp))
+                    if (detail.canManageUnits) {
+                        PrimaryTabRow(
+                            selectedTabIndex = state.selectedTab.ordinal,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Tab(
+                                selected = state.selectedTab == SubjectDetailTab.UNITS,
+                                onClick = { onSelectTab(SubjectDetailTab.UNITS) },
+                                text = { Text(stringResource(R.string.tab_units)) },
+                            )
+                            Tab(
+                                selected = state.selectedTab == SubjectDetailTab.QUIZZES,
+                                onClick = { onSelectTab(SubjectDetailTab.QUIZZES) },
+                                text = { Text(stringResource(R.string.tab_quizzes)) },
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        when (state.selectedTab) {
+                            SubjectDetailTab.UNITS -> {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.section_units_title),
+                                        style = MaterialTheme.typography.titleLarge,
+                                    )
+                                    if (!detail.subject.archived) {
+                                        Button(onClick = onOpenAddUnit, enabled = !state.isMutating) {
+                                            Text(stringResource(R.string.action_add_unit))
+                                        }
+                                    }
+                                }
+                                if (detail.units.isNotEmpty()) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = stringResource(R.string.hint_tap_unit_questions),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(10.dp))
+                                if (detail.units.isEmpty()) {
+                                    EmptyState(
+                                        title = stringResource(R.string.section_units_title),
+                                        message = stringResource(R.string.units_empty_manage),
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                } else {
+                                    LazyColumn(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        itemsIndexed(items = detail.units, key = { _, unit -> unit.id }) { index, unit ->
+                                            UnitRowCard(
+                                                unit = unit,
+                                                canManageUnits = true,
+                                                canDeleteUnit = detail.canDeleteUnit,
+                                                canMoveUp = index > 0 && !state.isMutating,
+                                                canMoveDown = index < detail.units.lastIndex && !state.isMutating,
+                                                onClick = { onOpenUnitQuestions(unit.id) },
+                                                onMoveUp = { onMoveUnitUp(unit.id) },
+                                                onMoveDown = { onMoveUnitDown(unit.id) },
+                                                onRename = { onOpenRenameUnit(unit) },
+                                                onDelete = { onOpenDeleteUnit(unit) },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            SubjectDetailTab.QUIZZES -> {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.section_quizzes_title),
+                                        style = MaterialTheme.typography.titleLarge,
+                                    )
+                                    if (!detail.subject.archived) {
+                                        Button(onClick = onCreateQuiz, enabled = !state.isMutating) {
+                                            Text(stringResource(R.string.action_create_quiz))
+                                        }
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(10.dp))
+                                if (detail.quizzes.isEmpty()) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .weight(1f),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center,
+                                    ) {
+                                        EmptyState(
+                                            title = stringResource(R.string.quizzes_empty_faculty_title),
+                                            message = stringResource(R.string.quizzes_empty_faculty_message),
+                                            modifier = Modifier.weight(1f, fill = false),
+                                        )
+                                        if (!detail.subject.archived) {
+                                            Button(onClick = onCreateQuiz) {
+                                                Text(stringResource(R.string.action_create_quiz))
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    LazyColumn(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        items(items = detail.quizzes, key = { it.quiz.id }) { item ->
+                                            ManageQuizCard(
+                                                item = item,
+                                                isMutating = state.isMutating,
+                                                onEdit = { onEditQuiz(item.quiz.id) },
+                                                onPublish = { onPublishQuiz(item.quiz) },
+                                                onArchive = { onArchiveQuiz(item.quiz) },
+                                                onDelete = { onOpenDeleteQuiz(item.quiz) },
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
-                    }
-
-                    if (detail.canManageUnits && detail.units.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = stringResource(R.string.hint_tap_unit_questions),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-                    if (detail.units.isEmpty()) {
-                        EmptyState(
-                            title = stringResource(R.string.section_units_title),
-                            message = stringResource(
-                                if (detail.canManageUnits) R.string.units_empty_manage else R.string.units_empty_student,
-                            ),
-                            modifier = Modifier.weight(1f),
-                        )
                     } else {
+                        // Student view: published open quizzes section + read-only units section.
                         LazyColumn(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            itemsIndexed(items = detail.units, key = { _, unit -> unit.id }) { index, unit ->
-                                UnitRowCard(
-                                    unit = unit,
-                                    canManageUnits = detail.canManageUnits,
-                                    canDeleteUnit = detail.canDeleteUnit,
-                                    canMoveUp = index > 0 && !state.isMutating,
-                                    canMoveDown = index < detail.units.lastIndex && !state.isMutating,
-                                    onClick = if (detail.canManageUnits) {
-                                        { onOpenUnitQuestions(unit.id) }
-                                    } else {
-                                        null
-                                    },
-                                    onMoveUp = { onMoveUnitUp(unit.id) },
-                                    onMoveDown = { onMoveUnitDown(unit.id) },
-                                    onRename = { onOpenRenameUnit(unit) },
-                                    onDelete = { onOpenDeleteUnit(unit) },
+                            item {
+                                Text(
+                                    text = stringResource(R.string.section_quizzes_title),
+                                    style = MaterialTheme.typography.titleLarge,
                                 )
+                            }
+                            if (detail.quizzes.isEmpty()) {
+                                item {
+                                    Text(
+                                        text = stringResource(R.string.quizzes_empty_student_message),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            } else {
+                                items(items = detail.quizzes, key = { "qz-${it.quiz.id}" }) { item ->
+                                    StudentQuizRowCard(
+                                        item = item,
+                                        onClick = { onOpenStudentQuiz(item.quiz.id) },
+                                    )
+                                }
+                            }
+
+                            item {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = stringResource(R.string.section_units_title),
+                                    style = MaterialTheme.typography.titleLarge,
+                                )
+                            }
+                            if (detail.units.isEmpty()) {
+                                item {
+                                    Text(
+                                        text = stringResource(R.string.units_empty_student),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            } else {
+                                itemsIndexed(items = detail.units, key = { _, u -> "unit-${u.id}" }) { _, unit ->
+                                    UnitRowCard(
+                                        unit = unit,
+                                        canManageUnits = false,
+                                        canDeleteUnit = false,
+                                        canMoveUp = false,
+                                        canMoveDown = false,
+                                        onClick = null,
+                                        onMoveUp = {},
+                                        onMoveDown = {},
+                                        onRename = {},
+                                        onDelete = {},
+                                    )
+                                }
                             }
                         }
                     }
@@ -439,6 +612,170 @@ fun SubjectDetailScreen(
                 }
             },
         )
+    }
+
+    val deleteQuizTarget = state.deleteQuizTarget
+    if (deleteQuizTarget != null) {
+        AlertDialog(
+            onDismissRequest = onDismissDeleteQuiz,
+            title = { Text(stringResource(R.string.dialog_delete_quiz_title)) },
+            text = { Text(stringResource(R.string.dialog_delete_quiz_message, deleteQuizTarget.title)) },
+            confirmButton = {
+                Button(onClick = onConfirmDeleteQuiz, enabled = !state.isMutating) {
+                    Text(stringResource(R.string.action_delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismissDeleteQuiz, enabled = !state.isMutating) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun ManageQuizCard(
+    item: QuizListItemUi,
+    isMutating: Boolean,
+    onEdit: () -> Unit,
+    onPublish: () -> Unit,
+    onArchive: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val quiz = item.quiz
+    val statusLabel = stringResource(
+        when (quiz.status) {
+            QuizStatus.DRAFT -> R.string.quiz_status_draft
+            QuizStatus.PUBLISHED -> R.string.quiz_status_published
+            QuizStatus.ARCHIVED -> R.string.quiz_status_archived
+        },
+    )
+    val chipColor = when (quiz.status) {
+        QuizStatus.DRAFT -> MaterialTheme.colorScheme.secondaryContainer
+        QuizStatus.PUBLISHED -> MaterialTheme.colorScheme.primaryContainer
+        QuizStatus.ARCHIVED -> MaterialTheme.colorScheme.surfaceVariant
+    }
+    val chipTextColor = when (quiz.status) {
+        QuizStatus.DRAFT -> MaterialTheme.colorScheme.onSecondaryContainer
+        QuizStatus.PUBLISHED -> MaterialTheme.colorScheme.onPrimaryContainer
+        QuizStatus.ARCHIVED -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+        ),
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = quiz.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Surface(
+                    color = chipColor,
+                    shape = RoundedCornerShape(8.dp),
+                ) {
+                    Text(
+                        text = statusLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = chipTextColor,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = buildString {
+                    append(formatQuestionCount(quiz.questionCount))
+                    item.unitName?.let { append(" · ").append(it) }
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = "${formatAttemptsAllowed(quiz.maxAttempts)} · ${
+                    formatShuffleSummary(quiz.shuffleQuestions, quiz.shuffleOptions)
+                }",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            if (item.canManage) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = onEdit, enabled = !isMutating) {
+                        Text(text = stringResource(R.string.cd_edit_quiz))
+                    }
+                    if (QuizRules.canPublish(quiz)) {
+                        TextButton(onClick = onPublish, enabled = !isMutating) {
+                            Text(text = stringResource(R.string.action_publish))
+                        }
+                    }
+                    if (QuizRules.canArchive(quiz)) {
+                        TextButton(onClick = onArchive, enabled = !isMutating) {
+                            Text(text = stringResource(R.string.action_archive))
+                        }
+                    }
+                    if (QuizRules.canDelete(quiz)) {
+                        TextButton(onClick = onDelete, enabled = !isMutating) {
+                            Text(text = stringResource(R.string.action_delete))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StudentQuizRowCard(
+    item: QuizListItemUi,
+    onClick: () -> Unit,
+) {
+    val quiz = item.quiz
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+        ),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = quiz.title,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "${formatQuestionCount(quiz.questionCount)} · ${
+                        formatShuffleSummary(quiz.shuffleQuestions, quiz.shuffleOptions)
+                    }",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -592,6 +929,7 @@ private fun SubjectDetailPreview() {
                             SubjectUnit("u1", "1", "Arrays & Lists", 0),
                             SubjectUnit("u2", "1", "Trees & Graphs", 1),
                         ),
+                        quizzes = emptyList(),
                         mergeTargets = emptyList(),
                         canEditSubject = true,
                         canManageUnits = true,
@@ -602,7 +940,16 @@ private fun SubjectDetailPreview() {
             ),
             onBack = {},
             onRetry = {},
+            onSelectTab = {},
             onOpenUnitQuestions = {},
+            onCreateQuiz = {},
+            onEditQuiz = {},
+            onOpenStudentQuiz = {},
+            onPublishQuiz = {},
+            onArchiveQuiz = {},
+            onOpenDeleteQuiz = {},
+            onDismissDeleteQuiz = {},
+            onConfirmDeleteQuiz = {},
             onOpenRenameSubject = {},
             onRenameSubjectInput = {},
             onDismissRenameSubject = {},
