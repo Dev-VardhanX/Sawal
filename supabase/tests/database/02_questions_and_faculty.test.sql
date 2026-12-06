@@ -306,7 +306,7 @@ select is(
     'Active admin can edit any faculty question'
 );
 select lives_ok(
-    format($$update public.quiz_questions set removed = true where id = %L::uuid$$, current_setting('test.created_qid')),
+    format($$select public.remove_question(%L::uuid)$$, current_setting('test.created_qid')),
     'Active admin can remove any faculty question'
 );
 

@@ -51,3 +51,57 @@ data class MergeSubjectsRequest(
     @SerialName("target_id")
     val targetId: String,
 )
+
+@Serializable
+data class QuestionOptionInputDto(
+    val id: String? = null,
+    val body: String?,
+    @SerialName("image_url")
+    val imageUrl: String?,
+)
+
+@Serializable
+data class CreateQuestionRequest(
+    @SerialName("subject_id")
+    val subjectId: String,
+    @SerialName("unit_id")
+    val unitId: String?,
+    val body: String?,
+    val options: List<QuestionOptionInputDto>,
+    @SerialName("correct_indices")
+    val correctIndices: List<Int>,
+    val explanation: String?,
+    @SerialName("image_url")
+    val imageUrl: String?,
+    val type: String,
+    @SerialName("time_limit_sec")
+    val timeLimitSec: Int?,
+    @SerialName("lock_option_order")
+    val lockOptionOrder: Boolean,
+)
+
+@Serializable
+data class UpdateQuestionRequest(
+    @SerialName("question_id")
+    val questionId: String,
+    @SerialName("unit_id")
+    val unitId: String?,
+    val body: String?,
+    val options: List<QuestionOptionInputDto>,
+    @SerialName("correct_indices")
+    val correctIndices: List<Int>,
+    val explanation: String?,
+    @SerialName("image_url")
+    val imageUrl: String?,
+    val type: String,
+    @SerialName("time_limit_sec")
+    val timeLimitSec: Int?,
+    @SerialName("lock_option_order")
+    val lockOptionOrder: Boolean,
+)
+
+@Serializable
+data class RemoveQuestionRequest(
+    @SerialName("question_id")
+    val questionId: String,
+)

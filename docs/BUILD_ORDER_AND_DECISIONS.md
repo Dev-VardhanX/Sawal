@@ -144,3 +144,13 @@ quizzes, negative marking, Hindi and English toggle.
 - Free custom SMTP later for password reset (Gmail app password or Brevo).
 - Three sample question documents from teachers, for S11.
 - Check Supabase and Gemini free-tier limits before the pilot.
+
+## Known gaps
+
+- **(a) Student read access to unstarted live questions:** Students can
+  currently read all non-removed question text and options through the API, even
+  before a live quiz starts. Fix in S7/S8 by letting students read questions
+  only through quizzes and their own attempts (RPC).
+- **(b) Removed questions in historical result reviews:** When a question is
+  removed (`removed = true`), a student's old result review must still show it.
+  Handle this in the review step (S7/S8).

@@ -2,6 +2,8 @@ package com.devvardhan.sawal.core.error
 
 import com.devvardhan.sawal.R
 import com.devvardhan.sawal.core.util.UiText
+import com.devvardhan.sawal.domain.image.ImageTooLargeException
+import com.devvardhan.sawal.domain.image.InvalidImageException
 import io.github.jan.supabase.exceptions.HttpRequestException
 import io.github.jan.supabase.exceptions.RestException
 import io.ktor.client.plugins.HttpRequestTimeoutException
@@ -46,6 +48,12 @@ object ErrorMapper {
         }
         if (throwable is IllegalStateException && throwable.message == "Backend is not configured") {
             return UiText.Resource(R.string.error_backend_not_configured)
+        }
+        if (causeChain(throwable).any { it is InvalidImageException }) {
+            return UiText.Resource(R.string.error_invalid_image)
+        }
+        if (causeChain(throwable).any { it is ImageTooLargeException }) {
+            return UiText.Resource(R.string.error_image_too_large)
         }
 
         val restException = causeChain(throwable).filterIsInstance<RestException>().firstOrNull()
@@ -134,6 +142,25 @@ object ErrorMapper {
         "cannot merge a subject into itself" to R.string.error_merge_same_subject,
         "only active admins can merge subjects" to R.string.error_forbidden,
         "source or target subject not found" to R.string.error_not_found,
+        // Questions & storage
+        "question body or image is required" to R.string.error_question_content_required,
+        "question body must be at most" to R.string.error_question_body_too_long,
+        "explanation must be at most 1000" to R.string.error_explanation_too_long,
+        "per-question time limit must be between 5 and 600" to R.string.error_question_time_limit_range,
+        "questions must have between 2 and 4 options" to R.string.error_option_count,
+        "must have body text or an image_url" to R.string.error_option_content_required,
+        "body must be at most 1000" to R.string.error_option_body_too_long,
+        "single-answer questions must have exactly one correct option" to R.string.error_correct_option_required,
+        "at least one correct option index is required" to R.string.error_correct_option_required,
+        "relative storage path" to R.string.error_invalid_image_path,
+        "cannot add questions to an archived subject" to R.string.error_archived_subject,
+        "only active faculty or admins can" to R.string.error_forbidden,
+        "faculty can only edit their own" to R.string.error_forbidden,
+        "faculty can only remove their own" to R.string.error_forbidden,
+        "question not found" to R.string.error_not_found,
+        "payload too large" to R.string.error_image_too_large,
+        "exceeded the maximum allowed size" to R.string.error_image_too_large,
+        "mime type" to R.string.error_invalid_image_type,
         "row-level security policy" to R.string.error_forbidden,
         "permission denied" to R.string.error_forbidden,
         // Quiz & attempt RPCs

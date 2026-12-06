@@ -36,3 +36,16 @@ data object AdminHomeRoute : AppRoute
 
 @Serializable
 data class SubjectDetailRoute(val subjectId: String) : AppRoute
+
+@Serializable
+data class UnitQuestionsRoute(
+    val subjectId: String,
+    val unitId: String,
+) : AppRoute
+
+@Serializable
+data class QuestionFormRoute(
+    val subjectId: String,
+    val unitId: String,
+    val questionId: String? = null,
+) : AppRoute

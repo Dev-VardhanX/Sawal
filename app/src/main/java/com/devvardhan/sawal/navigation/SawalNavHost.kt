@@ -39,6 +39,8 @@ import com.devvardhan.sawal.feature.auth.SignInRouteScreen
 import com.devvardhan.sawal.feature.auth.StudentProfileRouteScreen
 import com.devvardhan.sawal.feature.home.FacultyHomeScreen
 import com.devvardhan.sawal.feature.home.StudentHomeScreen
+import com.devvardhan.sawal.feature.questions.QuestionFormRouteScreen
+import com.devvardhan.sawal.feature.questions.UnitQuestionsRouteScreen
 import com.devvardhan.sawal.feature.subjects.SubjectDetailRouteScreen
 
 @Composable
@@ -151,6 +153,57 @@ fun SawalNavHost(
                 SubjectDetailRouteScreen(
                     subjectId = route.subjectId,
                     profile = active.profile,
+                    onBack = { navController.popBackStack() },
+                    onOpenUnitQuestions = { unitId ->
+                        if (active.role == UserRole.FACULTY || active.role == UserRole.ADMIN) {
+                            navController.navigate(
+                                UnitQuestionsRoute(
+                                    subjectId = route.subjectId,
+                                    unitId = unitId,
+                                ),
+                            )
+                        }
+                    },
+                )
+            }
+        }
+        composable<UnitQuestionsRoute> { backStackEntry ->
+            val active = sessionUiState.authState as? AuthState.Active
+            if (active != null && (active.role == UserRole.FACULTY || active.role == UserRole.ADMIN)) {
+                val route = backStackEntry.toRoute<UnitQuestionsRoute>()
+                UnitQuestionsRouteScreen(
+                    subjectId = route.subjectId,
+                    unitId = route.unitId,
+                    profile = active.profile,
+                    onBack = { navController.popBackStack() },
+                    onAddQuestion = {
+                        navController.navigate(
+                            QuestionFormRoute(
+                                subjectId = route.subjectId,
+                                unitId = route.unitId,
+                            ),
+                        )
+                    },
+                    onEditQuestion = { questionId ->
+                        navController.navigate(
+                            QuestionFormRoute(
+                                subjectId = route.subjectId,
+                                unitId = route.unitId,
+                                questionId = questionId,
+                            ),
+                        )
+                    },
+                )
+            }
+        }
+        composable<QuestionFormRoute> { backStackEntry ->
+            val active = sessionUiState.authState as? AuthState.Active
+            if (active != null && (active.role == UserRole.FACULTY || active.role == UserRole.ADMIN)) {
+                val route = backStackEntry.toRoute<QuestionFormRoute>()
+                QuestionFormRouteScreen(
+                    subjectId = route.subjectId,
+                    unitId = route.unitId,
+                    questionId = route.questionId,
                     onBack = { navController.popBackStack() },
                 )
             }

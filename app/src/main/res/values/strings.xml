@@ -122,6 +122,58 @@
     <string name="dialog_merge_confirm_message">This moves all units, questions, and quizzes from \"%1$s\" into \"%2$s\" and permanently deletes \"%1$s\". This cannot be undone.</string>
     <string name="action_confirm_merge">Merge</string>
 
+    <!-- Questions & images (S5) -->
+    <string name="questions_screen_title">Questions</string>
+    <string name="questions_empty_title">No questions yet</string>
+    <string name="questions_empty_message">Add your first question to build this unit\'s shared question bank.</string>
+    <string name="action_add_question">Add your first question</string>
+    <string name="action_add_question_short">Add question</string>
+    <string name="cd_refresh_questions">Refresh questions</string>
+    <string name="cd_open_unit_questions">Open questions</string>
+    <string name="hint_tap_unit_questions">Tap unit to view and add questions</string>
+    <string name="badge_mine">Mine</string>
+    <string name="badge_locked_order">Locked option order</string>
+    <string name="question_time_limit_badge_format">%1$d s</string>
+    <string name="question_options_count_format">%1$d options</string>
+    <string name="question_image_only_fallback">Image question</string>
+    <string name="option_image_only_fallback">Image option %1$s</string>
+    <string name="cd_edit_question">Edit question</string>
+    <string name="cd_remove_question">Remove question</string>
+    <string name="dialog_remove_question_title">Remove question?</string>
+    <string name="dialog_remove_question_message">Students will no longer see this question. Past quiz results remain unaffected.</string>
+    <string name="action_remove">Remove</string>
+
+    <string name="question_form_title_create">Add question</string>
+    <string name="question_form_title_edit">Edit question</string>
+    <string name="label_unit">Unit</string>
+    <string name="unit_unassigned">Unassigned</string>
+    <string name="label_question_text">Question text (or add an image below)</string>
+    <string name="label_question_image_section">Question image (optional)</string>
+    <string name="action_pick_image">Pick image</string>
+    <string name="action_change_image">Change image</string>
+    <string name="action_remove_image">Remove image</string>
+    <string name="cd_question_image_preview">Question image preview</string>
+    <string name="cd_option_image_preview">Option %1$d image preview</string>
+    <string name="label_options_section">Options (tap circle to mark the correct answer)</string>
+    <string name="option_label_format">Option %1$s</string>
+    <string name="label_option_text_hint">Option text or image</string>
+    <string name="action_add_option">Add option</string>
+    <string name="cd_remove_option">Remove option</string>
+    <string name="cd_mark_option_correct">Mark option %1$s as correct</string>
+    <string name="label_explanation_optional">Explanation (optional)</string>
+    <string name="char_counter_format">%1$d / %2$d</string>
+    <string name="label_time_limit_optional">Per-question time limit in seconds (optional, 5–600)</string>
+    <string name="label_lock_option_order">Lock option order</string>
+    <string name="hint_lock_option_order">Use for \"All of the above\"</string>
+    <string name="section_student_preview">Student preview</string>
+    <string name="preview_placeholder_question">Your question preview will appear here as you type or add an image.</string>
+    <string name="preview_placeholder_option">Option %1$s</string>
+    <string name="action_save_and_add_next">Save &amp; add next</string>
+    <string name="action_duplicate">Duplicate</string>
+    <string name="question_saved_next_notice">Question saved. Ready to add the next one.</string>
+    <string name="question_duplicated_notice">Duplicated as a new question. Edit details and tap Save.</string>
+    <string name="status_saving_question">Compressing images and saving…</string>
+
     <!-- Validation & mapped errors -->
     <string name="error_invalid_email">Enter a valid email address.</string>
     <string name="error_password_too_short">Password must be at least 8 characters.</string>
@@ -138,6 +190,21 @@
     <string name="error_duplicate_unit">A unit with this name already exists in this subject.</string>
     <string name="error_year_semester_mismatch">Subject year does not match the selected semester.</string>
     <string name="error_merge_same_subject">Cannot merge a subject into itself.</string>
+    <string name="error_question_content_required">Enter question text or add a question image.</string>
+    <string name="error_question_body_too_long">Question text must be at most 4000 characters.</string>
+    <string name="error_option_count">Questions must have between 2 and 4 options.</string>
+    <string name="error_option_content_required">Each option needs text or an image.</string>
+    <string name="error_option_index_content_required">Option %1$d needs text or an image.</string>
+    <string name="error_option_body_too_long">Option text must be at most 1000 characters.</string>
+    <string name="error_option_index_body_too_long">Option %1$d text must be at most 1000 characters.</string>
+    <string name="error_correct_option_required">Select exactly one correct option.</string>
+    <string name="error_explanation_too_long">Explanation must be at most 1000 characters.</string>
+    <string name="error_question_time_limit_range">Time limit must be between 5 and 600 seconds.</string>
+    <string name="error_invalid_image">Please select a valid image file (JPEG, PNG, or WebP).</string>
+    <string name="error_image_too_large">Image could not be compressed under 200 KB. Please choose a smaller image.</string>
+    <string name="error_invalid_image_type">Only JPEG, PNG, and WebP images are supported.</string>
+    <string name="error_invalid_image_path">Invalid image storage path.</string>
+    <string name="error_archived_subject">Cannot add questions to an archived subject.</string>
 
     <string name="error_backend_not_configured">Backend is not configured in this build.</string>
     <string name="error_no_internet_title">No internet connection</string>
