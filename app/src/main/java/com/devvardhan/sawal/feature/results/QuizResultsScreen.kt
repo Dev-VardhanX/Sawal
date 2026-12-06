@@ -68,6 +68,7 @@ import com.devvardhan.sawal.core.ui.EmptyState
 import com.devvardhan.sawal.core.ui.UiState
 import com.devvardhan.sawal.core.ui.UiStateContent
 import com.devvardhan.sawal.core.util.ExportFileStore
+import com.devvardhan.sawal.core.util.PercentageRounding
 import com.devvardhan.sawal.core.util.UiText
 import com.devvardhan.sawal.domain.model.AttemptStatus
 import com.devvardhan.sawal.domain.model.QuestionOptionStat
@@ -379,7 +380,7 @@ private fun SummaryCardsBlock(summary: QuizResultsSummary) {
             Locale.getDefault(),
             "%.1f (%d%%)",
             summary.averageScore,
-            summary.averagePercentage.toInt(),
+            PercentageRounding.fromDouble(summary.averagePercentage),
         )
     } else {
         "—"

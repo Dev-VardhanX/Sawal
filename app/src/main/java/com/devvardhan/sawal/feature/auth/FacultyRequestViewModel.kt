@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.devvardhan.sawal.R
 import com.devvardhan.sawal.core.error.ErrorMapper
 import com.devvardhan.sawal.core.util.UiText
+import com.devvardhan.sawal.domain.repository.AuthRepository
 import com.devvardhan.sawal.domain.repository.ProfileRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -26,12 +27,33 @@ data class FacultyRequestUiState(
 @HiltViewModel
 class FacultyRequestViewModel @Inject constructor(
     private val profileRepository: ProfileRepository,
+    authRepository: AuthRepository,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(FacultyRequestUiState())
+    private var userEditedName = false
+
+    private val _uiState = MutableStateFlow(
+        FacultyRequestUiState(
+            name = authRepository.suggestedDisplayName.value?.trim().orEmpty(),
+        ),
+    )
     val uiState: StateFlow<FacultyRequestUiState> = _uiState.asStateFlow()
 
+    init {
+        viewModelScope.launch {
+            authRepository.suggestedDisplayName.collect { suggested ->
+                val trimmed = suggested?.trim().orEmpty()
+                if (trimmed.isNotEmpty() && !userEditedName) {
+                    _uiState.update { current ->
+                        if (current.name.isEmpty()) current.copy(name = trimmed) else current
+                    }
+                }
+            }
+        }
+    }
+
     fun onNameChange(value: String) {
+        userEditedName = true
         _uiState.update { it.copy(name = value, error = null, isNoInternet = false) }
     }
 

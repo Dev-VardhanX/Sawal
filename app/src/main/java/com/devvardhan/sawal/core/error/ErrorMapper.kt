@@ -2,6 +2,9 @@ package com.devvardhan.sawal.core.error
 
 import com.devvardhan.sawal.R
 import com.devvardhan.sawal.core.util.UiText
+import com.devvardhan.sawal.domain.auth.GoogleSignInFailedException
+import com.devvardhan.sawal.domain.auth.GoogleTokenInvalidException
+import com.devvardhan.sawal.domain.auth.NoGoogleAccountException
 import com.devvardhan.sawal.domain.image.ImageTooLargeException
 import com.devvardhan.sawal.domain.image.InvalidImageException
 import io.github.jan.supabase.exceptions.HttpRequestException
@@ -54,6 +57,15 @@ object ErrorMapper {
         }
         if (causeChain(throwable).any { it is ImageTooLargeException }) {
             return UiText.Resource(R.string.error_image_too_large)
+        }
+        if (causeChain(throwable).any { it is NoGoogleAccountException }) {
+            return UiText.Resource(R.string.error_no_google_account)
+        }
+        if (causeChain(throwable).any { it is GoogleTokenInvalidException }) {
+            return UiText.Resource(R.string.error_google_token_invalid)
+        }
+        if (causeChain(throwable).any { it is GoogleSignInFailedException }) {
+            return UiText.Resource(R.string.error_google_sign_in_failed)
         }
 
         val restException = causeChain(throwable).filterIsInstance<RestException>().firstOrNull()
@@ -114,6 +126,15 @@ object ErrorMapper {
         "user already registered" to R.string.error_email_already_registered,
         "already been registered" to R.string.error_email_already_registered,
         "email not confirmed" to R.string.error_email_not_confirmed,
+        "unacceptable audience" to R.string.error_google_token_invalid,
+        "passed nonce and nonce in id_token" to R.string.error_google_token_invalid,
+        "invalid id token" to R.string.error_google_token_invalid,
+        "unable to verify" to R.string.error_google_token_invalid,
+        "bad_id_token" to R.string.error_google_token_invalid,
+        "invalid jwt" to R.string.error_google_token_invalid,
+        "token is expired" to R.string.error_google_token_invalid,
+        "bad_oauth_callback" to R.string.error_google_sign_in_failed,
+        "provider is not enabled" to R.string.error_google_sign_in_failed,
         "signup is disabled" to R.string.error_signup_disabled,
         "password should be at least" to R.string.error_weak_password,
         "weak_password" to R.string.error_weak_password,

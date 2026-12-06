@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.devvardhan.sawal.core.error.ErrorMapper
 import com.devvardhan.sawal.core.ui.UiState
+import com.devvardhan.sawal.core.util.PercentageRounding
 import com.devvardhan.sawal.core.util.UiText
 import com.devvardhan.sawal.domain.model.AttemptReview
 import com.devvardhan.sawal.domain.model.AttemptStatus
@@ -26,7 +27,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import kotlin.math.roundToInt
 
 data class OpenQuizResultUiModel(
     val quizId: String,
@@ -84,11 +84,7 @@ class OpenQuizResultViewModel @Inject constructor(
                             val header = review.attempt
                             val unanswered = review.questions.count { it.selectedOptionIds.isEmpty() }
                             val wrong = review.questions.count { !it.isCorrect && it.selectedOptionIds.isNotEmpty() }
-                            val percentage = if (header.total > 0) {
-                                ((header.score * 100.0) / header.total).roundToInt()
-                            } else {
-                                0
-                            }
+                            val percentage = PercentageRounding.fromRatio(header.score, header.total)
                             val canRetake = quiz != null &&
                                 quiz.status == QuizStatus.PUBLISHED &&
                                 (quiz.maxAttempts == null || history.size < quiz.maxAttempts)

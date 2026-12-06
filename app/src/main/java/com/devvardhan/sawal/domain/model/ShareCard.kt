@@ -1,6 +1,6 @@
 package com.devvardhan.sawal.domain.model
 
-import kotlin.math.roundToInt
+import com.devvardhan.sawal.core.util.PercentageRounding
 
 /**
  * Pure display payload for rendering a 1080x1350 PNG student share card.
@@ -55,11 +55,7 @@ object ShareCardRules {
             return null
         }
 
-        val percentage = if (input.total > 0) {
-            ((input.score * 100.0) / input.total).roundToInt()
-        } else {
-            0
-        }
+        val percentage = PercentageRounding.fromRatio(input.score, input.total)
 
         val showRank = input.quizKind == QuizKind.LIVE &&
             input.countsForLeaderboard &&

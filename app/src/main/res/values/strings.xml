@@ -22,6 +22,8 @@
     <string name="cd_hide_password">Hide password</string>
     <string name="action_sign_in">Sign in</string>
     <string name="action_sign_up">Sign up</string>
+    <string name="action_continue_with_google">Continue with Google</string>
+    <string name="auth_or_divider">or</string>
     <string name="switch_to_sign_up">Need an account? Sign up</string>
     <string name="switch_to_sign_in">Already have an account? Sign in</string>
     <string name="sign_up_check_email">Account created. Check your email to confirm your address before signing in.</string>
@@ -336,6 +338,10 @@
     <string name="error_invalid_credentials">Incorrect email or password.</string>
     <string name="error_email_already_registered">An account with this email already exists.</string>
     <string name="error_email_not_confirmed">Please confirm your email address before signing in.</string>
+    <string name="error_no_google_account">No Google account found on this device. Add a Google account or sign in with email.</string>
+    <string name="error_google_token_invalid">Google sign-in could not be verified. Please try again.</string>
+    <string name="error_google_sign_in_failed">Google sign-in failed. Please try again or sign in with email.</string>
+    <string name="error_google_not_configured">Google sign-in is not configured in this build.</string>
     <string name="error_signup_disabled">New sign-ups are currently disabled.</string>
     <string name="error_weak_password">Choose a stronger password (at least 8 characters).</string>
     <string name="error_unauthorized">Your session has expired. Please sign in again.</string>

@@ -4,6 +4,7 @@ import com.devvardhan.sawal.R
 import com.devvardhan.sawal.core.error.ServerErrorException
 import com.devvardhan.sawal.core.util.UiText
 import com.devvardhan.sawal.domain.model.AccountStatus
+import com.devvardhan.sawal.fake.FakeAuthRepository
 import com.devvardhan.sawal.fake.FakeProfileRepository
 import com.devvardhan.sawal.testutil.MainDispatcherRule
 import org.junit.Assert.assertEquals
@@ -19,7 +20,7 @@ class StudentProfileViewModelTest {
     @Test
     fun `validates required fields and year range before calling repository`() {
         val repo = FakeProfileRepository()
-        val vm = StudentProfileViewModel(repo)
+        val vm = StudentProfileViewModel(repo, FakeAuthRepository())
 
         vm.submit()
         assertEquals(UiText.Resource(R.string.error_name_required), vm.uiState.value.error)
@@ -38,7 +39,7 @@ class StudentProfileViewModelTest {
     @Test
     fun `trims inputs and updates cached profile on success`() {
         val repo = FakeProfileRepository()
-        val vm = StudentProfileViewModel(repo)
+        val vm = StudentProfileViewModel(repo, FakeAuthRepository())
 
         vm.onNameChange("  Aarav Kumar  ")
         vm.onBranchChange("  CSE  ")
@@ -60,7 +61,7 @@ class StudentProfileViewModelTest {
                 message = "College roll number is already registered",
             )
         }
-        val vm = StudentProfileViewModel(repo)
+        val vm = StudentProfileViewModel(repo, FakeAuthRepository())
 
         vm.onNameChange("Aarav")
         vm.onBranchChange("CSE")
@@ -70,5 +71,26 @@ class StudentProfileViewModelTest {
         vm.submit()
 
         assertEquals(UiText.Resource(R.string.error_duplicate_roll), vm.uiState.value.error)
+    }
+
+    @Test
+    fun `prefills editable name from Google display name`() {
+        val profileRepo = FakeProfileRepository()
+        val authRepo = FakeAuthRepository().apply {
+            suggestedDisplayName.value = "  Meera Nair  "
+        }
+        val vm = StudentProfileViewModel(profileRepo, authRepo)
+
+        assertEquals("Meera Nair", vm.uiState.value.name)
+
+        vm.onNameChange("Meera S. Nair")
+        vm.onBranchChange("CSE")
+        vm.onYearChange(2)
+        vm.onSectionChange("B")
+        vm.onCollegeRollChange("23CSE042")
+        vm.submit()
+
+        assertEquals("Meera S. Nair", vm.uiState.value.name)
+        assertEquals(listOf("Meera S. Nair", "CSE", 2, "B", "23CSE042"), profileRepo.lastCompleteArgs)
     }
 }

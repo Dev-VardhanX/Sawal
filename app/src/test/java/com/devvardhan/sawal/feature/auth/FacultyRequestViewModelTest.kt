@@ -4,6 +4,7 @@ import com.devvardhan.sawal.R
 import com.devvardhan.sawal.core.util.UiText
 import com.devvardhan.sawal.domain.model.AccountStatus
 import com.devvardhan.sawal.domain.model.UserRole
+import com.devvardhan.sawal.fake.FakeAuthRepository
 import com.devvardhan.sawal.fake.FakeProfileRepository
 import com.devvardhan.sawal.testutil.MainDispatcherRule
 import org.junit.Assert.assertEquals
@@ -21,7 +22,7 @@ class FacultyRequestViewModelTest {
     @Test
     fun `validates blank name and trims optional department`() {
         val repo = FakeProfileRepository()
-        val vm = FacultyRequestViewModel(repo)
+        val vm = FacultyRequestViewModel(repo, FakeAuthRepository())
 
         vm.submit()
         assertEquals(UiText.Resource(R.string.error_name_required), vm.uiState.value.error)
@@ -41,12 +42,29 @@ class FacultyRequestViewModelTest {
         val repo = FakeProfileRepository().apply {
             requestFacultyError = UnknownHostException("offline")
         }
-        val vm = FacultyRequestViewModel(repo)
+        val vm = FacultyRequestViewModel(repo, FakeAuthRepository())
 
         vm.onNameChange("Dr. Meera")
         vm.submit()
 
         assertEquals(UiText.Resource(R.string.error_no_internet), vm.uiState.value.error)
         assertTrue(vm.uiState.value.isNoInternet)
+    }
+
+    @Test
+    fun `prefills editable name from Google display name`() {
+        val profileRepo = FakeProfileRepository()
+        val authRepo = FakeAuthRepository().apply {
+            suggestedDisplayName.value = "  Dr. Arvind Kulkarni  "
+        }
+        val vm = FacultyRequestViewModel(profileRepo, authRepo)
+
+        assertEquals("Dr. Arvind Kulkarni", vm.uiState.value.name)
+
+        vm.onNameChange("Prof. Arvind Kulkarni")
+        vm.onDepartmentChange("ECE")
+        vm.submit()
+
+        assertEquals("Prof. Arvind Kulkarni" to "ECE", profileRepo.lastFacultyArgs)
     }
 }

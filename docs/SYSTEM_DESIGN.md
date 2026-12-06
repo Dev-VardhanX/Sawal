@@ -293,13 +293,9 @@ Admin approvals, Admin manage users.
 
 ## 12. Auth and onboarding
 
-- Google sign-in is the main route (no emails to send). Email and password is
-  also supported with email confirmation OFF at first, because Supabase's
-  built-in email sender allows only 2 emails per hour. Add a free custom SMTP
-  later, only for password reset.
-- First login: choose Student or Faculty.
-  - Student: complete name, branch, year, section, college roll. Unique roll.
-  - Faculty: name and optional department, then wait for admin approval.
+- **Google sign-in** is the primary route: uses AndroidX Credential Manager (`GetGoogleIdOption`, `GoogleIdTokenCredential`) configured with `BuildConfig.GOOGLE_WEB_CLIENT_ID` (read from Gradle property `GOOGLE_WEB_CLIENT_ID` / `SAWAL_GOOGLE_WEB_CLIENT_ID`, or `local.properties` `GOOGLE_WEB_CLIENT_ID`; when empty, the Google button is hidden). Each sign-in attempt generates a random raw nonce (`GoogleNonceGenerator`), sends its SHA-256 hex digest to Google, and exchanges the returned Google ID token + raw nonce with Supabase Auth via `signInWith(IDToken)` (`Google` provider). Sign-out clears Room/profile caches, Credential Manager state (`clearCredentialState`), and the Supabase session.
+- **Email and password** is also supported with email confirmation OFF at first, because Supabase's built-in email sender allows only 2 emails per hour. Add a free custom SMTP later, only for password reset.
+- **First login (same server-enforced routing for both Google and email):** Postgres trigger `handle_new_user()` creates `role='student', status='incomplete'`, so new Google users land on Role choice (`Student` vs `Faculty`) -> onboarding form (`complete_profile` or `request_faculty`). The name field is prefilled from Google display name (`full_name`/`name`) when available and remains editable; `role` and `status` are never taken from the Google account.
 - The first admin is set manually in the Supabase dashboard.
 
 ## 13. Out of scope for v1

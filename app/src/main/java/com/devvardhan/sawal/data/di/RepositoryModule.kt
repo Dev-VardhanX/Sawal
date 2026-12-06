@@ -1,5 +1,6 @@
 package com.devvardhan.sawal.data.di
 
+import com.devvardhan.sawal.data.auth.AndroidGoogleCredentialClient
 import com.devvardhan.sawal.data.local.RoomCacheCleaner
 import com.devvardhan.sawal.data.remote.SupabaseQuestionImageStorage
 import com.devvardhan.sawal.data.repository.SupabaseAttemptRepository
@@ -9,6 +10,7 @@ import com.devvardhan.sawal.data.repository.SupabaseQuestionRepository
 import com.devvardhan.sawal.data.repository.SupabaseQuizRepository
 import com.devvardhan.sawal.data.repository.SupabaseSubjectRepository
 import com.devvardhan.sawal.data.repository.SupabaseUnitRepository
+import com.devvardhan.sawal.domain.auth.CredentialStateManager
 import com.devvardhan.sawal.domain.repository.AttemptRepository
 import com.devvardhan.sawal.domain.repository.AuthRepository
 import com.devvardhan.sawal.domain.repository.LocalCacheCleaner
@@ -59,6 +61,10 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindQuizRepository(impl: SupabaseQuizRepository): QuizRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindCredentialStateManager(impl: AndroidGoogleCredentialClient): CredentialStateManager
 
     @Binds
     @Singleton

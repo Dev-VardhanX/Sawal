@@ -41,6 +41,7 @@ import com.devvardhan.sawal.R
 import com.devvardhan.sawal.core.designsystem.SawalTheme
 import com.devvardhan.sawal.core.time.CountdownFormatter
 import com.devvardhan.sawal.core.util.ExportFileStore
+import com.devvardhan.sawal.core.util.PercentageRounding
 import com.devvardhan.sawal.domain.model.ShareCardInput
 import com.devvardhan.sawal.domain.model.ShareCardRules
 import kotlinx.coroutines.Dispatchers
@@ -220,7 +221,7 @@ fun LiveQuizResultScreen(
             }
 
             if (state.answersUnlocked) {
-                val percent = if (state.total > 0) (state.score * 100) / state.total else 0
+                val percent = PercentageRounding.fromRatio(state.score, state.total)
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(

@@ -2,6 +2,9 @@ package com.devvardhan.sawal.core.error
 
 import com.devvardhan.sawal.R
 import com.devvardhan.sawal.core.util.UiText
+import com.devvardhan.sawal.domain.auth.GoogleSignInFailedException
+import com.devvardhan.sawal.domain.auth.GoogleTokenInvalidException
+import com.devvardhan.sawal.domain.auth.NoGoogleAccountException
 import com.devvardhan.sawal.domain.image.ImageTooLargeException
 import com.devvardhan.sawal.domain.image.InvalidImageException
 import org.junit.Assert.assertEquals
@@ -176,5 +179,20 @@ class ErrorMapperTest {
         assertEquals(UiText.Resource(R.string.error_rate_limited), ErrorMapper.mapHttpError(429, ""))
         assertEquals(UiText.Resource(R.string.error_server), ErrorMapper.mapHttpError(503, ""))
         assertEquals(UiText.Resource(R.string.error_generic), ErrorMapper.mapHttpError(418, ""))
+    }
+
+    @Test
+    fun `maps google auth and id token errors to friendly strings`() {
+        assertEquals(UiText.Resource(R.string.error_no_google_account), ErrorMapper.map(NoGoogleAccountException()))
+        assertEquals(UiText.Resource(R.string.error_google_token_invalid), ErrorMapper.map(GoogleTokenInvalidException()))
+        assertEquals(UiText.Resource(R.string.error_google_sign_in_failed), ErrorMapper.map(GoogleSignInFailedException()))
+        assertEquals(
+            UiText.Resource(R.string.error_google_token_invalid),
+            ErrorMapper.mapHttpError(400, "Unacceptable audience in id_token"),
+        )
+        assertEquals(
+            UiText.Resource(R.string.error_google_token_invalid),
+            ErrorMapper.mapHttpError(400, "Invalid ID token"),
+        )
     }
 }
