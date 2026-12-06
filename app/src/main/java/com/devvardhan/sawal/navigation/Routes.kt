@@ -58,3 +58,18 @@ data class QuizBuilderRoute(
 
 @Serializable
 data class StudentQuizDetailRoute(val quizId: String) : AppRoute
+
+@Serializable
+data class OpenQuizPlayerRoute(val quizId: String) : AppRoute
+
+@Serializable
+data class OpenQuizResultRoute(
+    val quizId: String,
+    val attemptId: String,
+) : AppRoute
+
+@Serializable
+data class AttemptReviewRoute(val attemptId: String) : AppRoute
+
+@Serializable
+data object AttemptHistoryRoute : AppRoute

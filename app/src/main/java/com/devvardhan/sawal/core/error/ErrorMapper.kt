@@ -184,5 +184,15 @@ object ErrorMapper {
         "time limit exceeded" to R.string.error_time_limit_exceeded,
         "already attempted this live quiz" to R.string.error_already_attempted,
         "answers are not available until the live quiz ends" to R.string.error_answers_locked,
+        "maximum attempts reached for this quiz" to R.string.error_no_attempts_left,
+        "quiz is not published" to R.string.error_quiz_not_available,
+        "quiz has no active questions" to R.string.error_quiz_not_available,
+        "attempt is not in progress" to R.string.error_attempt_not_in_progress,
+        "attempt has already been submitted" to R.string.error_attempt_not_in_progress,
+        "cannot save answers on a finalized attempt" to R.string.error_attempt_not_in_progress,
+        "attempt review is only available after submission" to R.string.error_attempt_not_submitted,
+        "only the attempt owner" to R.string.error_forbidden,
+        "attempt not found" to R.string.error_not_found,
+        "question does not belong to this attempt" to R.string.error_not_found,
     )
 }

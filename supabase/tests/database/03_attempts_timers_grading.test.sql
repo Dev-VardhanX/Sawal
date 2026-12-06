@@ -182,7 +182,8 @@ select set_config(
 );
 select throws_ok(
     format(
-        $$select public.check_answer(%L::uuid, %L::uuid)$$,
+        $$select public.check_answer(%L::uuid, %L::uuid, %L::uuid)$$,
+        current_setting('test.s1_attempt_id'),
         current_setting('test.q1_id'),
         current_setting('test.q1_correct_opt')
     ),
@@ -191,7 +192,7 @@ select throws_ok(
     'check_answer fails for student on a live quiz before ends_at'
 );
 
--- Faculty is also blocked from check_answer on a live quiz before ends_at.
+-- Faculty cannot call check_answer on another user's live attempt before ends_at.
 set local role authenticated;
 select set_config(
     'request.jwt.claims',
@@ -200,13 +201,14 @@ select set_config(
 );
 select throws_ok(
     format(
-        $$select public.check_answer(%L::uuid, %L::uuid)$$,
+        $$select public.check_answer(%L::uuid, %L::uuid, %L::uuid)$$,
+        current_setting('test.s1_attempt_id'),
         current_setting('test.q1_id'),
         current_setting('test.q1_correct_opt')
     ),
     '42501',
     null,
-    'check_answer fails for faculty on a live quiz before ends_at'
+    'check_answer fails for faculty on another user live attempt before ends_at'
 );
 
 set local role authenticated;
@@ -216,10 +218,22 @@ select set_config(
     true
 );
 
+do $$
+declare
+    v_open_start jsonb;
+begin
+    v_open_start := public.start_attempt('33333333-3333-3333-3333-333333333312'::uuid);
+    perform set_config('test.s1_open_attempt_id', v_open_start -> 'attempt' ->> 'id', true);
+end $$;
+
 select is(
-    (public.check_answer(current_setting('test.q2_id')::uuid, current_setting('test.q2_correct_opt')::uuid) ->> 'is_correct'),
+    (public.check_answer(
+        current_setting('test.s1_open_attempt_id')::uuid,
+        current_setting('test.q2_id')::uuid,
+        current_setting('test.q2_correct_opt')::uuid
+    ) ->> 'is_correct'),
     'true',
-    'check_answer works immediately for a published open quiz'
+    'check_answer works immediately for a published open quiz attempt'
 );
 
 -- 9. Student1 submits within 30s grace (60s total_time_sec + 15s elapsed = 75s <= 90s), gets score 1/1, and cannot start a 2nd ranked attempt inside window.
@@ -370,6 +384,7 @@ declare
     v_rep jsonb;
 begin
     v_rep := public.start_attempt('33333333-3333-3333-3333-333333333311'::uuid);
+    perform set_config('test.s1_replay_attempt_id', v_rep -> 'attempt' ->> 'id', true);
     perform set_config('test.rep_flag', v_rep -> 'attempt' ->> 'is_replay', true);
     perform set_config('test.rep_ranked', v_rep -> 'attempt' ->> 'counts_for_leaderboard', true);
     perform set_config('test.rep_time', coalesce(v_rep -> 'attempt' ->> 'total_time_sec', 'null'), true);
@@ -380,9 +395,13 @@ select is(current_setting('test.rep_ranked'), 'false', 'Replay attempt has count
 select is(current_setting('test.rep_time'), 'null', 'Replay attempt has no timer (total_time_sec=null)');
 
 select is(
-    (public.check_answer(current_setting('test.q1_id')::uuid, current_setting('test.q1_correct_opt')::uuid) ->> 'is_correct'),
+    (public.check_answer(
+        current_setting('test.s1_replay_attempt_id')::uuid,
+        current_setting('test.q1_id')::uuid,
+        current_setting('test.q1_correct_opt')::uuid
+    ) ->> 'is_correct'),
     'true',
-    'check_answer works on a live quiz after ends_at'
+    'check_answer works on a live quiz replay after ends_at'
 );
 
 -- Student2's expired in_progress attempt on Quiz A gets auto-finalized cleanly when Student2 starts a replay after ends_at.

@@ -2,12 +2,14 @@ package com.devvardhan.sawal.data.di
 
 import com.devvardhan.sawal.data.local.RoomCacheCleaner
 import com.devvardhan.sawal.data.remote.SupabaseQuestionImageStorage
+import com.devvardhan.sawal.data.repository.SupabaseAttemptRepository
 import com.devvardhan.sawal.data.repository.SupabaseAuthRepository
 import com.devvardhan.sawal.data.repository.SupabaseProfileRepository
 import com.devvardhan.sawal.data.repository.SupabaseQuestionRepository
 import com.devvardhan.sawal.data.repository.SupabaseQuizRepository
 import com.devvardhan.sawal.data.repository.SupabaseSubjectRepository
 import com.devvardhan.sawal.data.repository.SupabaseUnitRepository
+import com.devvardhan.sawal.domain.repository.AttemptRepository
 import com.devvardhan.sawal.domain.repository.AuthRepository
 import com.devvardhan.sawal.domain.repository.LocalCacheCleaner
 import com.devvardhan.sawal.domain.repository.ProfileRepository
@@ -57,4 +59,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindQuizRepository(impl: SupabaseQuizRepository): QuizRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindAttemptRepository(impl: SupabaseAttemptRepository): AttemptRepository
 }

@@ -152,6 +152,18 @@ class ErrorMapperTest {
             UiText.Resource(R.string.error_quiz_publish_needs_question),
             ErrorMapper.mapHttpError(400, "Publishing a quiz requires at least 1 active question"),
         )
+        assertEquals(
+            UiText.Resource(R.string.error_no_attempts_left),
+            ErrorMapper.mapHttpError(400, "Maximum attempts reached for this quiz"),
+        )
+        assertEquals(
+            UiText.Resource(R.string.error_quiz_not_available),
+            ErrorMapper.mapHttpError(403, "Quiz is not published"),
+        )
+        assertEquals(
+            UiText.Resource(R.string.error_attempt_not_in_progress),
+            ErrorMapper.mapHttpError(400, "Attempt is not in progress"),
+        )
     }
 
     @Test
