@@ -4,14 +4,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.devvardhan.sawal.R
 import com.devvardhan.sawal.core.error.ErrorMapper
+import com.devvardhan.sawal.core.time.ServerClock
 import com.devvardhan.sawal.core.ui.UiState
 import com.devvardhan.sawal.core.util.UiText
+import com.devvardhan.sawal.domain.model.QuizDisplayState
 import com.devvardhan.sawal.domain.model.QuizKind
 import com.devvardhan.sawal.domain.model.QuizStatus
 import com.devvardhan.sawal.domain.model.QuizSummary
 import com.devvardhan.sawal.domain.model.Subject
 import com.devvardhan.sawal.domain.model.SubjectUnit
 import com.devvardhan.sawal.domain.model.UserRole
+import com.devvardhan.sawal.domain.repository.AttemptRepository
 import com.devvardhan.sawal.domain.repository.QuizRepository
 import com.devvardhan.sawal.domain.repository.SubjectRepository
 import com.devvardhan.sawal.domain.repository.UnitRepository
@@ -34,6 +37,8 @@ data class QuizListItemUi(
     val quiz: QuizSummary,
     val unitName: String?,
     val canManage: Boolean,
+    val displayState: QuizDisplayState = QuizDisplayState.OPEN_PUBLISHED,
+    val remainingMillis: Long? = null,
 )
 
 data class SubjectDetailUiModel(
@@ -105,10 +110,13 @@ class SubjectDetailViewModel @Inject constructor(
     private val subjectRepository: SubjectRepository,
     private val unitRepository: UnitRepository,
     private val quizRepository: QuizRepository,
+    private val attemptRepository: AttemptRepository,
+    private val serverClock: ServerClock,
 ) : ViewModel() {
 
     private val config = MutableStateFlow<DetailConfig?>(null)
     private val flags = MutableStateFlow(DetailFlags())
+    private val clockTick = MutableStateFlow(0L)
     private val _screenState = MutableStateFlow(SubjectDetailScreenState())
     val screenState: StateFlow<SubjectDetailScreenState> = _screenState.asStateFlow()
 
@@ -118,6 +126,10 @@ class SubjectDetailViewModel @Inject constructor(
 
     init {
         observeDetail()
+    }
+
+    fun onClockTick() {
+        clockTick.value += 1L
     }
 
     fun configure(subjectId: String, viewerRole: UserRole, currentUserId: String) {
@@ -135,10 +147,16 @@ class SubjectDetailViewModel @Inject constructor(
     private fun observeDetail() {
         viewModelScope.launch {
             config.filterNotNull().flatMapLatest { cfg ->
+                val quizzesWithClock = combine(
+                    quizRepository.observeQuizzes(cfg.subjectId),
+                    clockTick,
+                    serverClock.offsetMillis,
+                ) { quizzes, _, _ -> quizzes }
+
                 combine(
                     subjectRepository.observeSubject(cfg.subjectId),
                     unitRepository.observeUnits(cfg.subjectId),
-                    quizRepository.observeQuizzes(cfg.subjectId),
+                    quizzesWithClock,
                     subjectRepository.observeSubjects(includeArchived = cfg.viewerRole == UserRole.ADMIN),
                     flags,
                 ) { subject, units, quizzes, allSubjects, fl ->
@@ -147,16 +165,25 @@ class SubjectDetailViewModel @Inject constructor(
                     latestAllSubjects = allSubjects
 
                     val unitNames = units.associate { it.id to it.name }
+                    val nowMs = serverClock.nowMillis()
                     val visibleQuizzes = when (cfg.viewerRole) {
-                        UserRole.STUDENT -> quizzes.filter {
-                            it.kind == QuizKind.OPEN && it.status == QuizStatus.PUBLISHED
-                        }
+                        UserRole.STUDENT -> quizzes.filter { it.status == QuizStatus.PUBLISHED }
                         UserRole.FACULTY, UserRole.ADMIN -> quizzes
                     }.map { qz ->
+                        val ds = QuizRules.classify(qz, nowMs)
+                        val remaining = when (ds) {
+                            QuizDisplayState.UPCOMING ->
+                                ServerClock.parseIsoToEpochMillis(qz.startsAt)?.let { (it - nowMs).coerceAtLeast(0L) }
+                            QuizDisplayState.LIVE_NOW ->
+                                ServerClock.parseIsoToEpochMillis(qz.endsAt)?.let { (it - nowMs).coerceAtLeast(0L) }
+                            else -> null
+                        }
                         QuizListItemUi(
                             quiz = qz,
                             unitName = qz.unitId?.let { unitNames[it] },
                             canManage = QuizRules.canManageQuiz(cfg.viewerRole, cfg.currentUserId, qz.createdBy),
+                            displayState = ds,
+                            remainingMillis = remaining,
                         )
                     }
 
@@ -242,6 +269,7 @@ class SubjectDetailViewModel @Inject constructor(
         viewModelScope.launch {
             flags.update { it.copy(isRefreshing = true, refreshError = null, refreshNoInternet = false) }
             try {
+                serverClock.refreshFromServer { attemptRepository.getServerTime() }
                 if (latestSubject == null) {
                     subjectRepository.refreshSubjects()
                 }

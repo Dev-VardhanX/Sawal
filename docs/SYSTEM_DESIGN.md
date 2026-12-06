@@ -179,7 +179,7 @@ Notes:
 - **Schedule & timing rule:** Live quizzes require `(starts_at, ends_at)` (`ends_at > starts_at`) and at least one timing rule: `total_time_sec` (at most the window length) and/or per-question timing (`question.time_limit_sec` or `default_time_per_question_sec`).
 - **Hard-stop deadline:** A live attempt's deadline is `least(started_at + total_time_sec, ends_at)` (or `ends_at` when using per-question timing only). A late joiner gets less total time.
 - **Forward-only navigation:** Live attempts are forward-only; students cannot navigate backward to prior questions. Skipping is allowed via `show_question(attempt_id, position)` (`position` must be `current_position` or `current_position + 1`), which stamps `shown_at` once when a question is first shown.
-- **Time enforcement:** `save_answer` only accepts the current question and rejects after the question's time limit (+ 2 seconds of network tolerance) or after the attempt `deadline`. `submit_attempt` accepts submissions up to `deadline + 30 seconds` grace and rejects after. The client uses `get_server_time()` and payload `server_now` solely for display countdowns.
+- **Time enforcement:** `save_answer` only accepts the current question and rejects after the question's time limit (+ 2 seconds of network tolerance) or after the attempt `deadline`. `submit_attempt` accepts submissions up to `deadline + 30 seconds` grace and rejects after. The Android client computes `ServerClock` offset (`server - device`) via `TimeSource` + `get_server_time()` and payload `server_now` solely for display countdowns.
 - Replay and open attempts have no timer and allow free navigation.
 
 ### 7.3 Grading
@@ -192,12 +192,9 @@ negative marking.
 
 ### 7.4 Live quiz anti-cheat (best effort)
 
-- App: full screen, `FLAG_SECURE`, keep screen on, back button disabled. A Leave
-  quiz dialog submits the attempt as `forfeited`.
-- Focus loss (`onPause`, window focus lost, split screen) calls `log_violation`
-  (debounce about 2 seconds). The server increments `violations`, records
-  `last_violation_at`, auto-submits as `auto_submitted` at `max_violations` (1..10,
-  default 3), and is idempotent after submission.
+- App: immersive full screen, `FLAG_SECURE`, `FLAG_KEEP_SCREEN_ON` (enabled only while `LiveQuizPlayerScreen` is displayed), back button intercepted by a `"Leave live quiz?"` dialog that submits `forfeit = true`.
+- Focus loss (`ON_PAUSE`, `OnWindowFocusChangeListener` ignoring app dialogs/IME, and multi-window mode) debounces at 2 seconds before calling `log_violation`, displaying `"Warning X of N: stay in the app"` or auto-submitting on limit reached.
+- Auth session stability: `AuthSessionViewModel` preserves the active user session if the auth client temporarily emits `Loading` while returning from the background, preventing the nav graph from resetting an active quiz back stack.
 - Android cannot truly lock a phone. Detection and flags matter more than
   blocking. Faculty see violation counts in results.
 
@@ -210,8 +207,7 @@ negative marking.
   `auto_submitted` attempts).
 - Show full names, initials, or nothing (0 rows when `hidden`), per
   `leaderboard_visibility`.
-- During a live quiz the app polls `get_leaderboard` about every 5 seconds while
-  the leaderboard screen is visible. No Realtime subscription in v1 (it avoids
+- During a live quiz and up to 5 minutes after `ends_at`, the app polls `get_leaderboard` every 5 seconds only while the leaderboard screen is visible (`Lifecycle.State.STARTED`) and visibility is not `hidden`. No Realtime subscription in v1 (it avoids
   the 200 connection cap and views cannot be subscribed to).
 
 ### 7.6 Result review (unlock rule)
@@ -276,8 +272,7 @@ Admin approvals, Admin manage users.
 
 ## 10. Caching (speed only)
 
-- Room tables for: subjects, units, quiz lists, question text and options for
-  open quizzes, attempt history, last leaderboard snapshot.
+- Room (`SawalDatabase` v4) caches: subjects, units, quiz summaries (including live schedule/visibility metadata), question text and options for open quizzes, and attempt history. No live quiz question content, answer keys, or pre-unlock scores are cached.
 - Screens read from Room and refresh from the network in the background.
   Use `updated_at` to fetch only changes.
 - Never cache answer keys, correct options, or explanations of an unfinished

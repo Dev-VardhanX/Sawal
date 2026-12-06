@@ -14,6 +14,11 @@ interface QuizDao {
     @Query("SELECT * FROM quizzes WHERE subject_id = :subjectId ORDER BY updated_at DESC, title ASC")
     fun observeQuizzesForSubject(subjectId: String): Flow<List<QuizEntity>>
 
+    @Query(
+        "SELECT * FROM quizzes WHERE kind = 'live' AND status = 'published' ORDER BY starts_at ASC, title ASC",
+    )
+    fun observeAllPublishedLive(): Flow<List<QuizEntity>>
+
     @Query("SELECT * FROM quizzes WHERE id = :quizId LIMIT 1")
     fun observeQuizById(quizId: String): Flow<QuizEntity?>
 
@@ -23,12 +28,23 @@ interface QuizDao {
     @Query("DELETE FROM quizzes WHERE subject_id = :subjectId")
     suspend fun deleteBySubject(subjectId: String)
 
+    @Query("DELETE FROM quizzes WHERE kind = 'live' AND status = 'published'")
+    suspend fun deleteAllPublishedLive()
+
     @Query("DELETE FROM quizzes")
     suspend fun deleteAll()
 
     @Transaction
     suspend fun replaceForSubject(subjectId: String, quizzes: List<QuizEntity>) {
         deleteBySubject(subjectId)
+        if (quizzes.isNotEmpty()) {
+            insertAll(quizzes)
+        }
+    }
+
+    @Transaction
+    suspend fun replacePublishedLive(quizzes: List<QuizEntity>) {
+        deleteAllPublishedLive()
         if (quizzes.isNotEmpty()) {
             insertAll(quizzes)
         }

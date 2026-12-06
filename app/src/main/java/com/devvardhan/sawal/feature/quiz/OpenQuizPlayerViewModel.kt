@@ -35,6 +35,15 @@ data class OpenQuizPlayerUiModel(
 
     val isLastQuestion: Boolean
         get() = currentIndex >= questions.lastIndex
+
+    val showCheckPrimaryButton: Boolean
+        get() = !isCurrentLocked && selectedOptionId != null
+
+    val showSkipButton: Boolean
+        get() = !isCurrentLocked && selectedOptionId == null && !isLastQuestion
+
+    val showFinishButtonWhenUnchecked: Boolean
+        get() = !isCurrentLocked && selectedOptionId == null && isLastQuestion
 }
 
 data class OpenQuizPlayerScreenState(
@@ -210,8 +219,11 @@ class OpenQuizPlayerViewModel @Inject constructor(
 
     fun onNextOrSkip() {
         val s = session ?: return
+        val currentQ = currentQuestionOrNull() ?: return
         val state = _screenState.value
         if (state.isCheckingOrSaving || state.isSubmitting) return
+        // Do not silently drop a selected answer that has not been checked yet.
+        if (currentQ.questionId !in lockedQuestions && selectedOptions[currentQ.questionId] != null) return
         if (currentIndex < s.questions.lastIndex) {
             currentIndex += 1
             savedStateHandle[KEY_CURRENT_INDEX] = currentIndex

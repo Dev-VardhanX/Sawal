@@ -50,8 +50,9 @@ class AuthSessionViewModel @Inject constructor(
             authRepository.sessionState.collectLatest { session ->
                 when (session) {
                     is AuthSession.Loading -> {
-                        currentUserId = null
-                        _uiState.value = AuthSessionUiState(authState = AuthState.Loading)
+                        if (currentUserId == null) {
+                            _uiState.value = AuthSessionUiState(authState = AuthState.Loading)
+                        }
                     }
                     is AuthSession.SignedOut -> {
                         currentUserId = null

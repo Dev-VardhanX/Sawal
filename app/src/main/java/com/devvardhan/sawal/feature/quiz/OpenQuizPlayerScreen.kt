@@ -219,14 +219,15 @@ fun OpenQuizPlayerScreen(
 
                     val busy = state.isCheckingOrSaving || state.isSubmitting
                     if (!model.isCurrentLocked) {
-                        Button(
-                            onClick = onCheckAnswer,
-                            enabled = model.selectedOptionId != null && !busy,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(text = stringResource(R.string.action_check_answer))
-                        }
-                        if (!model.isLastQuestion) {
+                        if (model.showCheckPrimaryButton) {
+                            Button(
+                                onClick = onCheckAnswer,
+                                enabled = !busy,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(text = stringResource(R.string.action_check_answer))
+                            }
+                        } else if (model.showSkipButton) {
                             OutlinedButton(
                                 onClick = onNextOrSkip,
                                 enabled = !busy,
@@ -234,7 +235,7 @@ fun OpenQuizPlayerScreen(
                             ) {
                                 Text(text = stringResource(R.string.action_skip_question))
                             }
-                        } else {
+                        } else if (model.showFinishButtonWhenUnchecked) {
                             OutlinedButton(
                                 onClick = onFinish,
                                 enabled = !busy,

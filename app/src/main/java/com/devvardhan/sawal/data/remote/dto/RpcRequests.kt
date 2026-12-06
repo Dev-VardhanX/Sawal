@@ -121,6 +121,21 @@ data class CreateQuizRequest(
     val maxAttempts: Int?,
     @SerialName("question_ids")
     val questionIds: List<String>,
+    val kind: String = "open",
+    @SerialName("starts_at")
+    val startsAt: String? = null,
+    @SerialName("ends_at")
+    val endsAt: String? = null,
+    @SerialName("total_time_sec")
+    val totalTimeSec: Int? = null,
+    @SerialName("default_time_per_question_sec")
+    val defaultTimePerQuestionSec: Int? = null,
+    @SerialName("max_violations")
+    val maxViolations: Int? = null,
+    @SerialName("grace_minutes")
+    val graceMinutes: Int? = null,
+    @SerialName("leaderboard_visibility")
+    val leaderboardVisibility: String? = null,
 )
 
 @Serializable
@@ -140,6 +155,21 @@ data class UpdateQuizRequest(
     val maxAttempts: Int?,
     @SerialName("question_ids")
     val questionIds: List<String>,
+    val kind: String? = null,
+    @SerialName("starts_at")
+    val startsAt: String? = null,
+    @SerialName("ends_at")
+    val endsAt: String? = null,
+    @SerialName("total_time_sec")
+    val totalTimeSec: Int? = null,
+    @SerialName("default_time_per_question_sec")
+    val defaultTimePerQuestionSec: Int? = null,
+    @SerialName("max_violations")
+    val maxViolations: Int? = null,
+    @SerialName("grace_minutes")
+    val graceMinutes: Int? = null,
+    @SerialName("leaderboard_visibility")
+    val leaderboardVisibility: String? = null,
 )
 
 @Serializable
@@ -198,4 +228,23 @@ data class GetAttemptReviewRequest(
 data class ListMyAttemptsRequest(
     @SerialName("quiz_id")
     val quizId: String?,
+)
+
+@Serializable
+data class ShowQuestionRequest(
+    @SerialName("attempt_id")
+    val attemptId: String,
+    val position: Int,
+)
+
+@Serializable
+data class LogViolationRequest(
+    @SerialName("attempt_id")
+    val attemptId: String,
+)
+
+@Serializable
+data class GetLeaderboardRequest(
+    @SerialName("quiz_id")
+    val quizId: String,
 )

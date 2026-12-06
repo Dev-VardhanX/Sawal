@@ -60,6 +60,26 @@ data class QuizBuilderRoute(
 data class StudentQuizDetailRoute(val quizId: String) : AppRoute
 
 @Serializable
+data class LiveQuizLobbyRoute(val quizId: String) : AppRoute
+
+@Serializable
+data class LiveQuizPlayerRoute(val quizId: String) : AppRoute
+
+@Serializable
+data class LiveQuizResultRoute(
+    val quizId: String,
+    val attemptId: String,
+    val reason: String,
+    val score: Int,
+    val total: Int,
+    val countsForLeaderboard: Boolean,
+    val isReplay: Boolean,
+) : AppRoute
+
+@Serializable
+data class LeaderboardRoute(val quizId: String) : AppRoute
+
+@Serializable
 data class OpenQuizPlayerRoute(val quizId: String) : AppRoute
 
 @Serializable
