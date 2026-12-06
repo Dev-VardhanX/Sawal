@@ -80,8 +80,12 @@ Notes:
 - One shared question bank per subject: any active faculty member can use any
   non-removed question of a subject in a quiz. A faculty member edits only their
   own questions; admins edit or remove any.
-- `profiles.year` and `subjects.year` are `smallint` in `1..4`; `subjects.semester`
-  is `smallint` in `1..8`.
+- `profiles.year` is `smallint` in `1..4`.
+- `subjects.semester` is `smallint` in `1..8`, and `subjects.year` is derived
+  from semester via `year = (semester + 1) / 2` (`subjects_year_matches_semester_chk`).
+- `subjects.branch` is trimmed and whitespace-collapsed on write; active subjects
+  are unique on `(lower(branch), semester, lower(name))` where `archived = false`;
+  `units` are unique on `(subject_id, lower(name))`.
 - Add `updated_at` to tables the app caches, so the app can refresh only what
   changed.
 
@@ -118,6 +122,7 @@ Notes:
 | `request_faculty(name, department)` | any signed-in user | Sets role faculty, status pending. |
 | `review_faculty(user_id, approve)` | admin | Sets status active or rejected. |
 | `set_role(user_id, role)` | admin | Changes a role. |
+| `merge_subjects(source_id, target_id)` | admin | Atomically merges units (combining same-named units, appending distinct ones), questions, and quizzes from `source_id` into `target_id`, then deletes `source_id`. |
 | `create_question(subject_id, unit_id, body, options, correct_indices, explanation, image_url, type, time_limit_sec, lock_option_order)` / `update_question(question_id, unit_id, body, options, correct_indices, explanation, image_url, type, time_limit_sec, lock_option_order)` | faculty, admin | Writes the question, its options (`jsonb` array), and its answer key (`correct_indices`) in one transaction. Validates option count and the correct option(s). |
 | `start_attempt(quiz_id)` | active user | See 7.1. Returns questions WITHOUT answers. Resumes an unsubmitted attempt if one exists and is still within time. |
 | `save_answer(attempt_id, question_id, selected_option_ids)` | attempt owner | Saves one answer. Enforces time limits. |

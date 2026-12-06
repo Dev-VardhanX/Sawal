@@ -72,6 +72,56 @@
     <string name="action_approve">Approve</string>
     <string name="action_reject">Reject</string>
 
+    <!-- Subjects & units (S4) -->
+    <string name="nav_admin_approvals">Approvals</string>
+    <string name="nav_admin_subjects">Subjects</string>
+    <string name="subjects_title_student">Browse Subjects</string>
+    <string name="subjects_title_manage">Subjects</string>
+    <string name="semester_chip_format">Sem %1$d</string>
+    <string name="label_semester">Semester</string>
+    <string name="filter_all_branches">All</string>
+    <string name="label_show_archived">Show archived</string>
+    <string name="badge_archived">Archived</string>
+    <string name="subjects_empty_student_title">Nothing here yet</string>
+    <string name="subjects_empty_student_message">Nothing here yet. Your faculty will add subjects.</string>
+    <string name="subjects_empty_faculty_title">Create your first subject</string>
+    <string name="subjects_empty_faculty_message">Tap Create subject to add a subject for your branch and semester.</string>
+    <string name="action_create_subject">Create subject</string>
+    <string name="dialog_create_subject_title">Create subject</string>
+    <string name="option_new_branch">New branch</string>
+    <string name="label_subject_name">Subject name</string>
+    <string name="label_new_branch">New branch name</string>
+    <string name="warning_duplicate_subject">A subject with this name already exists for this branch and semester.</string>
+    <string name="warning_duplicate_unit">A unit with this name already exists in this subject.</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="cd_navigate_back">Back</string>
+    <string name="subject_meta_format">%1$s · Sem %2$d (Year %3$d)</string>
+    <string name="action_rename_subject">Rename</string>
+    <string name="action_archive_subject">Archive</string>
+    <string name="action_unarchive_subject">Unarchive</string>
+    <string name="action_merge_into">Merge into…</string>
+    <string name="dialog_rename_subject_title">Rename subject</string>
+    <string name="section_units_title">Units</string>
+    <string name="action_add_unit">Add unit</string>
+    <string name="dialog_add_unit_title">Add unit</string>
+    <string name="dialog_rename_unit_title">Rename unit</string>
+    <string name="label_unit_name">Unit name</string>
+    <string name="units_empty_student">No units have been added to this subject yet.</string>
+    <string name="units_empty_manage">No units yet. Tap Add unit to create the first unit.</string>
+    <string name="cd_move_unit_up">Move unit up</string>
+    <string name="cd_move_unit_down">Move unit down</string>
+    <string name="cd_rename_unit">Rename unit</string>
+    <string name="cd_delete_unit">Delete unit</string>
+    <string name="dialog_delete_unit_title">Delete unit?</string>
+    <string name="dialog_delete_unit_message">Delete \"%1$s\"? Questions in this unit will become unassigned.</string>
+    <string name="dialog_merge_pick_title">Merge into subject</string>
+    <string name="merge_no_targets">No other subjects are available to merge into.</string>
+    <string name="dialog_merge_confirm_title">Confirm subject merge</string>
+    <string name="dialog_merge_confirm_message">This moves all units, questions, and quizzes from \"%1$s\" into \"%2$s\" and permanently deletes \"%1$s\". This cannot be undone.</string>
+    <string name="action_confirm_merge">Merge</string>
+
     <!-- Validation & mapped errors -->
     <string name="error_invalid_email">Enter a valid email address.</string>
     <string name="error_password_too_short">Password must be at least 8 characters.</string>
@@ -81,6 +131,13 @@
     <string name="error_section_required">Enter your section (1–20 characters).</string>
     <string name="error_college_roll_required">Enter your college roll number (1–40 characters).</string>
     <string name="error_department_too_long">Department must be at most 120 characters.</string>
+    <string name="error_subject_name_length">Subject name must be between 2 and 100 characters.</string>
+    <string name="error_unit_name_length">Unit name must be between 2 and 100 characters.</string>
+    <string name="error_branch_length">Branch must be between 1 and 80 characters.</string>
+    <string name="error_duplicate_subject">A subject with this name already exists for this branch and semester.</string>
+    <string name="error_duplicate_unit">A unit with this name already exists in this subject.</string>
+    <string name="error_year_semester_mismatch">Subject year does not match the selected semester.</string>
+    <string name="error_merge_same_subject">Cannot merge a subject into itself.</string>
 
     <string name="error_backend_not_configured">Backend is not configured in this build.</string>
     <string name="error_no_internet_title">No internet connection</string>

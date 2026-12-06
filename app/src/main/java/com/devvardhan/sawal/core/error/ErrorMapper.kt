@@ -127,6 +127,15 @@ object ErrorMapper {
         "section must be between" to R.string.error_invalid_input,
         "college roll must be between" to R.string.error_invalid_input,
         "department must be at most" to R.string.error_invalid_input,
+        // Subjects & units
+        "subjects_branch_sem_name_active_uidx" to R.string.error_duplicate_subject,
+        "units_subject_name_lower_uidx" to R.string.error_duplicate_unit,
+        "subjects_year_matches_semester_chk" to R.string.error_year_semester_mismatch,
+        "cannot merge a subject into itself" to R.string.error_merge_same_subject,
+        "only active admins can merge subjects" to R.string.error_forbidden,
+        "source or target subject not found" to R.string.error_not_found,
+        "row-level security policy" to R.string.error_forbidden,
+        "permission denied" to R.string.error_forbidden,
         // Quiz & attempt RPCs
         "has not started yet" to R.string.error_quiz_not_started,
         "time limit exceeded" to R.string.error_time_limit_exceeded,

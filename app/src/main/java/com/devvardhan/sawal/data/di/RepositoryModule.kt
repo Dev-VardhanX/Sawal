@@ -1,9 +1,15 @@
 package com.devvardhan.sawal.data.di
 
+import com.devvardhan.sawal.data.local.RoomCacheCleaner
 import com.devvardhan.sawal.data.repository.SupabaseAuthRepository
 import com.devvardhan.sawal.data.repository.SupabaseProfileRepository
+import com.devvardhan.sawal.data.repository.SupabaseSubjectRepository
+import com.devvardhan.sawal.data.repository.SupabaseUnitRepository
 import com.devvardhan.sawal.domain.repository.AuthRepository
+import com.devvardhan.sawal.domain.repository.LocalCacheCleaner
 import com.devvardhan.sawal.domain.repository.ProfileRepository
+import com.devvardhan.sawal.domain.repository.SubjectRepository
+import com.devvardhan.sawal.domain.repository.UnitRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -21,4 +27,16 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindProfileRepository(impl: SupabaseProfileRepository): ProfileRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindSubjectRepository(impl: SupabaseSubjectRepository): SubjectRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindUnitRepository(impl: SupabaseUnitRepository): UnitRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindLocalCacheCleaner(impl: RoomCacheCleaner): LocalCacheCleaner
 }

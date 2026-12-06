@@ -1,0 +1,122 @@
+package com.devvardhan.sawal.feature.subjects
+
+import com.devvardhan.sawal.R
+import com.devvardhan.sawal.core.error.ServerErrorException
+import com.devvardhan.sawal.core.ui.UiState
+import com.devvardhan.sawal.core.util.UiText
+import com.devvardhan.sawal.domain.model.Subject
+import com.devvardhan.sawal.domain.model.SubjectUnit
+import com.devvardhan.sawal.domain.model.UserRole
+import com.devvardhan.sawal.fake.FakeSubjectRepository
+import com.devvardhan.sawal.fake.FakeUnitRepository
+import com.devvardhan.sawal.testutil.MainDispatcherRule
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+class SubjectDetailViewModelTest {
+
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
+    @Test
+    fun `faculty adds, renames, and reorders units and gets duplicate warning and error`() {
+        val subjectRepo = FakeSubjectRepository().apply {
+            subjectsFlow.value = listOf(
+                Subject("sub-1", "CSE", 2, 3, "DSA", "fac-1", false),
+            )
+        }
+        val unitRepo = FakeUnitRepository().apply {
+            unitsFlow.value = listOf(
+                SubjectUnit("u1", "sub-1", "Arrays", 0),
+            )
+        }
+        val vm = SubjectDetailViewModel(subjectRepo, unitRepo)
+        vm.configure("sub-1", UserRole.FACULTY, "fac-1")
+
+        // Duplicate warning and server duplicate error on unit creation
+        vm.openAddUnitDialog()
+        vm.onAddUnitInputChange("arrays")
+        assertTrue(vm.screenState.value.duplicateUnitWarning)
+
+        unitRepo.createError = ServerErrorException(
+            409,
+            "duplicate key value violates unique constraint \"units_subject_name_lower_uidx\"",
+        )
+        vm.submitAddUnit()
+        assertEquals(UiText.Resource(R.string.error_duplicate_unit), vm.screenState.value.actionError)
+
+        unitRepo.createError = null
+        vm.onAddUnitInputChange("Trees")
+        assertFalse(vm.screenState.value.duplicateUnitWarning)
+        vm.submitAddUnit()
+
+        var detail = (vm.screenState.value.contentState as UiState.Content).data
+        assertEquals(listOf("Arrays", "Trees"), detail.units.map { it.name })
+        assertTrue(detail.canEditSubject)
+        assertFalse(detail.canDeleteUnit)
+        assertFalse(detail.canMerge)
+
+        // Move second unit up
+        val secondId = detail.units[1].id
+        vm.moveUnitUp(secondId)
+        detail = (vm.screenState.value.contentState as UiState.Content).data
+        assertEquals(listOf("Trees", "Arrays"), detail.units.map { it.name })
+
+        // Rename first unit
+        vm.openRenameUnitDialog(detail.units[0])
+        vm.onRenameUnitInputChange("Trees & Graphs")
+        vm.submitRenameUnit()
+        detail = (vm.screenState.value.contentState as UiState.Content).data
+        assertEquals(listOf("Trees & Graphs", "Arrays"), detail.units.map { it.name })
+    }
+
+    @Test
+    fun `student sees read-only units`() {
+        val subjectRepo = FakeSubjectRepository().apply {
+            subjectsFlow.value = listOf(Subject("sub-1", "CSE", 2, 3, "DSA", "fac-1", false))
+        }
+        val unitRepo = FakeUnitRepository().apply {
+            unitsFlow.value = listOf(SubjectUnit("u1", "sub-1", "Arrays", 0))
+        }
+        val vm = SubjectDetailViewModel(subjectRepo, unitRepo)
+        vm.configure("sub-1", UserRole.STUDENT, "stu-1")
+
+        val detail = (vm.screenState.value.contentState as UiState.Content).data
+        assertFalse(detail.canEditSubject)
+        assertFalse(detail.canManageUnits)
+        assertFalse(detail.canDeleteUnit)
+        assertFalse(detail.canMerge)
+    }
+
+    @Test
+    fun `admin merge flow picks target, confirms, calls mergeSubjects, and flags completion`() {
+        val target = Subject("sub-2", "CSE", 2, 3, "Data Structures", "fac-1", false)
+        val subjectRepo = FakeSubjectRepository().apply {
+            subjectsFlow.value = listOf(
+                Subject("sub-1", "CSE", 2, 3, "DS Old", "fac-1", false),
+                target,
+            )
+        }
+        val unitRepo = FakeUnitRepository()
+        val vm = SubjectDetailViewModel(subjectRepo, unitRepo)
+        vm.configure("sub-1", UserRole.ADMIN, "adm-1")
+
+        val detail = (vm.screenState.value.contentState as UiState.Content).data
+        assertTrue(detail.canMerge)
+        assertEquals(listOf("sub-2"), detail.mergeTargets.map { it.id })
+
+        vm.openMergePicker()
+        assertTrue(vm.screenState.value.isMergePickerOpen)
+
+        vm.selectMergeTarget(target)
+        assertFalse(vm.screenState.value.isMergePickerOpen)
+        assertEquals("sub-2", vm.screenState.value.mergeConfirmTarget?.id)
+
+        vm.confirmMerge()
+        assertEquals(listOf("sub-1" to "sub-2"), subjectRepo.mergeCalls)
+        assertTrue(vm.screenState.value.mergedCompleted)
+    }
+}
