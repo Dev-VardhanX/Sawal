@@ -20,6 +20,7 @@ import com.devvardhan.sawal.feature.subjects.SubjectsRouteContent
 fun StudentHomeScreen(
     profile: UserProfile,
     onSubjectClick: (String) -> Unit,
+    onQuizClick: (String) -> Unit,
     onHistoryClick: () -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
@@ -30,6 +31,7 @@ fun StudentHomeScreen(
         roleLabel = stringResource(R.string.role_label_student),
         profile = profile,
         onSubjectClick = onSubjectClick,
+        onQuizClick = onQuizClick,
         onHistoryClick = onHistoryClick,
         onSignOut = onSignOut,
         modifier = modifier,
@@ -49,6 +51,7 @@ fun FacultyHomeScreen(
         roleLabel = stringResource(R.string.role_label_faculty),
         profile = profile,
         onSubjectClick = onSubjectClick,
+        onQuizClick = {},
         onHistoryClick = null,
         onSignOut = onSignOut,
         modifier = modifier,
@@ -63,6 +66,7 @@ private fun SubjectsHomeScaffold(
     roleLabel: String,
     profile: UserProfile,
     onSubjectClick: (String) -> Unit,
+    onQuizClick: (String) -> Unit,
     onHistoryClick: (() -> Unit)?,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
@@ -97,6 +101,7 @@ private fun SubjectsHomeScaffold(
         SubjectsRouteContent(
             profile = profile,
             onSubjectClick = onSubjectClick,
+            onQuizClick = onQuizClick,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),

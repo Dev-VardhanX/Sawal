@@ -2,13 +2,17 @@ package com.devvardhan.sawal.feature.subjects
 
 import com.devvardhan.sawal.R
 import com.devvardhan.sawal.core.error.ServerErrorException
+import com.devvardhan.sawal.core.time.ServerClock
 import com.devvardhan.sawal.core.ui.UiState
 import com.devvardhan.sawal.core.util.UiText
 import com.devvardhan.sawal.domain.model.AccountStatus
 import com.devvardhan.sawal.domain.model.Subject
 import com.devvardhan.sawal.domain.model.UserProfile
 import com.devvardhan.sawal.domain.model.UserRole
+import com.devvardhan.sawal.fake.FakeAttemptRepository
+import com.devvardhan.sawal.fake.FakeQuizRepository
 import com.devvardhan.sawal.fake.FakeSubjectRepository
+import com.devvardhan.sawal.fake.FakeTimeSource
 import com.devvardhan.sawal.testutil.MainDispatcherRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -49,7 +53,7 @@ class SubjectsViewModelTest {
     @Test
     fun `emits Empty when no subjects exist and NoInternet when cache empty and refresh offline`() {
         val repo = FakeSubjectRepository()
-        val vm = SubjectsViewModel(repo)
+        val vm = SubjectsViewModel(repo, FakeQuizRepository(), FakeAttemptRepository(), ServerClock(FakeTimeSource()))
         vm.configure(studentProfile())
 
         assertEquals(UiState.Empty, vm.screenState.value.listState)
@@ -57,7 +61,7 @@ class SubjectsViewModelTest {
         val offlineRepo = FakeSubjectRepository().apply {
             refreshError = UnknownHostException("offline")
         }
-        val offlineVm = SubjectsViewModel(offlineRepo)
+        val offlineVm = SubjectsViewModel(offlineRepo, FakeQuizRepository(), FakeAttemptRepository(), ServerClock(FakeTimeSource()))
         offlineVm.configure(facultyProfile())
 
         assertEquals(UiState.NoInternet, offlineVm.screenState.value.listState)
@@ -72,7 +76,7 @@ class SubjectsViewModelTest {
                 Subject("3", "Computer Science", 1, 1, "C Basics", "fac-1", false),
             )
         }
-        val vm = SubjectsViewModel(repo)
+        val vm = SubjectsViewModel(repo, FakeQuizRepository(), FakeAttemptRepository(), ServerClock(FakeTimeSource()))
         vm.configure(studentProfile(year = 2, branch = "  computer   science "))
 
         val content = vm.screenState.value.listState as UiState.Content
@@ -88,7 +92,7 @@ class SubjectsViewModelTest {
                 Subject("1", "CSE", 2, 3, "Algorithms", "fac-1", false),
             )
         }
-        val vm = SubjectsViewModel(repo)
+        val vm = SubjectsViewModel(repo, FakeQuizRepository(), FakeAttemptRepository(), ServerClock(FakeTimeSource()))
         vm.configure(facultyProfile())
 
         vm.openCreateDialog()
@@ -134,7 +138,7 @@ class SubjectsViewModelTest {
                 Subject("2", "CSE", 2, 3, "Legacy", "fac-1", archived = true),
             )
         }
-        val vm = SubjectsViewModel(repo)
+        val vm = SubjectsViewModel(repo, FakeQuizRepository(), FakeAttemptRepository(), ServerClock(FakeTimeSource()))
         vm.configure(adminProfile())
 
         assertEquals(1, (vm.screenState.value.listState as UiState.Content).data.subjects.size)

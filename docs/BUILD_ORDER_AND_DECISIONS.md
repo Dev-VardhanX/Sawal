@@ -100,13 +100,8 @@ Order inside every step: database first, then data layer, then UI, then tests.
 - Verified by `supabase/tests/database/10_live_quizzes.test.sql` + updated `05_api_grants.test.sql`.
 
 **S8b. Live quiz player & builder UI (Android)**
-- Create: live quiz builder fields, live quiz lobby, timers (total and per question using `get_server_time()` and server deadlines), full screen,
-  `FLAG_SECURE`, back-button handling and the Leave dialog, focus-loss logging (`log_violation`),
-  forward-only `show_question` navigation, auto-save and resume, submit with retry, results after `ends_at + 30s`.
-- Done when: a live quiz runs end to end on two devices; killing and reopening
-  the app resumes the same question in the same order; a late submit is
-  rejected; a student who leaves the app too many times is auto-submitted and
-  flagged; answers unlock only after `ends_at + 30 seconds`.
+- Implemented: Open/Live builder selector, schedule date/time pickers and live validation rules (`QuizRules`), live status badges (`Draft`/`Upcoming`/`Live now`/`Ended`/`Archived`), `TimeSource` + `ServerClock` offset, Student Home & Subject/Quiz Detail live sections + grace/unlock countdowns, Room v4 live metadata cache, `LiveQuizLobbyScreen`, `LiveQuizPlayerScreen`/`ViewModel` (immersive fullscreen, `FLAG_SECURE` + `FLAG_KEEP_SCREEN_ON`, Leave/forfeit Back dialog, 2s debounced focus-loss `log_violation`, `show_question` forward-only flow, immediate `save_answer` with backoff retry, 30s submit retry window, resume at `current_position` / auto-submit if deadline passed), `LiveQuizResultScreen` (withholding scores until `ends_at + 30s`), `LeaderboardScreen` (5s `STARTED`-lifecycle polling), and Open Quiz Player `Check` vs `Skip` fix + foreground `AuthSession.Loading` preservation fix.
+- Verified via unit tests (`FakeTimeSource`, `ServerClockTest`, `QuizRulesLiveTest`, `OpenQuizPlayerViewModelTest`, `LiveQuizPlayerViewModelTest`, `LeaderboardViewModelTest`, `AuthSessionViewModelTest`) and local-stack Android emulator smoke tests.
 
 **S9. Leaderboard and sharing**
 - Create: `get_leaderboard` screen with 5-second polling, grace-period ranking,

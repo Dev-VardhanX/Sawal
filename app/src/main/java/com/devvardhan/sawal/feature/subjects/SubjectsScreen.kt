@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -27,6 +28,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -42,22 +44,35 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devvardhan.sawal.R
 import com.devvardhan.sawal.core.designsystem.SawalTheme
+import com.devvardhan.sawal.core.time.CountdownFormatter
 import com.devvardhan.sawal.core.ui.UiState
 import com.devvardhan.sawal.core.ui.UiStateContent
+import com.devvardhan.sawal.domain.model.QuizDisplayState
 import com.devvardhan.sawal.domain.model.Subject
 import com.devvardhan.sawal.domain.model.UserProfile
 import com.devvardhan.sawal.domain.model.UserRole
 import com.devvardhan.sawal.feature.auth.InlineErrorCard
+import kotlinx.coroutines.delay
 
 @Composable
 fun SubjectsRouteContent(
     profile: UserProfile,
     onSubjectClick: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onQuizClick: (String) -> Unit = {},
     viewModel: SubjectsViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(profile.id, profile.role) {
         viewModel.configure(profile)
+    }
+
+    if (profile.role == UserRole.STUDENT) {
+        LaunchedEffect(viewModel) {
+            while (true) {
+                delay(1_000L)
+                viewModel.onClockTick()
+            }
+        }
     }
 
     val state by viewModel.screenState.collectAsStateWithLifecycle()
@@ -73,6 +88,7 @@ fun SubjectsRouteContent(
         onSelectBranch = viewModel::selectBranch,
         onToggleShowArchived = viewModel::toggleShowArchived,
         onSubjectClick = onSubjectClick,
+        onQuizClick = onQuizClick,
         onOpenCreateDialog = viewModel::openCreateDialog,
         onCloseCreateDialog = viewModel::closeCreateDialog,
         onCreateSemesterChange = viewModel::onCreateSemesterChange,
@@ -95,6 +111,7 @@ fun SubjectsBrowserContent(
     onSelectBranch: (String?) -> Unit,
     onToggleShowArchived: (Boolean) -> Unit,
     onSubjectClick: (String) -> Unit,
+    onQuizClick: (String) -> Unit = {},
     onOpenCreateDialog: () -> Unit,
     onCloseCreateDialog: () -> Unit,
     onCreateSemesterChange: (Int) -> Unit,
@@ -171,6 +188,43 @@ fun SubjectsBrowserContent(
                         .padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
+                    if (model.liveNowQuizzes.isNotEmpty()) {
+                        item(key = "header-live-now") {
+                            Text(
+                                text = stringResource(R.string.section_live_now),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                        items(items = model.liveNowQuizzes, key = { "live-now-${it.quiz.id}" }) { item ->
+                            HomeLiveQuizCard(item = item, onClick = { onQuizClick(item.quiz.id) })
+                        }
+                    }
+
+                    if (model.upcomingQuizzes.isNotEmpty()) {
+                        item(key = "header-upcoming") {
+                            Text(
+                                text = stringResource(R.string.section_upcoming_live),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                        }
+                        items(items = model.upcomingQuizzes, key = { "upcoming-${it.quiz.id}" }) { item ->
+                            HomeLiveQuizCard(item = item, onClick = { onQuizClick(item.quiz.id) })
+                        }
+                    }
+
+                    if ((model.liveNowQuizzes.isNotEmpty() || model.upcomingQuizzes.isNotEmpty()) &&
+                        model.subjects.isNotEmpty()
+                    ) {
+                        item(key = "header-subjects") {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = stringResource(R.string.subjects_title_manage),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                        }
+                    }
+
                     items(items = model.subjects, key = { it.id }) { subject ->
                         SubjectCard(
                             subject = subject,
@@ -272,6 +326,73 @@ private fun SubjectsFilterHeader(
                     onCheckedChange = onToggleShowArchived,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun HomeLiveQuizCard(
+    item: HomeLiveQuizUi,
+    onClick: () -> Unit,
+) {
+    val isLiveNow = item.displayState == QuizDisplayState.LIVE_NOW
+    val chipContainer = if (isLiveNow) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.secondaryContainer
+    }
+    val chipContent = if (isLiveNow) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    }
+    val countdownText = stringResource(
+        if (isLiveNow) R.string.countdown_ends_in_format else R.string.countdown_starts_in_format,
+        CountdownFormatter.formatCountdownMillis(item.remainingMillis),
+    )
+
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isLiveNow) {
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant
+            },
+        ),
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = item.quiz.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Surface(color = chipContainer, shape = RoundedCornerShape(8.dp)) {
+                    Text(
+                        text = stringResource(
+                            if (isLiveNow) R.string.quiz_status_live_now else R.string.quiz_status_upcoming,
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = chipContent,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    )
+                }
+            }
+            val meta = buildString {
+                item.subjectName?.let { append(it).append(" · ") }
+                append(countdownText)
+            }
+            Text(
+                text = meta,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

@@ -4,14 +4,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.devvardhan.sawal.R
 import com.devvardhan.sawal.core.error.ErrorMapper
+import com.devvardhan.sawal.core.time.ServerClock
 import com.devvardhan.sawal.core.ui.UiState
 import com.devvardhan.sawal.core.util.UiText
+import com.devvardhan.sawal.domain.model.QuizDisplayState
+import com.devvardhan.sawal.domain.model.QuizSummary
 import com.devvardhan.sawal.domain.model.Subject
 import com.devvardhan.sawal.domain.model.UserProfile
 import com.devvardhan.sawal.domain.model.UserRole
+import com.devvardhan.sawal.domain.repository.AttemptRepository
+import com.devvardhan.sawal.domain.repository.QuizRepository
 import com.devvardhan.sawal.domain.repository.SubjectRepository
-import com.devvardhan.sawal.domain.util.BranchValidationError
-import com.devvardhan.sawal.domain.util.NameValidationError
+import com.devvardhan.sawal.domain.util.QuizRules
 import com.devvardhan.sawal.domain.util.SubjectRules
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -25,12 +29,21 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+data class HomeLiveQuizUi(
+    val quiz: QuizSummary,
+    val subjectName: String?,
+    val displayState: QuizDisplayState,
+    val remainingMillis: Long,
+)
+
 data class SubjectsContentModel(
     val subjects: List<Subject>,
     val availableBranches: List<String>,
     val selectedSemester: Int?,
     val selectedBranch: String?,
     val showArchived: Boolean,
+    val liveNowQuizzes: List<HomeLiveQuizUi> = emptyList(),
+    val upcomingQuizzes: List<HomeLiveQuizUi> = emptyList(),
 )
 
 data class CreateSubjectFormState(
@@ -73,11 +86,15 @@ private data class RefreshStatus(
 @HiltViewModel
 class SubjectsViewModel @Inject constructor(
     private val subjectRepository: SubjectRepository,
+    private val quizRepository: QuizRepository,
+    private val attemptRepository: AttemptRepository,
+    private val serverClock: ServerClock,
 ) : ViewModel() {
 
     private val filterSelection = MutableStateFlow(FilterSelection())
     private val refreshStatus = MutableStateFlow(RefreshStatus())
     private val _createForm = MutableStateFlow(CreateSubjectFormState())
+    private val clockTick = MutableStateFlow(0L)
     private val _screenState = MutableStateFlow(SubjectsScreenState())
     val screenState: StateFlow<SubjectsScreenState> = _screenState.asStateFlow()
 
@@ -109,6 +126,10 @@ class SubjectsViewModel @Inject constructor(
         refresh()
     }
 
+    fun onClockTick() {
+        clockTick.value += 1L
+    }
+
     private fun observeCachedAndFilters() {
         viewModelScope.launch {
             val subjectsFlow = filterSelection.flatMapLatest { filter ->
@@ -116,12 +137,21 @@ class SubjectsViewModel @Inject constructor(
                     includeArchived = filter.role == UserRole.ADMIN && filter.showArchived,
                 )
             }
-            combine(subjectsFlow, filterSelection, refreshStatus, _createForm) {
-                subjects,
-                filter,
-                refresh,
-                form,
-                ->
+            val liveQuizzesFlow = combine(
+                quizRepository.observePublishedLiveQuizzes(),
+                clockTick,
+                serverClock.offsetMillis,
+            ) { liveQuizzes, _, _ ->
+                liveQuizzes
+            }
+
+            combine(
+                subjectsFlow,
+                filterSelection,
+                refreshStatus,
+                _createForm,
+                liveQuizzesFlow,
+            ) { subjects, filter, refresh, form, liveQuizzes ->
                 latestAllSubjects = subjects
                 val branches = subjects
                     .map { it.branch }
@@ -141,20 +171,54 @@ class SubjectsViewModel @Inject constructor(
                     semMatches && branchMatches
                 }
 
+                val subjectNameById = subjects.associate { it.id to it.name }
+                val nowMs = serverClock.nowMillis()
+                val liveNow = mutableListOf<HomeLiveQuizUi>()
+                val upcoming = mutableListOf<HomeLiveQuizUi>()
+
+                if (filter.role == UserRole.STUDENT) {
+                    liveQuizzes.forEach { qz ->
+                        when (val ds = QuizRules.classify(qz, nowMs)) {
+                            QuizDisplayState.LIVE_NOW -> {
+                                val endMs = ServerClock.parseIsoToEpochMillis(qz.endsAt) ?: nowMs
+                                liveNow += HomeLiveQuizUi(
+                                    quiz = qz,
+                                    subjectName = subjectNameById[qz.subjectId],
+                                    displayState = ds,
+                                    remainingMillis = (endMs - nowMs).coerceAtLeast(0L),
+                                )
+                            }
+                            QuizDisplayState.UPCOMING -> {
+                                val startMs = ServerClock.parseIsoToEpochMillis(qz.startsAt) ?: nowMs
+                                upcoming += HomeLiveQuizUi(
+                                    quiz = qz,
+                                    subjectName = subjectNameById[qz.subjectId],
+                                    displayState = ds,
+                                    remainingMillis = (startMs - nowMs).coerceAtLeast(0L),
+                                )
+                            }
+                            else -> Unit
+                        }
+                    }
+                }
+
                 val contentModel = SubjectsContentModel(
                     subjects = filtered,
                     availableBranches = branches,
                     selectedSemester = filter.selectedSemester,
                     selectedBranch = effectiveBranch,
                     showArchived = filter.showArchived,
+                    liveNowQuizzes = liveNow,
+                    upcomingQuizzes = upcoming,
                 )
 
+                val hasAnyContent = filtered.isNotEmpty() || liveNow.isNotEmpty() || upcoming.isNotEmpty()
                 val listState: UiState<SubjectsContentModel> = when {
                     subjects.isEmpty() && !refresh.hasCompletedInitialLoad && refresh.isRefreshing -> UiState.Loading
                     subjects.isEmpty() && refresh.error != null -> {
                         if (refresh.isNoInternet) UiState.NoInternet else UiState.Error(refresh.error)
                     }
-                    filtered.isEmpty() -> UiState.Empty
+                    !hasAnyContent -> UiState.Empty
                     else -> UiState.Content(contentModel)
                 }
 
@@ -190,6 +254,10 @@ class SubjectsViewModel @Inject constructor(
             refreshStatus.update { it.copy(isRefreshing = true, error = null, isNoInternet = false) }
             try {
                 subjectRepository.refreshSubjects()
+                if (filterSelection.value.role == UserRole.STUDENT) {
+                    serverClock.refreshFromServer { attemptRepository.getServerTime() }
+                    quizRepository.refreshPublishedLiveQuizzes()
+                }
                 refreshStatus.update {
                     it.copy(hasCompletedInitialLoad = true, isRefreshing = false, error = null, isNoInternet = false)
                 }

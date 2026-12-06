@@ -12,6 +12,7 @@ import com.devvardhan.sawal.data.remote.dto.QuizRpcDto
 import com.devvardhan.sawal.data.remote.dto.SetQuizStatusRequest
 import com.devvardhan.sawal.data.remote.dto.UpdateQuizRequest
 import com.devvardhan.sawal.domain.model.QuizEditDetail
+import com.devvardhan.sawal.domain.model.QuizKind
 import com.devvardhan.sawal.domain.model.QuizStatus
 import com.devvardhan.sawal.domain.model.QuizSummary
 import com.devvardhan.sawal.domain.model.SaveQuizParams
@@ -45,6 +46,11 @@ class SupabaseQuizRepository @Inject constructor(
             .map { list -> list.map { it.toDomain() } }
             .flowOn(dispatchers.io)
 
+    override fun observePublishedLiveQuizzes(): Flow<List<QuizSummary>> =
+        quizDao.observeAllPublishedLive()
+            .map { list -> list.map { it.toDomain() } }
+            .flowOn(dispatchers.io)
+
     override fun observeQuiz(quizId: String): Flow<QuizSummary?> =
         quizDao.observeQuizById(quizId)
             .map { it?.toDomain() }
@@ -61,6 +67,23 @@ class SupabaseQuizRepository @Inject constructor(
                 }
                 .decodeList<QuizDto>()
             quizDao.replaceForSubject(subjectId, remote.map { it.toEntity() })
+        }
+    }
+
+    override suspend fun refreshPublishedLiveQuizzes() {
+        check(backendConfig.isConfigured) { "Backend is not configured" }
+        withContext(dispatchers.io) {
+            val remote = supabaseClient.get().postgrest
+                .from("quizzes")
+                .select(columns = QUIZ_LIST_COLUMNS) {
+                    filter {
+                        eq("kind", QuizKind.LIVE.wireValue)
+                        eq("status", QuizStatus.PUBLISHED.wireValue)
+                    }
+                    order("starts_at", Order.ASCENDING)
+                }
+                .decodeList<QuizDto>()
+            quizDao.replacePublishedLive(remote.map { it.toEntity() })
         }
     }
 
@@ -98,6 +121,7 @@ class SupabaseQuizRepository @Inject constructor(
     override suspend fun createQuiz(params: SaveQuizParams): QuizEditDetail {
         check(backendConfig.isConfigured) { "Backend is not configured" }
         return withContext(dispatchers.io) {
+            val isLive = params.kind == QuizKind.LIVE
             val payload = rpcJson.encodeToJsonElement(
                 CreateQuizRequest(
                     title = QuizRules.normalizeTitle(params.title),
@@ -105,8 +129,16 @@ class SupabaseQuizRepository @Inject constructor(
                     unitId = params.unitId,
                     shuffleQuestions = params.shuffleQuestions,
                     shuffleOptions = params.shuffleOptions,
-                    maxAttempts = params.maxAttempts,
+                    maxAttempts = if (isLive) null else params.maxAttempts,
                     questionIds = params.questionIds,
+                    kind = params.kind.wireValue,
+                    startsAt = if (isLive) params.startsAt else null,
+                    endsAt = if (isLive) params.endsAt else null,
+                    totalTimeSec = if (isLive) params.totalTimeSec else null,
+                    defaultTimePerQuestionSec = if (isLive) params.defaultTimePerQuestionSec else null,
+                    maxViolations = if (isLive) params.maxViolations else null,
+                    graceMinutes = if (isLive) params.graceMinutes else null,
+                    leaderboardVisibility = if (isLive) params.leaderboardVisibility?.wireValue else null,
                 ),
             ).jsonObject
 
@@ -123,6 +155,7 @@ class SupabaseQuizRepository @Inject constructor(
     override suspend fun updateQuiz(quizId: String, params: SaveQuizParams): QuizEditDetail {
         check(backendConfig.isConfigured) { "Backend is not configured" }
         return withContext(dispatchers.io) {
+            val isLive = params.kind == QuizKind.LIVE
             val payload = rpcJson.encodeToJsonElement(
                 UpdateQuizRequest(
                     quizId = quizId,
@@ -131,8 +164,16 @@ class SupabaseQuizRepository @Inject constructor(
                     unitId = params.unitId,
                     shuffleQuestions = params.shuffleQuestions,
                     shuffleOptions = params.shuffleOptions,
-                    maxAttempts = params.maxAttempts,
+                    maxAttempts = if (isLive) null else params.maxAttempts,
                     questionIds = params.questionIds,
+                    kind = params.kind.wireValue,
+                    startsAt = if (isLive) params.startsAt else null,
+                    endsAt = if (isLive) params.endsAt else null,
+                    totalTimeSec = if (isLive) params.totalTimeSec else null,
+                    defaultTimePerQuestionSec = if (isLive) params.defaultTimePerQuestionSec else null,
+                    maxViolations = if (isLive) params.maxViolations else null,
+                    graceMinutes = if (isLive) params.graceMinutes else null,
+                    leaderboardVisibility = if (isLive) params.leaderboardVisibility?.wireValue else null,
                 ),
             ).jsonObject
 
@@ -180,10 +221,10 @@ class SupabaseQuizRepository @Inject constructor(
     private companion object {
         val rpcJson = Json { encodeDefaults = true }
         val QUIZ_LIST_COLUMNS = Columns.raw(
-            "id, title, subject_id, unit_id, kind, shuffle_questions, shuffle_options, max_attempts, status, created_by, updated_at, quiz_quiz_questions(question_id)",
+            "id, title, subject_id, unit_id, kind, shuffle_questions, shuffle_options, max_attempts, status, created_by, updated_at, starts_at, ends_at, total_time_sec, default_time_per_question_sec, max_violations, grace_minutes, leaderboard_visibility, quiz_quiz_questions(question_id)",
         )
         val QUIZ_EDIT_COLUMNS = Columns.raw(
-            "id, title, subject_id, unit_id, kind, shuffle_questions, shuffle_options, max_attempts, status, created_by, updated_at, quiz_quiz_questions(question_id, position)",
+            "id, title, subject_id, unit_id, kind, shuffle_questions, shuffle_options, max_attempts, status, created_by, updated_at, starts_at, ends_at, total_time_sec, default_time_per_question_sec, max_violations, grace_minutes, leaderboard_visibility, quiz_quiz_questions(question_id, position)",
         )
     }
 }

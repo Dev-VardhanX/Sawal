@@ -39,10 +39,15 @@ import com.devvardhan.sawal.feature.auth.SignInRouteScreen
 import com.devvardhan.sawal.feature.auth.StudentProfileRouteScreen
 import com.devvardhan.sawal.feature.home.FacultyHomeScreen
 import com.devvardhan.sawal.feature.home.StudentHomeScreen
+import com.devvardhan.sawal.feature.leaderboard.LeaderboardRouteScreen
 import com.devvardhan.sawal.feature.questions.QuestionFormRouteScreen
 import com.devvardhan.sawal.feature.questions.UnitQuestionsRouteScreen
 import com.devvardhan.sawal.feature.quiz.AttemptHistoryRouteScreen
 import com.devvardhan.sawal.feature.quiz.AttemptReviewRouteScreen
+import com.devvardhan.sawal.feature.quiz.LiveQuizLobbyRouteScreen
+import com.devvardhan.sawal.feature.quiz.LiveQuizPlayerRouteScreen
+import com.devvardhan.sawal.feature.quiz.LiveQuizResultRouteScreen
+import com.devvardhan.sawal.feature.quiz.LiveSubmitReason
 import com.devvardhan.sawal.feature.quiz.OpenQuizPlayerRouteScreen
 import com.devvardhan.sawal.feature.quiz.OpenQuizResultRouteScreen
 import com.devvardhan.sawal.feature.quiz.QuizBuilderRouteScreen
@@ -123,6 +128,9 @@ fun SawalNavHost(
                     profile = active.profile,
                     onSubjectClick = { subjectId ->
                         navController.navigate(SubjectDetailRoute(subjectId))
+                    },
+                    onQuizClick = { quizId ->
+                        navController.navigate(StudentQuizDetailRoute(quizId))
                     },
                     onHistoryClick = {
                         navController.navigate(AttemptHistoryRoute)
@@ -256,12 +264,92 @@ fun SawalNavHost(
                 StudentQuizDetailRouteScreen(
                     quizId = route.quizId,
                     onBack = { navController.popBackStack() },
-                    onStartOrResume = { qid ->
+                    onStartOrResumeOpen = { qid ->
                         navController.navigate(OpenQuizPlayerRoute(quizId = qid))
+                    },
+                    onJoinLiveLobby = { qid ->
+                        navController.navigate(LiveQuizLobbyRoute(quizId = qid))
+                    },
+                    onResumeLivePlayer = { qid ->
+                        navController.navigate(LiveQuizPlayerRoute(quizId = qid))
+                    },
+                    onOpenLeaderboard = { qid ->
+                        navController.navigate(LeaderboardRoute(quizId = qid))
                     },
                     onOpenReview = { attemptId ->
                         navController.navigate(AttemptReviewRoute(attemptId = attemptId))
                     },
+                )
+            }
+        }
+        composable<LiveQuizLobbyRoute> { backStackEntry ->
+            val active = sessionUiState.authState as? AuthState.Active
+            if (active != null) {
+                val route = backStackEntry.toRoute<LiveQuizLobbyRoute>()
+                LiveQuizLobbyRouteScreen(
+                    quizId = route.quizId,
+                    onBack = { navController.popBackStack() },
+                    onStartLiveQuiz = { qid ->
+                        navController.navigate(LiveQuizPlayerRoute(quizId = qid)) {
+                            popUpTo(LiveQuizLobbyRoute(quizId = qid)) { inclusive = true }
+                        }
+                    },
+                )
+            }
+        }
+        composable<LiveQuizPlayerRoute> { backStackEntry ->
+            val active = sessionUiState.authState as? AuthState.Active
+            if (active != null) {
+                val route = backStackEntry.toRoute<LiveQuizPlayerRoute>()
+                LiveQuizPlayerRouteScreen(
+                    quizId = route.quizId,
+                    onNavigateToResult = { ev ->
+                        navController.navigate(
+                            LiveQuizResultRoute(
+                                quizId = ev.quizId,
+                                attemptId = ev.attemptId,
+                                reason = ev.reason.wireValue,
+                                score = ev.score,
+                                total = ev.total,
+                                countsForLeaderboard = ev.countsForLeaderboard,
+                                isReplay = ev.isReplay,
+                            ),
+                        ) {
+                            popUpTo(LiveQuizPlayerRoute(quizId = route.quizId)) { inclusive = true }
+                        }
+                    },
+                )
+            }
+        }
+        composable<LiveQuizResultRoute> { backStackEntry ->
+            val active = sessionUiState.authState as? AuthState.Active
+            if (active != null) {
+                val route = backStackEntry.toRoute<LiveQuizResultRoute>()
+                LiveQuizResultRouteScreen(
+                    quizId = route.quizId,
+                    attemptId = route.attemptId,
+                    reason = LiveSubmitReason.fromWire(route.reason),
+                    score = route.score,
+                    total = route.total,
+                    countsForLeaderboard = route.countsForLeaderboard,
+                    isReplay = route.isReplay,
+                    onOpenLeaderboard = { qid ->
+                        navController.navigate(LeaderboardRoute(quizId = qid))
+                    },
+                    onOpenReview = { aid ->
+                        navController.navigate(AttemptReviewRoute(attemptId = aid))
+                    },
+                    onDone = { navController.popBackStack() },
+                )
+            }
+        }
+        composable<LeaderboardRoute> { backStackEntry ->
+            val active = sessionUiState.authState as? AuthState.Active
+            if (active != null) {
+                val route = backStackEntry.toRoute<LeaderboardRoute>()
+                LeaderboardRouteScreen(
+                    quizId = route.quizId,
+                    onBack = { navController.popBackStack() },
                 )
             }
         }
@@ -321,6 +409,9 @@ fun SawalNavHost(
                     },
                     onResumeOpenQuiz = { qid ->
                         navController.navigate(OpenQuizPlayerRoute(quizId = qid))
+                    },
+                    onResumeLiveQuiz = { qid ->
+                        navController.navigate(LiveQuizPlayerRoute(quizId = qid))
                     },
                 )
             }

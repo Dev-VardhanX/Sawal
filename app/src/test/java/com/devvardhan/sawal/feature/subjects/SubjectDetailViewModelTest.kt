@@ -2,6 +2,7 @@ package com.devvardhan.sawal.feature.subjects
 
 import com.devvardhan.sawal.R
 import com.devvardhan.sawal.core.error.ServerErrorException
+import com.devvardhan.sawal.core.time.ServerClock
 import com.devvardhan.sawal.core.ui.UiState
 import com.devvardhan.sawal.core.util.UiText
 import com.devvardhan.sawal.domain.model.QuizKind
@@ -10,8 +11,10 @@ import com.devvardhan.sawal.domain.model.QuizSummary
 import com.devvardhan.sawal.domain.model.Subject
 import com.devvardhan.sawal.domain.model.SubjectUnit
 import com.devvardhan.sawal.domain.model.UserRole
+import com.devvardhan.sawal.fake.FakeAttemptRepository
 import com.devvardhan.sawal.fake.FakeQuizRepository
 import com.devvardhan.sawal.fake.FakeSubjectRepository
+import com.devvardhan.sawal.fake.FakeTimeSource
 import com.devvardhan.sawal.fake.FakeUnitRepository
 import com.devvardhan.sawal.testutil.MainDispatcherRule
 import org.junit.Assert.assertEquals
@@ -37,7 +40,13 @@ class SubjectDetailViewModelTest {
                 SubjectUnit("u1", "sub-1", "Arrays", 0),
             )
         }
-        val vm = SubjectDetailViewModel(subjectRepo, unitRepo, FakeQuizRepository())
+        val vm = SubjectDetailViewModel(
+            subjectRepo,
+            unitRepo,
+            FakeQuizRepository(),
+            FakeAttemptRepository(),
+            ServerClock(FakeTimeSource()),
+        )
         vm.configure("sub-1", UserRole.FACULTY, "fac-1")
 
         // Duplicate warning and server duplicate error on unit creation
@@ -85,7 +94,13 @@ class SubjectDetailViewModelTest {
         val unitRepo = FakeUnitRepository().apply {
             unitsFlow.value = listOf(SubjectUnit("u1", "sub-1", "Arrays", 0))
         }
-        val vm = SubjectDetailViewModel(subjectRepo, unitRepo, FakeQuizRepository())
+        val vm = SubjectDetailViewModel(
+            subjectRepo,
+            unitRepo,
+            FakeQuizRepository(),
+            FakeAttemptRepository(),
+            ServerClock(FakeTimeSource()),
+        )
         vm.configure("sub-1", UserRole.STUDENT, "stu-1")
 
         val detail = (vm.screenState.value.contentState as UiState.Content).data
@@ -105,7 +120,13 @@ class SubjectDetailViewModelTest {
             )
         }
         val unitRepo = FakeUnitRepository()
-        val vm = SubjectDetailViewModel(subjectRepo, unitRepo, FakeQuizRepository())
+        val vm = SubjectDetailViewModel(
+            subjectRepo,
+            unitRepo,
+            FakeQuizRepository(),
+            FakeAttemptRepository(),
+            ServerClock(FakeTimeSource()),
+        )
         vm.configure("sub-1", UserRole.ADMIN, "adm-1")
 
         val detail = (vm.screenState.value.contentState as UiState.Content).data
@@ -125,7 +146,7 @@ class SubjectDetailViewModelTest {
     }
 
     @Test
-    fun `student sees only published open quizzes`() {
+    fun `student sees only published quizzes (open and live)`() {
         val subjectRepo = FakeSubjectRepository().apply {
             subjectsFlow.value = listOf(Subject("sub-1", "CSE", 2, 3, "DSA", "fac-1", false))
         }
@@ -134,15 +155,21 @@ class SubjectDetailViewModelTest {
                 QuizSummary("q-pub-open", "Published Open", "sub-1", null, QuizKind.OPEN, true, false, 3, QuizStatus.PUBLISHED, "fac-1", 5, ""),
                 QuizSummary("q-draft-open", "Draft Open", "sub-1", null, QuizKind.OPEN, false, false, null, QuizStatus.DRAFT, "fac-1", 5, ""),
                 QuizSummary("q-arch-open", "Archived Open", "sub-1", null, QuizKind.OPEN, false, false, null, QuizStatus.ARCHIVED, "fac-1", 5, ""),
-                QuizSummary("q-pub-live", "Published Live", "sub-1", null, QuizKind.LIVE, false, false, 1, QuizStatus.PUBLISHED, "fac-1", 5, ""),
+                QuizSummary("q-pub-live", "Published Live", "sub-1", null, QuizKind.LIVE, false, false, null, QuizStatus.PUBLISHED, "fac-1", 5, ""),
             )
         }
-        val vm = SubjectDetailViewModel(subjectRepo, FakeUnitRepository(), quizRepo)
+        val vm = SubjectDetailViewModel(
+            subjectRepo,
+            FakeUnitRepository(),
+            quizRepo,
+            FakeAttemptRepository(),
+            ServerClock(FakeTimeSource()),
+        )
         vm.configure("sub-1", UserRole.STUDENT, "stu-1")
 
         val detail = (vm.screenState.value.contentState as UiState.Content).data
-        assertEquals(listOf("q-pub-open"), detail.quizzes.map { it.quiz.id })
-        assertFalse(detail.quizzes.single().canManage)
+        assertEquals(listOf("q-pub-open", "q-pub-live"), detail.quizzes.map { it.quiz.id })
+        assertTrue(detail.quizzes.none { it.canManage })
     }
 
     @Test
@@ -156,7 +183,13 @@ class SubjectDetailViewModelTest {
             quizzesFlow.value = listOf(ownDraft, otherPub)
         }
 
-        val vm = SubjectDetailViewModel(subjectRepo, FakeUnitRepository(), quizRepo)
+        val vm = SubjectDetailViewModel(
+            subjectRepo,
+            FakeUnitRepository(),
+            quizRepo,
+            FakeAttemptRepository(),
+            ServerClock(FakeTimeSource()),
+        )
         vm.configure("sub-1", UserRole.FACULTY, "fac-1")
 
         var detail = (vm.screenState.value.contentState as UiState.Content).data

@@ -1,6 +1,7 @@
 package com.devvardhan.sawal.data.remote.dto
 
 import com.devvardhan.sawal.data.local.entity.QuizEntity
+import com.devvardhan.sawal.domain.model.LeaderboardVisibility
 import com.devvardhan.sawal.domain.model.QuizEditDetail
 import com.devvardhan.sawal.domain.model.QuizKind
 import com.devvardhan.sawal.domain.model.QuizStatus
@@ -40,6 +41,20 @@ data class QuizDto(
     val createdBy: String,
     @SerialName("updated_at")
     val updatedAt: String = "",
+    @SerialName("starts_at")
+    val startsAt: String? = null,
+    @SerialName("ends_at")
+    val endsAt: String? = null,
+    @SerialName("total_time_sec")
+    val totalTimeSec: Int? = null,
+    @SerialName("default_time_per_question_sec")
+    val defaultTimePerQuestionSec: Int? = null,
+    @SerialName("max_violations")
+    val maxViolations: Int? = null,
+    @SerialName("grace_minutes")
+    val graceMinutes: Int = 5,
+    @SerialName("leaderboard_visibility")
+    val leaderboardVisibility: String = "names",
     @SerialName("quiz_quiz_questions")
     val links: List<QuizQuestionLinkDto> = emptyList(),
 ) {
@@ -56,6 +71,13 @@ data class QuizDto(
         createdBy = createdBy,
         questionCount = links.size,
         updatedAt = updatedAt,
+        startsAt = startsAt,
+        endsAt = endsAt,
+        totalTimeSec = totalTimeSec,
+        defaultTimePerQuestionSec = defaultTimePerQuestionSec,
+        maxViolations = maxViolations,
+        graceMinutes = graceMinutes,
+        leaderboardVisibility = leaderboardVisibility,
     )
 
     fun toDomain(): QuizSummary = toEntity().toDomain()
@@ -81,6 +103,20 @@ data class QuizRpcDto(
     val createdBy: String,
     @SerialName("updated_at")
     val updatedAt: String = "",
+    @SerialName("starts_at")
+    val startsAt: String? = null,
+    @SerialName("ends_at")
+    val endsAt: String? = null,
+    @SerialName("total_time_sec")
+    val totalTimeSec: Int? = null,
+    @SerialName("default_time_per_question_sec")
+    val defaultTimePerQuestionSec: Int? = null,
+    @SerialName("max_violations")
+    val maxViolations: Int? = null,
+    @SerialName("grace_minutes")
+    val graceMinutes: Int = 5,
+    @SerialName("leaderboard_visibility")
+    val leaderboardVisibility: String = "names",
     @SerialName("question_ids")
     val questionIds: List<String> = emptyList(),
     @SerialName("question_count")
@@ -102,6 +138,13 @@ data class QuizRpcDto(
             createdBy = createdBy,
             questionCount = questionCount,
             updatedAt = updatedAt,
+            startsAt = startsAt,
+            endsAt = endsAt,
+            totalTimeSec = totalTimeSec,
+            defaultTimePerQuestionSec = defaultTimePerQuestionSec,
+            maxViolations = maxViolations,
+            graceMinutes = graceMinutes,
+            leaderboardVisibility = LeaderboardVisibility.fromWire(leaderboardVisibility),
         ),
         questionIds = questionIds,
         hasAttempts = hasAttempts,

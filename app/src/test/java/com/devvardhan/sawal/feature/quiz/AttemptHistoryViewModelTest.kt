@@ -1,6 +1,7 @@
 package com.devvardhan.sawal.feature.quiz
 
 import com.devvardhan.sawal.R
+import com.devvardhan.sawal.core.time.ServerClock
 import com.devvardhan.sawal.core.ui.UiState
 import com.devvardhan.sawal.core.util.UiText
 import com.devvardhan.sawal.data.local.entity.AttemptHistoryEntity
@@ -11,6 +12,7 @@ import com.devvardhan.sawal.domain.model.QuizStatus
 import com.devvardhan.sawal.domain.model.QuizSummary
 import com.devvardhan.sawal.fake.FakeAttemptRepository
 import com.devvardhan.sawal.fake.FakeQuizRepository
+import com.devvardhan.sawal.fake.FakeTimeSource
 import com.devvardhan.sawal.testutil.MainDispatcherRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -66,7 +68,7 @@ class AttemptHistoryViewModelTest {
             )
         }
 
-        val vm = StudentQuizDetailViewModel(quizRepo, attemptRepo)
+        val vm = StudentQuizDetailViewModel(quizRepo, attemptRepo, ServerClock(FakeTimeSource()))
         vm.configure("qz-1")
 
         var detail = (vm.screenState.value.contentState as UiState.Content).data

@@ -1,5 +1,6 @@
 package com.devvardhan.sawal.fake
 
+import com.devvardhan.sawal.domain.model.LeaderboardVisibility
 import com.devvardhan.sawal.domain.model.QuizEditDetail
 import com.devvardhan.sawal.domain.model.QuizKind
 import com.devvardhan.sawal.domain.model.QuizStatus
@@ -17,6 +18,7 @@ class FakeQuizRepository : QuizRepository {
     val attemptedQuizIds = mutableSetOf<String>()
 
     var refreshError: Throwable? = null
+    var refreshLiveError: Throwable? = null
     var getForEditError: Throwable? = null
     var createError: Throwable? = null
     var updateError: Throwable? = null
@@ -34,11 +36,20 @@ class FakeQuizRepository : QuizRepository {
     override fun observeQuizzes(subjectId: String): Flow<List<QuizSummary>> =
         quizzesFlow.map { list -> list.filter { it.subjectId == subjectId } }
 
+    override fun observePublishedLiveQuizzes(): Flow<List<QuizSummary>> =
+        quizzesFlow.map { list ->
+            list.filter { it.kind == QuizKind.LIVE && it.status == QuizStatus.PUBLISHED }
+        }
+
     override fun observeQuiz(quizId: String): Flow<QuizSummary?> =
         quizzesFlow.map { list -> list.firstOrNull { it.id == quizId } }
 
     override suspend fun refreshQuizzes(subjectId: String) {
         refreshError?.let { throw it }
+    }
+
+    override suspend fun refreshPublishedLiveQuizzes() {
+        refreshLiveError?.let { throw it }
     }
 
     override suspend fun getQuizForEdit(quizId: String): QuizEditDetail {
@@ -55,19 +66,31 @@ class FakeQuizRepository : QuizRepository {
         createError?.let { throw it }
         createdCalls += params
         val id = "qz-${++seq}"
+        val isLive = params.kind == QuizKind.LIVE
         val summary = QuizSummary(
             id = id,
             title = QuizRules.normalizeTitle(params.title),
             subjectId = params.subjectId,
             unitId = params.unitId,
-            kind = QuizKind.OPEN,
+            kind = params.kind,
             shuffleQuestions = params.shuffleQuestions,
             shuffleOptions = params.shuffleOptions,
-            maxAttempts = params.maxAttempts,
+            maxAttempts = if (isLive) null else params.maxAttempts,
             status = QuizStatus.DRAFT,
             createdBy = activeUserId,
             questionCount = params.questionIds.size,
             updatedAt = "2026-12-06T00:00:00Z",
+            startsAt = if (isLive) params.startsAt else null,
+            endsAt = if (isLive) params.endsAt else null,
+            totalTimeSec = if (isLive) params.totalTimeSec else null,
+            defaultTimePerQuestionSec = if (isLive) params.defaultTimePerQuestionSec else null,
+            maxViolations = if (isLive) (params.maxViolations ?: QuizRules.DEFAULT_MAX_VIOLATIONS) else null,
+            graceMinutes = if (isLive) (params.graceMinutes ?: QuizRules.DEFAULT_GRACE_MINUTES) else 5,
+            leaderboardVisibility = if (isLive) {
+                params.leaderboardVisibility ?: LeaderboardVisibility.NAMES
+            } else {
+                LeaderboardVisibility.NAMES
+            },
         )
         questionIdsByQuizId[id] = params.questionIds
         quizzesFlow.value = listOf(summary) + quizzesFlow.value
@@ -78,13 +101,25 @@ class FakeQuizRepository : QuizRepository {
         updateError?.let { throw it }
         updatedCalls += quizId to params
         val current = quizzesFlow.value.first { it.id == quizId }
+        val isLive = current.kind == QuizKind.LIVE
         val updated = current.copy(
             title = QuizRules.normalizeTitle(params.title),
             unitId = params.unitId,
             shuffleQuestions = params.shuffleQuestions,
             shuffleOptions = params.shuffleOptions,
-            maxAttempts = params.maxAttempts,
+            maxAttempts = if (isLive) null else params.maxAttempts,
             questionCount = params.questionIds.size,
+            startsAt = if (isLive) params.startsAt ?: current.startsAt else null,
+            endsAt = if (isLive) params.endsAt ?: current.endsAt else null,
+            totalTimeSec = if (isLive) params.totalTimeSec else null,
+            defaultTimePerQuestionSec = if (isLive) params.defaultTimePerQuestionSec else null,
+            maxViolations = if (isLive) (params.maxViolations ?: current.maxViolations) else null,
+            graceMinutes = if (isLive) (params.graceMinutes ?: current.graceMinutes) else 5,
+            leaderboardVisibility = if (isLive) {
+                params.leaderboardVisibility ?: current.leaderboardVisibility
+            } else {
+                LeaderboardVisibility.NAMES
+            },
         )
         questionIdsByQuizId[quizId] = params.questionIds
         quizzesFlow.value = quizzesFlow.value.map { if (it.id == quizId) updated else it }
@@ -102,7 +137,6 @@ class FakeQuizRepository : QuizRepository {
     override suspend fun deleteQuiz(quizId: String, subjectId: String) {
         deleteError?.let { throw it }
         deletedIds += quizId
-        questionIdsByQuizId.remove(quizId)
         quizzesFlow.value = quizzesFlow.value.filterNot { it.id == quizId }
     }
 }

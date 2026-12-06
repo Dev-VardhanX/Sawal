@@ -9,9 +9,13 @@ import kotlinx.coroutines.flow.Flow
 interface QuizRepository {
     fun observeQuizzes(subjectId: String): Flow<List<QuizSummary>>
 
+    fun observePublishedLiveQuizzes(): Flow<List<QuizSummary>>
+
     fun observeQuiz(quizId: String): Flow<QuizSummary?>
 
     suspend fun refreshQuizzes(subjectId: String)
+
+    suspend fun refreshPublishedLiveQuizzes()
 
     suspend fun getQuizForEdit(quizId: String): QuizEditDetail
 

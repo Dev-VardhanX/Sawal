@@ -2,6 +2,7 @@ package com.devvardhan.sawal.data.repository
 
 import com.devvardhan.sawal.core.di.BackendConfig
 import com.devvardhan.sawal.core.di.DispatcherProvider
+import com.devvardhan.sawal.core.time.ServerClock
 import com.devvardhan.sawal.data.local.dao.AttemptHistoryDao
 import com.devvardhan.sawal.data.remote.dto.AttemptHistoryDto
 import com.devvardhan.sawal.data.remote.dto.AttemptReviewDto
@@ -9,8 +10,14 @@ import com.devvardhan.sawal.data.remote.dto.AttemptSessionDto
 import com.devvardhan.sawal.data.remote.dto.CheckAnswerDto
 import com.devvardhan.sawal.data.remote.dto.CheckAnswerRequest
 import com.devvardhan.sawal.data.remote.dto.GetAttemptReviewRequest
+import com.devvardhan.sawal.data.remote.dto.GetLeaderboardRequest
+import com.devvardhan.sawal.data.remote.dto.LeaderboardEntryDto
 import com.devvardhan.sawal.data.remote.dto.ListMyAttemptsRequest
+import com.devvardhan.sawal.data.remote.dto.LogViolationDto
+import com.devvardhan.sawal.data.remote.dto.LogViolationRequest
 import com.devvardhan.sawal.data.remote.dto.SaveAnswerRequest
+import com.devvardhan.sawal.data.remote.dto.ShowQuestionDto
+import com.devvardhan.sawal.data.remote.dto.ShowQuestionRequest
 import com.devvardhan.sawal.data.remote.dto.StartAttemptRequest
 import com.devvardhan.sawal.data.remote.dto.SubmitAttemptDto
 import com.devvardhan.sawal.data.remote.dto.SubmitAttemptRequest
@@ -18,6 +25,9 @@ import com.devvardhan.sawal.domain.model.AttemptHistoryItem
 import com.devvardhan.sawal.domain.model.AttemptReview
 import com.devvardhan.sawal.domain.model.AttemptSession
 import com.devvardhan.sawal.domain.model.CheckAnswerResult
+import com.devvardhan.sawal.domain.model.LeaderboardEntry
+import com.devvardhan.sawal.domain.model.LogViolationResult
+import com.devvardhan.sawal.domain.model.ShowQuestionResult
 import com.devvardhan.sawal.domain.model.SubmitAttemptResult
 import com.devvardhan.sawal.domain.repository.AttemptRepository
 import dagger.Lazy
@@ -37,6 +47,7 @@ import javax.inject.Singleton
 class SupabaseAttemptRepository @Inject constructor(
     private val supabaseClient: Lazy<SupabaseClient>,
     private val historyDao: AttemptHistoryDao,
+    private val serverClock: ServerClock,
     private val backendConfig: BackendConfig,
     private val dispatchers: DispatcherProvider,
 ) : AttemptRepository {
@@ -72,6 +83,17 @@ class SupabaseAttemptRepository @Inject constructor(
         }
     }
 
+    override suspend fun getServerTime(): String {
+        check(backendConfig.isConfigured) { "Backend is not configured" }
+        return withContext(dispatchers.io) {
+            val iso = supabaseClient.get().postgrest
+                .rpc(function = "get_server_time")
+                .decodeAs<String>()
+            serverClock.updateFromServerIso(iso)
+            iso
+        }
+    }
+
     override suspend fun start(quizId: String): AttemptSession {
         check(backendConfig.isConfigured) { "Backend is not configured" }
         return withContext(dispatchers.io) {
@@ -79,10 +101,28 @@ class SupabaseAttemptRepository @Inject constructor(
                 StartAttemptRequest(quizId = quizId),
             ).jsonObject
 
-            supabaseClient.get().postgrest
+            val session = supabaseClient.get().postgrest
                 .rpc(function = "start_attempt", parameters = payload)
                 .decodeAs<AttemptSessionDto>()
                 .toDomain()
+            serverClock.updateFromServerIso(session.attempt.serverNow)
+            session
+        }
+    }
+
+    override suspend fun showQuestion(attemptId: String, position: Int): ShowQuestionResult {
+        check(backendConfig.isConfigured) { "Backend is not configured" }
+        return withContext(dispatchers.io) {
+            val payload = rpcJson.encodeToJsonElement(
+                ShowQuestionRequest(attemptId = attemptId, position = position),
+            ).jsonObject
+
+            val result = supabaseClient.get().postgrest
+                .rpc(function = "show_question", parameters = payload)
+                .decodeAs<ShowQuestionDto>()
+                .toDomain()
+            serverClock.updateFromServerIso(result.serverNow)
+            result
         }
     }
 
@@ -103,6 +143,20 @@ class SupabaseAttemptRepository @Inject constructor(
 
             supabaseClient.get().postgrest
                 .rpc(function = "save_answer", parameters = payload)
+        }
+    }
+
+    override suspend fun logViolation(attemptId: String): LogViolationResult {
+        check(backendConfig.isConfigured) { "Backend is not configured" }
+        return withContext(dispatchers.io) {
+            val payload = rpcJson.encodeToJsonElement(
+                LogViolationRequest(attemptId = attemptId),
+            ).jsonObject
+
+            supabaseClient.get().postgrest
+                .rpc(function = "log_violation", parameters = payload)
+                .decodeAs<LogViolationDto>()
+                .toDomain()
         }
     }
 
@@ -156,6 +210,20 @@ class SupabaseAttemptRepository @Inject constructor(
                 .rpc(function = "get_attempt_review", parameters = payload)
                 .decodeAs<AttemptReviewDto>()
                 .toDomain()
+        }
+    }
+
+    override suspend fun getLeaderboard(quizId: String): List<LeaderboardEntry> {
+        check(backendConfig.isConfigured) { "Backend is not configured" }
+        return withContext(dispatchers.io) {
+            val payload = rpcJson.encodeToJsonElement(
+                GetLeaderboardRequest(quizId = quizId),
+            ).jsonObject
+
+            supabaseClient.get().postgrest
+                .rpc(function = "get_leaderboard", parameters = payload)
+                .decodeList<LeaderboardEntryDto>()
+                .map { it.toDomain() }
         }
     }
 

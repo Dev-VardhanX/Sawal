@@ -132,4 +132,36 @@ class OpenQuizPlayerViewModelTest {
         assertEquals(OpenQuizPlayerEvent.NavigateBack, navEvent.await())
         assertTrue(repo.submitCalls.isEmpty())
     }
+
+    @Test
+    fun `selecting an option hides Skip in favor of Check and blocks accidental skip`() {
+        val repo = FakeAttemptRepository().apply {
+            nextStartSession = FakeAttemptRepository.sampleTwoQuestionSession()
+        }
+        val vm = OpenQuizPlayerViewModel(SavedStateHandle(), repo)
+        vm.configure("qz-1")
+
+        var model = (vm.screenState.value.contentState as UiState.Content).data
+        assertTrue(model.showSkipButton)
+        assertFalse(model.showCheckPrimaryButton)
+
+        // Selecting an option replaces Skip with Check
+        vm.onSelectOption("o-1a")
+        model = (vm.screenState.value.contentState as UiState.Content).data
+        assertFalse(model.showSkipButton)
+        assertTrue(model.showCheckPrimaryButton)
+
+        // Calling onNextOrSkip while an option is selected but unchecked must NOT drop the answer or advance
+        vm.onNextOrSkip()
+        model = (vm.screenState.value.contentState as UiState.Content).data
+        assertEquals(0, model.currentIndex)
+        assertEquals("o-1a", model.selectedOptionId)
+
+        // After checking, Next becomes available again
+        vm.onCheckAnswer()
+        model = (vm.screenState.value.contentState as UiState.Content).data
+        assertTrue(model.isCurrentLocked)
+        assertFalse(model.showSkipButton)
+        assertFalse(model.showCheckPrimaryButton)
+    }
 }

@@ -357,4 +357,105 @@
     <string name="error_server">Server error. Please try again in a moment.</string>
     <string name="error_invalid_input">Please check your input and try again.</string>
     <string name="error_generic">Something went wrong. Please try again.</string>
+    <string name="action_confirm">OK</string>
+
+    <!-- Live quizzes: builder, detail, lobby, player, result, leaderboard -->
+    <string name="quiz_kind_open">Open</string>
+    <string name="quiz_kind_live">Live</string>
+    <string name="label_quiz_kind_selector">Quiz type</string>
+    <string name="builder_create_live_title">Create live quiz</string>
+    <string name="builder_edit_live_title">Edit live quiz</string>
+    <string name="label_live_schedule_section">Schedule &amp; timers</string>
+    <string name="label_start_datetime">Start date &amp; time</string>
+    <string name="label_end_datetime">End date &amp; time</string>
+    <string name="action_pick_date">Pick date</string>
+    <string name="action_pick_time">Pick time</string>
+    <string name="label_total_time_minutes">Total time in minutes (optional if per-question set)</string>
+    <string name="label_default_question_time_sec">Default time per question in seconds (optional)</string>
+    <string name="label_max_violations">Max violations before auto-submit (1–10)</string>
+    <string name="label_grace_minutes">Grace period for ranking in minutes (0–30)</string>
+    <string name="label_leaderboard_visibility">Leaderboard visibility</string>
+    <string name="visibility_names">Full names</string>
+    <string name="visibility_initials">Initials</string>
+    <string name="visibility_hidden">Hidden</string>
+    <string name="notice_live_locked_started">Schedule, timers, and questions are locked because this live quiz has already started or has attempts. You can still edit the title and leaderboard visibility.</string>
+
+    <string name="quiz_status_upcoming">Upcoming</string>
+    <string name="quiz_status_live_now">Live now</string>
+    <string name="quiz_status_ended">Ended</string>
+    <string name="section_live_now">Live now</string>
+    <string name="section_upcoming_live">Upcoming live quizzes</string>
+    <string name="section_ended_live">Ended live quizzes</string>
+    <string name="section_open_quizzes">Open practice quizzes</string>
+    <string name="label_quiz_kind_live">Live quiz</string>
+    <string name="countdown_starts_in_format">Starts in %1$s</string>
+    <string name="countdown_ends_in_format">Ends in %1$s</string>
+    <string name="countdown_unlocks_in_format">Answers unlock in %1$s</string>
+    <string name="label_live_window">Live window</string>
+    <string name="label_total_time">Total time</string>
+    <string name="label_per_question_time">Per-question default</string>
+    <string name="label_violations_allowed">Max violations allowed</string>
+    <string name="label_ranking_grace">Ranking grace period</string>
+    <string name="grace_join_within_format">Join within %1$d min to be ranked.</string>
+    <string name="grace_join_unranked">Grace period ended. You can join, but you will not be ranked.</string>
+    <string name="live_detail_already_completed">You have completed this live quiz.</string>
+    <string name="action_join_live_quiz">Join live quiz</string>
+    <string name="action_resume_live_quiz">Resume live quiz</string>
+    <string name="action_practice_replay">Practice replay</string>
+    <string name="action_view_leaderboard">View leaderboard</string>
+    <string name="action_open_review">Review answers</string>
+    <string name="action_back_to_quiz">Back to quiz</string>
+
+    <string name="live_lobby_title">Live quiz rules</string>
+    <string name="live_lobby_rule_fullscreen">Immersive full screen with screenshots disabled while playing.</string>
+    <string name="live_lobby_rule_forward_only">Forward-only navigation: you cannot go back to earlier questions. Skipping is allowed.</string>
+    <string name="live_lobby_rule_timers">Strict server-enforced timers for total time and/or each question.</string>
+    <string name="live_lobby_rule_violations_format">Stay in the app: leaving %1$d time(s) automatically submits your quiz.</string>
+    <string name="live_lobby_rule_leave">Pressing Back asks to confirm leaving and forfeits the attempt.</string>
+    <string name="action_start_live_quiz">Start live quiz</string>
+
+    <string name="live_player_question_timer_format">Question: %1$s</string>
+    <string name="live_player_total_timer_format">Total: %1$s</string>
+    <string name="live_player_violations_format">Warnings: %1$d / %2$d</string>
+    <string name="live_player_reconnecting">Reconnecting…</string>
+    <string name="live_player_auto_save_note">Answers save automatically as you select them.</string>
+    <string name="live_player_warning_format">Warning %1$d of %2$d: stay in the app</string>
+    <string name="live_player_time_is_up">Time is up</string>
+    <string name="live_player_auto_submitted_violation">Your quiz was ended because you left the app.</string>
+    <string name="live_player_submit_failed">Could not submit your attempt cleanly. Please retry.</string>
+    <string name="dialog_leave_live_title">Leave live quiz?</string>
+    <string name="dialog_leave_live_message">Leaving now will submit and forfeit your live quiz attempt. You cannot rejoin.</string>
+
+    <string name="live_result_title">Live quiz submitted</string>
+    <string name="live_result_status_submitted">Attempt submitted</string>
+    <string name="live_result_status_time_up">Time is up — attempt submitted</string>
+    <string name="live_result_status_forfeited">Attempt forfeited</string>
+    <string name="live_result_unlocks_at_format">Results and answers unlock at %1$s</string>
+    <string name="live_result_unranked_note">This attempt is not ranked on the leaderboard.</string>
+
+    <string name="leaderboard_title">Leaderboard</string>
+    <string name="leaderboard_hidden_message">Leaderboard is hidden by faculty for this quiz.</string>
+    <string name="leaderboard_empty_message">No ranked results yet.</string>
+    <string name="leaderboard_not_ranked_note">Your attempt is not ranked (late join, replay, or forfeit).</string>
+    <string name="leaderboard_you_badge">You</string>
+    <string name="leaderboard_polling_paused">Auto-refresh stopped (quiz ended over 5 minutes ago).</string>
+    <string name="leaderboard_row_score_format">%1$d / %2$d · %3$s</string>
+
+    <string name="error_live_schedule_required">Select both start and end date-times for a live quiz.</string>
+    <string name="error_live_end_before_start">End time must be after start time.</string>
+    <string name="error_live_start_in_past">Start time must be in the future.</string>
+    <string name="error_live_timing_rule_required">Set total time, default per-question time, or time limits on every selected question.</string>
+    <string name="error_live_total_time_range">Total time must be between 1 and 240 minutes.</string>
+    <string name="error_live_total_exceeds_window">Total time cannot exceed the scheduled window length.</string>
+    <string name="error_live_default_q_time_range">Default per-question time must be between 5 and 3600 seconds.</string>
+    <string name="error_live_max_violations_range">Max violations must be between 1 and 10.</string>
+    <string name="error_live_grace_range">Grace period must be between 0 and 30 minutes.</string>
+    <string name="error_live_locked_started">Live quiz schedule and questions cannot change once started or after attempts exist.</string>
+    <string name="error_live_publish_past_start">Cannot publish a live quiz after its start time has passed. Reschedule first.</string>
+    <string name="error_question_time_limit_exceeded">Time ran out for this question.</string>
+    <string name="error_live_non_current_question">Only the current question can be answered in a live quiz.</string>
+    <string name="error_live_forward_only">You cannot go back in a live quiz.</string>
+    <string name="duration_minutes_format">%1$d min</string>
+    <string name="duration_seconds_format">%1$d sec</string>
+    <string name="live_builder_violations_short_format">Max violations: %1$d · Grace: %2$d min</string>
 </resources>

@@ -21,10 +21,13 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -42,7 +45,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -60,16 +67,23 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devvardhan.sawal.R
 import com.devvardhan.sawal.core.designsystem.SawalTheme
+import com.devvardhan.sawal.core.time.CountdownFormatter
 import com.devvardhan.sawal.core.ui.ErrorState
 import com.devvardhan.sawal.core.ui.LoadingState
+import com.devvardhan.sawal.domain.model.LeaderboardVisibility
 import com.devvardhan.sawal.domain.model.Question
 import com.devvardhan.sawal.domain.model.QuestionOption
 import com.devvardhan.sawal.domain.model.QuestionType
+import com.devvardhan.sawal.domain.model.QuizKind
 import com.devvardhan.sawal.domain.model.QuizStatus
 import com.devvardhan.sawal.domain.model.SubjectUnit
 import com.devvardhan.sawal.domain.model.UserProfile
 import com.devvardhan.sawal.domain.util.QuizRules
 import com.devvardhan.sawal.feature.auth.InlineErrorCard
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneOffset
 
 @Composable
 fun QuizBuilderRouteScreen(
@@ -102,11 +116,21 @@ fun QuizBuilderRouteScreen(
         state = state,
         onBack = onBack,
         onRetryLoad = viewModel::retryLoad,
+        onKindSelected = viewModel::onKindSelected,
         onTitleChange = viewModel::onTitleChange,
         onQuizUnitSelected = viewModel::onQuizUnitSelected,
         onShuffleQuestionsChange = viewModel::onShuffleQuestionsChange,
         onShuffleOptionsChange = viewModel::onShuffleOptionsChange,
         onMaxAttemptsChange = viewModel::onMaxAttemptsChange,
+        onStartDatePicked = viewModel::onStartDatePicked,
+        onStartTimePicked = viewModel::onStartTimePicked,
+        onEndDatePicked = viewModel::onEndDatePicked,
+        onEndTimePicked = viewModel::onEndTimePicked,
+        onTotalTimeMinutesChange = viewModel::onTotalTimeMinutesChange,
+        onDefaultQuestionTimeSecChange = viewModel::onDefaultQuestionTimeSecChange,
+        onMaxViolationsChange = viewModel::onMaxViolationsChange,
+        onGraceMinutesChange = viewModel::onGraceMinutesChange,
+        onLeaderboardVisibilitySelected = viewModel::onLeaderboardVisibilitySelected,
         onPickerSearchChange = viewModel::onPickerSearchChange,
         onPickerUnitFilterSelected = viewModel::onPickerUnitFilterSelected,
         onToggleQuestion = viewModel::onToggleQuestion,
@@ -125,11 +149,21 @@ fun QuizBuilderScreen(
     state: QuizBuilderUiState,
     onBack: () -> Unit,
     onRetryLoad: () -> Unit,
+    onKindSelected: (QuizKind) -> Unit,
     onTitleChange: (String) -> Unit,
     onQuizUnitSelected: (String?) -> Unit,
     onShuffleQuestionsChange: (Boolean) -> Unit,
     onShuffleOptionsChange: (Boolean) -> Unit,
     onMaxAttemptsChange: (String) -> Unit,
+    onStartDatePicked: (LocalDate) -> Unit,
+    onStartTimePicked: (LocalTime) -> Unit,
+    onEndDatePicked: (LocalDate) -> Unit,
+    onEndTimePicked: (LocalTime) -> Unit,
+    onTotalTimeMinutesChange: (String) -> Unit,
+    onDefaultQuestionTimeSecChange: (String) -> Unit,
+    onMaxViolationsChange: (String) -> Unit,
+    onGraceMinutesChange: (String) -> Unit,
+    onLeaderboardVisibilitySelected: (LeaderboardVisibility) -> Unit,
     onPickerSearchChange: (String) -> Unit,
     onPickerUnitFilterSelected: (String?) -> Unit,
     onToggleQuestion: (String) -> Unit,
@@ -145,15 +179,13 @@ fun QuizBuilderScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        text = stringResource(
-                            if (state.isEditing) {
-                                R.string.quiz_builder_title_edit
-                            } else {
-                                R.string.quiz_builder_title_create
-                            },
-                        ),
-                    )
+                    val titleRes = when {
+                        state.isEditing && state.kind == QuizKind.LIVE -> R.string.builder_edit_live_title
+                        state.isEditing -> R.string.quiz_builder_title_edit
+                        state.kind == QuizKind.LIVE -> R.string.builder_create_live_title
+                        else -> R.string.quiz_builder_title_create
+                    }
+                    Text(text = stringResource(titleRes))
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack, enabled = !state.isSaving) {
@@ -189,11 +221,21 @@ fun QuizBuilderScreen(
                 )
                 else -> QuizBuilderBody(
                     state = state,
+                    onKindSelected = onKindSelected,
                     onTitleChange = onTitleChange,
                     onQuizUnitSelected = onQuizUnitSelected,
                     onShuffleQuestionsChange = onShuffleQuestionsChange,
                     onShuffleOptionsChange = onShuffleOptionsChange,
                     onMaxAttemptsChange = onMaxAttemptsChange,
+                    onStartDatePicked = onStartDatePicked,
+                    onStartTimePicked = onStartTimePicked,
+                    onEndDatePicked = onEndDatePicked,
+                    onEndTimePicked = onEndTimePicked,
+                    onTotalTimeMinutesChange = onTotalTimeMinutesChange,
+                    onDefaultQuestionTimeSecChange = onDefaultQuestionTimeSecChange,
+                    onMaxViolationsChange = onMaxViolationsChange,
+                    onGraceMinutesChange = onGraceMinutesChange,
+                    onLeaderboardVisibilitySelected = onLeaderboardVisibilitySelected,
                     onPickerSearchChange = onPickerSearchChange,
                     onPickerUnitFilterSelected = onPickerUnitFilterSelected,
                     onToggleQuestion = onToggleQuestion,
@@ -211,15 +253,32 @@ fun QuizBuilderScreen(
     }
 }
 
+private enum class ActiveSchedulePicker {
+    START_DATE,
+    START_TIME,
+    END_DATE,
+    END_TIME,
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun QuizBuilderBody(
     state: QuizBuilderUiState,
+    onKindSelected: (QuizKind) -> Unit,
     onTitleChange: (String) -> Unit,
     onQuizUnitSelected: (String?) -> Unit,
     onShuffleQuestionsChange: (Boolean) -> Unit,
     onShuffleOptionsChange: (Boolean) -> Unit,
     onMaxAttemptsChange: (String) -> Unit,
+    onStartDatePicked: (LocalDate) -> Unit,
+    onStartTimePicked: (LocalTime) -> Unit,
+    onEndDatePicked: (LocalDate) -> Unit,
+    onEndTimePicked: (LocalTime) -> Unit,
+    onTotalTimeMinutesChange: (String) -> Unit,
+    onDefaultQuestionTimeSecChange: (String) -> Unit,
+    onMaxViolationsChange: (String) -> Unit,
+    onGraceMinutesChange: (String) -> Unit,
+    onLeaderboardVisibilitySelected: (LeaderboardVisibility) -> Unit,
     onPickerSearchChange: (String) -> Unit,
     onPickerUnitFilterSelected: (String?) -> Unit,
     onToggleQuestion: (String) -> Unit,
@@ -233,6 +292,8 @@ private fun QuizBuilderBody(
     val scrollState = rememberScrollState()
     val hasTitleError = state.validationErrors.any { it is QuizRules.InvalidTitleLength }
     val hasAttemptsError = state.validationErrors.any { it is QuizRules.InvalidMaxAttempts }
+    val settingsEditable = !state.isSaving && !state.isLiveScheduleAndQuestionsLocked
+    var activePicker by remember { mutableStateOf<ActiveSchedulePicker?>(null) }
 
     Column(
         modifier = modifier
@@ -240,7 +301,12 @@ private fun QuizBuilderBody(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (state.isQuestionSetLocked) {
+        if (state.isLiveScheduleAndQuestionsLocked) {
+            LockNoticeCard(
+                message = stringResource(R.string.notice_live_locked_started),
+                isError = true,
+            )
+        } else if (state.isQuestionSetLocked) {
             LockNoticeCard(
                 message = stringResource(R.string.warning_quiz_attempts_locked),
                 isError = true,
@@ -260,6 +326,25 @@ private fun QuizBuilderBody(
             )
         }
 
+        Text(
+            text = stringResource(R.string.label_quiz_kind_selector),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
+                selected = state.kind == QuizKind.OPEN,
+                onClick = { onKindSelected(QuizKind.OPEN) },
+                enabled = !state.isEditing && !state.isSaving,
+                label = { Text(stringResource(R.string.quiz_kind_open)) },
+            )
+            FilterChip(
+                selected = state.kind == QuizKind.LIVE,
+                onClick = { onKindSelected(QuizKind.LIVE) },
+                enabled = !state.isEditing && !state.isSaving,
+                label = { Text(stringResource(R.string.quiz_kind_live)) },
+            )
+        }
+
         OutlinedTextField(
             value = state.title,
             onValueChange = onTitleChange,
@@ -273,20 +358,36 @@ private fun QuizBuilderBody(
         QuizUnitSelector(
             units = state.units,
             selectedUnitId = state.selectedQuizUnitId,
-            enabled = !state.isSaving,
+            enabled = settingsEditable,
             onSelect = onQuizUnitSelected,
         )
 
-        OutlinedTextField(
-            value = state.maxAttemptsInput,
-            onValueChange = onMaxAttemptsChange,
-            label = { Text(stringResource(R.string.label_max_attempts_optional)) },
-            isError = hasAttemptsError,
-            singleLine = true,
-            enabled = !state.isSaving,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth(),
-        )
+        if (state.kind == QuizKind.OPEN) {
+            OutlinedTextField(
+                value = state.maxAttemptsInput,
+                onValueChange = onMaxAttemptsChange,
+                label = { Text(stringResource(R.string.label_max_attempts_optional)) },
+                isError = hasAttemptsError,
+                singleLine = true,
+                enabled = !state.isSaving,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        } else {
+            LiveQuizConfigSection(
+                state = state,
+                settingsEditable = settingsEditable,
+                onPickStartDate = { activePicker = ActiveSchedulePicker.START_DATE },
+                onPickStartTime = { activePicker = ActiveSchedulePicker.START_TIME },
+                onPickEndDate = { activePicker = ActiveSchedulePicker.END_DATE },
+                onPickEndTime = { activePicker = ActiveSchedulePicker.END_TIME },
+                onTotalTimeMinutesChange = onTotalTimeMinutesChange,
+                onDefaultQuestionTimeSecChange = onDefaultQuestionTimeSecChange,
+                onMaxViolationsChange = onMaxViolationsChange,
+                onGraceMinutesChange = onGraceMinutesChange,
+                onLeaderboardVisibilitySelected = onLeaderboardVisibilitySelected,
+            )
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -301,7 +402,7 @@ private fun QuizBuilderBody(
             Switch(
                 checked = state.shuffleQuestions,
                 onCheckedChange = onShuffleQuestionsChange,
-                enabled = !state.isSaving,
+                enabled = settingsEditable,
             )
         }
 
@@ -318,7 +419,7 @@ private fun QuizBuilderBody(
             Switch(
                 checked = state.shuffleOptions,
                 onCheckedChange = onShuffleOptionsChange,
-                enabled = !state.isSaving,
+                enabled = settingsEditable,
             )
         }
 
@@ -511,6 +612,268 @@ private fun QuizBuilderBody(
 
         Spacer(modifier = Modifier.height(24.dp))
     }
+
+    when (activePicker) {
+        ActiveSchedulePicker.START_DATE -> {
+            BuilderDatePickerDialog(
+                initialEpochMs = state.startsAtMillis,
+                onDismiss = { activePicker = null },
+                onConfirm = { pickedDate ->
+                    onStartDatePicked(pickedDate)
+                    activePicker = null
+                },
+            )
+        }
+        ActiveSchedulePicker.END_DATE -> {
+            BuilderDatePickerDialog(
+                initialEpochMs = state.endsAtMillis,
+                onDismiss = { activePicker = null },
+                onConfirm = { pickedDate ->
+                    onEndDatePicked(pickedDate)
+                    activePicker = null
+                },
+            )
+        }
+        ActiveSchedulePicker.START_TIME -> {
+            BuilderTimePickerDialog(
+                initialEpochMs = state.startsAtMillis,
+                onDismiss = { activePicker = null },
+                onConfirm = { pickedTime ->
+                    onStartTimePicked(pickedTime)
+                    activePicker = null
+                },
+            )
+        }
+        ActiveSchedulePicker.END_TIME -> {
+            BuilderTimePickerDialog(
+                initialEpochMs = state.endsAtMillis,
+                onDismiss = { activePicker = null },
+                onConfirm = { pickedTime ->
+                    onEndTimePicked(pickedTime)
+                    activePicker = null
+                },
+            )
+        }
+        null -> Unit
+    }
+}
+
+@Composable
+private fun LiveQuizConfigSection(
+    state: QuizBuilderUiState,
+    settingsEditable: Boolean,
+    onPickStartDate: () -> Unit,
+    onPickStartTime: () -> Unit,
+    onPickEndDate: () -> Unit,
+    onPickEndTime: () -> Unit,
+    onTotalTimeMinutesChange: (String) -> Unit,
+    onDefaultQuestionTimeSecChange: (String) -> Unit,
+    onMaxViolationsChange: (String) -> Unit,
+    onGraceMinutesChange: (String) -> Unit,
+    onLeaderboardVisibilitySelected: (LeaderboardVisibility) -> Unit,
+) {
+    val hasTotalError = state.validationErrors.any {
+        it is QuizRules.InvalidTotalTime || it is QuizRules.TotalTimeExceedsWindow || it is QuizRules.MissingTimingRule
+    }
+    val hasDefaultQError = state.validationErrors.any {
+        it is QuizRules.InvalidDefaultQuestionTime || it is QuizRules.MissingTimingRule
+    }
+    val hasViolationsError = state.validationErrors.any { it is QuizRules.InvalidMaxViolations }
+    val hasGraceError = state.validationErrors.any { it is QuizRules.InvalidGraceMinutes }
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            text = stringResource(R.string.label_live_schedule_section),
+            style = MaterialTheme.typography.titleMedium,
+        )
+
+        ScheduleRow(
+            label = stringResource(R.string.label_start_datetime),
+            formattedValue = state.startsAtMillis?.let { CountdownFormatter.formatLocalDateTime(it) }.orEmpty(),
+            enabled = settingsEditable,
+            onPickDate = onPickStartDate,
+            onPickTime = onPickStartTime,
+        )
+        ScheduleRow(
+            label = stringResource(R.string.label_end_datetime),
+            formattedValue = state.endsAtMillis?.let { CountdownFormatter.formatLocalDateTime(it) }.orEmpty(),
+            enabled = settingsEditable,
+            onPickDate = onPickEndDate,
+            onPickTime = onPickEndTime,
+        )
+
+        OutlinedTextField(
+            value = state.totalTimeMinutesInput,
+            onValueChange = onTotalTimeMinutesChange,
+            label = { Text(stringResource(R.string.label_total_time_minutes)) },
+            isError = hasTotalError,
+            singleLine = true,
+            enabled = settingsEditable,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        OutlinedTextField(
+            value = state.defaultQuestionTimeSecInput,
+            onValueChange = onDefaultQuestionTimeSecChange,
+            label = { Text(stringResource(R.string.label_default_question_time_sec)) },
+            isError = hasDefaultQError,
+            singleLine = true,
+            enabled = settingsEditable,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        OutlinedTextField(
+            value = state.maxViolationsInput,
+            onValueChange = onMaxViolationsChange,
+            label = { Text(stringResource(R.string.label_max_violations)) },
+            isError = hasViolationsError,
+            singleLine = true,
+            enabled = settingsEditable,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        OutlinedTextField(
+            value = state.graceMinutesInput,
+            onValueChange = onGraceMinutesChange,
+            label = { Text(stringResource(R.string.label_grace_minutes)) },
+            isError = hasGraceError,
+            singleLine = true,
+            enabled = settingsEditable,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        Text(
+            text = stringResource(R.string.label_leaderboard_visibility),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            LeaderboardVisibility.entries.forEach { option ->
+                val labelRes = when (option) {
+                    LeaderboardVisibility.NAMES -> R.string.visibility_names
+                    LeaderboardVisibility.INITIALS -> R.string.visibility_initials
+                    LeaderboardVisibility.HIDDEN -> R.string.visibility_hidden
+                }
+                FilterChip(
+                    selected = state.leaderboardVisibility == option,
+                    onClick = { onLeaderboardVisibilitySelected(option) },
+                    enabled = !state.isSaving,
+                    label = { Text(stringResource(labelRes)) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScheduleRow(
+    label: String,
+    formattedValue: String,
+    enabled: Boolean,
+    onPickDate: () -> Unit,
+    onPickTime: () -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(text = label, style = MaterialTheme.typography.labelLarge)
+            Text(
+                text = formattedValue.ifEmpty { "-" },
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = onPickDate, enabled = enabled) {
+                    Text(stringResource(R.string.action_pick_date))
+                }
+                OutlinedButton(onClick = onPickTime, enabled = enabled) {
+                    Text(stringResource(R.string.action_pick_time))
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BuilderDatePickerDialog(
+    initialEpochMs: Long?,
+    onDismiss: () -> Unit,
+    onConfirm: (LocalDate) -> Unit,
+) {
+    val initialDate = initialEpochMs?.let { CountdownFormatter.toLocalDate(it) }
+    val initialUtcMs = initialDate?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli()
+    val pickerState = rememberDatePickerState(initialSelectedDateMillis = initialUtcMs)
+
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val millis = pickerState.selectedDateMillis
+                    if (millis != null) {
+                        val date = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+                        onConfirm(date)
+                    } else {
+                        onDismiss()
+                    }
+                },
+            ) {
+                Text(stringResource(R.string.action_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    ) {
+        DatePicker(state = pickerState)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BuilderTimePickerDialog(
+    initialEpochMs: Long?,
+    onDismiss: () -> Unit,
+    onConfirm: (LocalTime) -> Unit,
+) {
+    val initialTime = initialEpochMs?.let { CountdownFormatter.toLocalTime(it) } ?: LocalTime.NOON
+    val pickerState = rememberTimePickerState(
+        initialHour = initialTime.hour,
+        initialMinute = initialTime.minute,
+        is24Hour = true,
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.action_pick_time)) },
+        text = { TimePicker(state = pickerState) },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onConfirm(LocalTime.of(pickerState.hour, pickerState.minute))
+                },
+            ) {
+                Text(stringResource(R.string.action_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
 }
 
 @Composable
@@ -743,11 +1106,21 @@ private fun QuizBuilderPreview() {
             ),
             onBack = {},
             onRetryLoad = {},
+            onKindSelected = {},
             onTitleChange = {},
             onQuizUnitSelected = {},
             onShuffleQuestionsChange = {},
             onShuffleOptionsChange = {},
             onMaxAttemptsChange = {},
+            onStartDatePicked = {},
+            onStartTimePicked = {},
+            onEndDatePicked = {},
+            onEndTimePicked = {},
+            onTotalTimeMinutesChange = {},
+            onDefaultQuestionTimeSecChange = {},
+            onMaxViolationsChange = {},
+            onGraceMinutesChange = {},
+            onLeaderboardVisibilitySelected = {},
             onPickerSearchChange = {},
             onPickerUnitFilterSelected = {},
             onToggleQuestion = {},

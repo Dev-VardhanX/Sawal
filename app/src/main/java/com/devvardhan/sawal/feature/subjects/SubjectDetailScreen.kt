@@ -51,9 +51,13 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devvardhan.sawal.R
 import com.devvardhan.sawal.core.designsystem.SawalTheme
+import com.devvardhan.sawal.core.time.CountdownFormatter
+import com.devvardhan.sawal.core.time.ServerClock
 import com.devvardhan.sawal.core.ui.EmptyState
 import com.devvardhan.sawal.core.ui.UiState
 import com.devvardhan.sawal.core.ui.UiStateContent
+import com.devvardhan.sawal.domain.model.QuizDisplayState
+import com.devvardhan.sawal.domain.model.QuizKind
 import com.devvardhan.sawal.domain.model.QuizStatus
 import com.devvardhan.sawal.domain.model.QuizSummary
 import com.devvardhan.sawal.domain.model.Subject
@@ -65,6 +69,7 @@ import com.devvardhan.sawal.feature.auth.InlineErrorCard
 import com.devvardhan.sawal.feature.quiz.formatAttemptsAllowed
 import com.devvardhan.sawal.feature.quiz.formatQuestionCount
 import com.devvardhan.sawal.feature.quiz.formatShuffleSummary
+import kotlinx.coroutines.delay
 
 @Composable
 fun SubjectDetailRouteScreen(
@@ -88,6 +93,13 @@ fun SubjectDetailRouteScreen(
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refreshUnits()
+    }
+
+    LaunchedEffect(viewModel) {
+        while (true) {
+            delay(1_000L)
+            viewModel.onClockTick()
+        }
     }
 
     val state by viewModel.screenState.collectAsStateWithLifecycle()
@@ -405,20 +417,71 @@ fun SubjectDetailScreen(
                             }
                         }
                     } else {
-                        // Student view: published open quizzes section + read-only units section.
+                        // Student view: live quizzes (Live now, Upcoming, Ended) + Open quizzes + Units.
+                        val liveNow = detail.quizzes.filter { it.displayState == QuizDisplayState.LIVE_NOW }
+                        val upcoming = detail.quizzes.filter { it.displayState == QuizDisplayState.UPCOMING }
+                        val endedLive = detail.quizzes.filter { it.displayState == QuizDisplayState.ENDED }
+                        val openQuizzes = detail.quizzes.filter { it.quiz.kind == QuizKind.OPEN }
+
                         LazyColumn(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .weight(1f),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            item {
+                            if (liveNow.isNotEmpty()) {
+                                item(key = "hdr-live-now") {
+                                    Text(
+                                        text = stringResource(R.string.section_live_now),
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                                items(items = liveNow, key = { "qz-live-${it.quiz.id}" }) { item ->
+                                    StudentQuizRowCard(
+                                        item = item,
+                                        onClick = { onOpenStudentQuiz(item.quiz.id) },
+                                    )
+                                }
+                            }
+
+                            if (upcoming.isNotEmpty()) {
+                                item(key = "hdr-upcoming") {
+                                    Text(
+                                        text = stringResource(R.string.section_upcoming_live),
+                                        style = MaterialTheme.typography.titleLarge,
+                                    )
+                                }
+                                items(items = upcoming, key = { "qz-up-${it.quiz.id}" }) { item ->
+                                    StudentQuizRowCard(
+                                        item = item,
+                                        onClick = { onOpenStudentQuiz(item.quiz.id) },
+                                    )
+                                }
+                            }
+
+                            if (endedLive.isNotEmpty()) {
+                                item(key = "hdr-ended") {
+                                    Text(
+                                        text = stringResource(R.string.section_ended_live),
+                                        style = MaterialTheme.typography.titleLarge,
+                                    )
+                                }
+                                items(items = endedLive, key = { "qz-end-${it.quiz.id}" }) { item ->
+                                    StudentQuizRowCard(
+                                        item = item,
+                                        onClick = { onOpenStudentQuiz(item.quiz.id) },
+                                    )
+                                }
+                            }
+
+                            item(key = "hdr-open") {
                                 Text(
-                                    text = stringResource(R.string.section_quizzes_title),
+                                    text = stringResource(R.string.section_open_quizzes),
                                     style = MaterialTheme.typography.titleLarge,
                                 )
                             }
-                            if (detail.quizzes.isEmpty()) {
+                            if (openQuizzes.isEmpty() && liveNow.isEmpty() && upcoming.isEmpty() && endedLive.isEmpty()) {
                                 item {
                                     Text(
                                         text = stringResource(R.string.quizzes_empty_student_message),
@@ -426,8 +489,16 @@ fun SubjectDetailScreen(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
+                            } else if (openQuizzes.isEmpty()) {
+                                item {
+                                    Text(
+                                        text = stringResource(R.string.quizzes_empty_student_message),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                             } else {
-                                items(items = detail.quizzes, key = { "qz-${it.quiz.id}" }) { item ->
+                                items(items = openQuizzes, key = { "qz-${it.quiz.id}" }) { item ->
                                     StudentQuizRowCard(
                                         item = item,
                                         onClick = { onOpenStudentQuiz(item.quiz.id) },
@@ -645,21 +716,30 @@ private fun ManageQuizCard(
 ) {
     val quiz = item.quiz
     val statusLabel = stringResource(
-        when (quiz.status) {
-            QuizStatus.DRAFT -> R.string.quiz_status_draft
-            QuizStatus.PUBLISHED -> R.string.quiz_status_published
-            QuizStatus.ARCHIVED -> R.string.quiz_status_archived
+        when (item.displayState) {
+            QuizDisplayState.DRAFT -> R.string.quiz_status_draft
+            QuizDisplayState.UPCOMING -> R.string.quiz_status_upcoming
+            QuizDisplayState.LIVE_NOW -> R.string.quiz_status_live_now
+            QuizDisplayState.ENDED -> R.string.quiz_status_ended
+            QuizDisplayState.OPEN_PUBLISHED -> R.string.quiz_status_published
+            QuizDisplayState.ARCHIVED -> R.string.quiz_status_archived
         },
     )
-    val chipColor = when (quiz.status) {
-        QuizStatus.DRAFT -> MaterialTheme.colorScheme.secondaryContainer
-        QuizStatus.PUBLISHED -> MaterialTheme.colorScheme.primaryContainer
-        QuizStatus.ARCHIVED -> MaterialTheme.colorScheme.surfaceVariant
+    val chipColor = when (item.displayState) {
+        QuizDisplayState.DRAFT -> MaterialTheme.colorScheme.secondaryContainer
+        QuizDisplayState.UPCOMING -> MaterialTheme.colorScheme.tertiaryContainer
+        QuizDisplayState.LIVE_NOW -> MaterialTheme.colorScheme.primaryContainer
+        QuizDisplayState.ENDED -> MaterialTheme.colorScheme.surfaceContainerHigh
+        QuizDisplayState.OPEN_PUBLISHED -> MaterialTheme.colorScheme.primaryContainer
+        QuizDisplayState.ARCHIVED -> MaterialTheme.colorScheme.surfaceVariant
     }
-    val chipTextColor = when (quiz.status) {
-        QuizStatus.DRAFT -> MaterialTheme.colorScheme.onSecondaryContainer
-        QuizStatus.PUBLISHED -> MaterialTheme.colorScheme.onPrimaryContainer
-        QuizStatus.ARCHIVED -> MaterialTheme.colorScheme.onSurfaceVariant
+    val chipTextColor = when (item.displayState) {
+        QuizDisplayState.DRAFT -> MaterialTheme.colorScheme.onSecondaryContainer
+        QuizDisplayState.UPCOMING -> MaterialTheme.colorScheme.onTertiaryContainer
+        QuizDisplayState.LIVE_NOW -> MaterialTheme.colorScheme.onPrimaryContainer
+        QuizDisplayState.ENDED -> MaterialTheme.colorScheme.onSurfaceVariant
+        QuizDisplayState.OPEN_PUBLISHED -> MaterialTheme.colorScheme.onPrimaryContainer
+        QuizDisplayState.ARCHIVED -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
     Card(
@@ -695,6 +775,12 @@ private fun ManageQuizCard(
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = buildString {
+                    append(
+                        stringResource(
+                            if (quiz.kind == QuizKind.LIVE) R.string.quiz_kind_live else R.string.quiz_kind_open,
+                        ),
+                    )
+                    append(" · ")
                     append(formatQuestionCount(quiz.questionCount))
                     item.unitName?.let { append(" · ").append(it) }
                 },
@@ -702,10 +788,23 @@ private fun ManageQuizCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = "${formatAttemptsAllowed(quiz.maxAttempts)} · ${
+            val secondLine = if (quiz.kind == QuizKind.LIVE) {
+                val startStr = quiz.startsAt?.let {
+                    ServerClock.parseIsoToEpochMillis(it)?.let { ms ->
+                        CountdownFormatter.formatLocalDateTime(ms)
+                    }
+                }
+                val totalStr = quiz.totalTimeSec?.let { stringResource(R.string.duration_minutes_format, it / 60) }
+                listOfNotNull(startStr, totalStr).joinToString(" · ").ifEmpty {
                     formatShuffleSummary(quiz.shuffleQuestions, quiz.shuffleOptions)
-                }",
+                }
+            } else {
+                "${formatAttemptsAllowed(quiz.maxAttempts)} · ${
+                    formatShuffleSummary(quiz.shuffleQuestions, quiz.shuffleOptions)
+                }"
+            }
+            Text(
+                text = secondLine,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -747,7 +846,11 @@ private fun StudentQuizRowCard(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            containerColor = if (item.displayState == QuizDisplayState.LIVE_NOW) {
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant
+            },
         ),
     ) {
         Row(
@@ -762,10 +865,34 @@ private fun StudentQuizRowCard(
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Spacer(modifier = Modifier.height(4.dp))
+                val subtitle = when (item.displayState) {
+                    QuizDisplayState.UPCOMING -> {
+                        val rem = item.remainingMillis?.let {
+                            stringResource(
+                                R.string.countdown_starts_in_format,
+                                CountdownFormatter.formatCountdownMillis(it),
+                            )
+                        }
+                        listOfNotNull(formatQuestionCount(quiz.questionCount), rem).joinToString(" · ")
+                    }
+                    QuizDisplayState.LIVE_NOW -> {
+                        val rem = item.remainingMillis?.let {
+                            stringResource(
+                                R.string.countdown_ends_in_format,
+                                CountdownFormatter.formatCountdownMillis(it),
+                            )
+                        }
+                        listOfNotNull(formatQuestionCount(quiz.questionCount), rem).joinToString(" · ")
+                    }
+                    QuizDisplayState.ENDED ->
+                        "${formatQuestionCount(quiz.questionCount)} · ${stringResource(R.string.quiz_status_ended)}"
+                    else ->
+                        "${formatQuestionCount(quiz.questionCount)} · ${
+                            formatShuffleSummary(quiz.shuffleQuestions, quiz.shuffleOptions)
+                        }"
+                }
                 Text(
-                    text = "${formatQuestionCount(quiz.questionCount)} · ${
-                        formatShuffleSummary(quiz.shuffleQuestions, quiz.shuffleOptions)
-                    }",
+                    text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

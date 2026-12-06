@@ -1,6 +1,7 @@
 package com.devvardhan.sawal.feature.quiz
 
 import com.devvardhan.sawal.R
+import com.devvardhan.sawal.core.time.ServerClock
 import com.devvardhan.sawal.core.util.UiText
 import com.devvardhan.sawal.domain.model.Question
 import com.devvardhan.sawal.domain.model.QuestionOption
@@ -11,8 +12,10 @@ import com.devvardhan.sawal.domain.model.QuizStatus
 import com.devvardhan.sawal.domain.model.QuizSummary
 import com.devvardhan.sawal.domain.model.SubjectUnit
 import com.devvardhan.sawal.domain.util.QuizRules
+import com.devvardhan.sawal.fake.FakeAttemptRepository
 import com.devvardhan.sawal.fake.FakeQuestionRepository
 import com.devvardhan.sawal.fake.FakeQuizRepository
+import com.devvardhan.sawal.fake.FakeTimeSource
 import com.devvardhan.sawal.fake.FakeUnitRepository
 import com.devvardhan.sawal.testutil.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -64,7 +67,7 @@ class QuizBuilderViewModelTest {
             unitsFlow.value = listOf(SubjectUnit("u-1", "sub-1", "Unit 1", 0))
         }
 
-        val vm = QuizBuilderViewModel(quizRepo, questionRepo, unitRepo)
+        val vm = QuizBuilderViewModel(quizRepo, questionRepo, unitRepo, FakeAttemptRepository(), ServerClock(FakeTimeSource()))
         vm.configure("sub-1", null, "fac-1")
 
         vm.onTitleChange("ab")
@@ -95,7 +98,7 @@ class QuizBuilderViewModelTest {
             )
         }
 
-        val vm = QuizBuilderViewModel(quizRepo, questionRepo, unitRepo)
+        val vm = QuizBuilderViewModel(quizRepo, questionRepo, unitRepo, FakeAttemptRepository(), ServerClock(FakeTimeSource()))
         vm.configure("sub-1", null, "fac-1")
 
         assertEquals(3, vm.uiState.value.groupedBankSections.size)
@@ -160,7 +163,7 @@ class QuizBuilderViewModelTest {
             unitsFlow.value = listOf(SubjectUnit("u-1", "sub-1", "Unit 1", 0))
         }
 
-        val vm = QuizBuilderViewModel(quizRepo, questionRepo, unitRepo)
+        val vm = QuizBuilderViewModel(quizRepo, questionRepo, unitRepo, FakeAttemptRepository(), ServerClock(FakeTimeSource()))
         vm.configure("sub-1", "qz-1", "fac-1")
 
         assertTrue(vm.uiState.value.isQuestionSetLocked)

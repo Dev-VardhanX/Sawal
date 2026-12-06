@@ -57,6 +57,7 @@ fun AttemptHistoryRouteScreen(
     onOpenReview: (attemptId: String) -> Unit,
     onResumeOpenQuiz: (quizId: String) -> Unit,
     modifier: Modifier = Modifier,
+    onResumeLiveQuiz: (quizId: String) -> Unit = {},
     viewModel: AttemptHistoryViewModel = hiltViewModel(),
 ) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -72,8 +73,12 @@ fun AttemptHistoryRouteScreen(
         onItemClick = { item ->
             when {
                 item.canReview -> onOpenReview(item.id)
-                item.status == AttemptStatus.IN_PROGRESS && item.quizKind == QuizKind.OPEN -> {
+                item.status == AttemptStatus.IN_PROGRESS &&
+                    (item.quizKind == QuizKind.OPEN || item.isReplay) -> {
                     onResumeOpenQuiz(item.quizId)
+                }
+                item.status == AttemptStatus.IN_PROGRESS && item.quizKind == QuizKind.LIVE -> {
+                    onResumeLiveQuiz(item.quizId)
                 }
                 else -> viewModel.showReviewLockedNotice(
                     UiText.Resource(R.string.history_review_locked_notice),
@@ -240,9 +245,10 @@ private fun HistoryRowCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
+                val scoreToShow = if (item.quizKind == QuizKind.OPEN || item.canReview) item.score else null
                 Text(
-                    text = if (item.score != null) {
-                        stringResource(R.string.result_score_format, item.score, item.total)
+                    text = if (scoreToShow != null) {
+                        stringResource(R.string.result_score_format, scoreToShow, item.total)
                     } else {
                         attemptStatusLabel(item.status)
                     },

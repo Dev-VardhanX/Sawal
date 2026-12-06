@@ -27,6 +27,8 @@ data class AttemptQuestion(
     val type: QuestionType,
     val selectedOptionIds: List<String>,
     val options: List<AttemptOption>,
+    val timeLimitSec: Int? = null,
+    val shownAt: String? = null,
 )
 
 data class AttemptHeader(
@@ -38,11 +40,36 @@ data class AttemptHeader(
     val countsForLeaderboard: Boolean,
     val violations: Int,
     val total: Int,
+    val serverNow: String? = null,
+    val deadline: String? = null,
+    val currentPosition: Int = 0,
+    val maxViolations: Int? = null,
+    val totalTimeSec: Int? = null,
+    val endsAt: String? = null,
 )
 
 data class AttemptSession(
     val attempt: AttemptHeader,
     val questions: List<AttemptQuestion>,
+)
+
+data class ShowQuestionResult(
+    val attemptId: String,
+    val questionId: String,
+    val position: Int,
+    val serverNow: String,
+    val shownAt: String,
+    val timeLimitSec: Int?,
+    val questionDeadline: String?,
+    val attemptDeadline: String?,
+)
+
+data class LogViolationResult(
+    val attemptId: String,
+    val violations: Int,
+    val autoSubmitted: Boolean,
+    val status: AttemptStatus,
+    val lastViolationAt: String? = null,
 )
 
 data class CheckAnswerResult(
@@ -62,6 +89,17 @@ data class SubmitAttemptResult(
     val submittedAt: String,
     val status: AttemptStatus,
     val isReplay: Boolean,
+    val countsForLeaderboard: Boolean = false,
+)
+
+data class LeaderboardEntry(
+    val rank: Long,
+    val userId: String?,
+    val displayName: String?,
+    val score: Int,
+    val total: Int,
+    val timeTakenSec: Int,
+    val submittedAt: String,
 )
 
 data class ReviewQuestion(

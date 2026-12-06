@@ -9,8 +9,11 @@ import com.devvardhan.sawal.domain.model.AttemptReviewHeader
 import com.devvardhan.sawal.domain.model.AttemptSession
 import com.devvardhan.sawal.domain.model.AttemptStatus
 import com.devvardhan.sawal.domain.model.CheckAnswerResult
+import com.devvardhan.sawal.domain.model.LeaderboardEntry
+import com.devvardhan.sawal.domain.model.LogViolationResult
 import com.devvardhan.sawal.domain.model.QuestionType
 import com.devvardhan.sawal.domain.model.ReviewQuestion
+import com.devvardhan.sawal.domain.model.ShowQuestionResult
 import com.devvardhan.sawal.domain.model.SubmitAttemptResult
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -43,6 +46,17 @@ data class AttemptHeaderDto(
     val countsForLeaderboard: Boolean = false,
     val violations: Int = 0,
     val total: Int = 0,
+    @SerialName("server_now")
+    val serverNow: String? = null,
+    val deadline: String? = null,
+    @SerialName("current_position")
+    val currentPosition: Int = 0,
+    @SerialName("max_violations")
+    val maxViolations: Int? = null,
+    @SerialName("total_time_sec")
+    val totalTimeSec: Int? = null,
+    @SerialName("ends_at")
+    val endsAt: String? = null,
 ) {
     fun toDomain(): AttemptHeader = AttemptHeader(
         id = id,
@@ -53,6 +67,12 @@ data class AttemptHeaderDto(
         countsForLeaderboard = countsForLeaderboard,
         violations = violations,
         total = total,
+        serverNow = serverNow,
+        deadline = deadline,
+        currentPosition = currentPosition,
+        maxViolations = maxViolations,
+        totalTimeSec = totalTimeSec,
+        endsAt = endsAt,
     )
 }
 
@@ -68,6 +88,10 @@ data class AttemptQuestionDto(
     @SerialName("selected_option_ids")
     val selectedOptionIds: List<String> = emptyList(),
     val options: List<AttemptOptionDto> = emptyList(),
+    @SerialName("time_limit_sec")
+    val timeLimitSec: Int? = null,
+    @SerialName("shown_at")
+    val shownAt: String? = null,
 ) {
     fun toDomain(): AttemptQuestion = AttemptQuestion(
         questionId = questionId,
@@ -77,6 +101,8 @@ data class AttemptQuestionDto(
         type = QuestionType.fromWire(type),
         selectedOptionIds = selectedOptionIds,
         options = options.map { it.toDomain() },
+        timeLimitSec = timeLimitSec,
+        shownAt = shownAt,
     )
 }
 
@@ -127,6 +153,8 @@ data class SubmitAttemptDto(
     val status: String,
     @SerialName("is_replay")
     val isReplay: Boolean = false,
+    @SerialName("counts_for_leaderboard")
+    val countsForLeaderboard: Boolean = false,
 ) {
     fun toDomain(): SubmitAttemptResult = SubmitAttemptResult(
         attemptId = attemptId,
@@ -137,6 +165,82 @@ data class SubmitAttemptDto(
         submittedAt = submittedAt,
         status = AttemptStatus.fromWire(status),
         isReplay = isReplay,
+        countsForLeaderboard = countsForLeaderboard,
+    )
+}
+
+@Serializable
+data class ShowQuestionDto(
+    @SerialName("attempt_id")
+    val attemptId: String,
+    @SerialName("question_id")
+    val questionId: String,
+    val position: Int,
+    @SerialName("server_now")
+    val serverNow: String,
+    @SerialName("shown_at")
+    val shownAt: String,
+    @SerialName("time_limit_sec")
+    val timeLimitSec: Int? = null,
+    @SerialName("question_deadline")
+    val questionDeadline: String? = null,
+    @SerialName("attempt_deadline")
+    val attemptDeadline: String? = null,
+) {
+    fun toDomain(): ShowQuestionResult = ShowQuestionResult(
+        attemptId = attemptId,
+        questionId = questionId,
+        position = position,
+        serverNow = serverNow,
+        shownAt = shownAt,
+        timeLimitSec = timeLimitSec,
+        questionDeadline = questionDeadline,
+        attemptDeadline = attemptDeadline,
+    )
+}
+
+@Serializable
+data class LogViolationDto(
+    @SerialName("attempt_id")
+    val attemptId: String,
+    val violations: Int = 0,
+    @SerialName("auto_submitted")
+    val autoSubmitted: Boolean = false,
+    val status: String,
+    @SerialName("last_violation_at")
+    val lastViolationAt: String? = null,
+) {
+    fun toDomain(): LogViolationResult = LogViolationResult(
+        attemptId = attemptId,
+        violations = violations,
+        autoSubmitted = autoSubmitted,
+        status = AttemptStatus.fromWire(status),
+        lastViolationAt = lastViolationAt,
+    )
+}
+
+@Serializable
+data class LeaderboardEntryDto(
+    val rank: Long,
+    @SerialName("user_id")
+    val userId: String? = null,
+    @SerialName("display_name")
+    val displayName: String? = null,
+    val score: Int = 0,
+    val total: Int = 0,
+    @SerialName("time_taken_sec")
+    val timeTakenSec: Int = 0,
+    @SerialName("submitted_at")
+    val submittedAt: String = "",
+) {
+    fun toDomain(): LeaderboardEntry = LeaderboardEntry(
+        rank = rank,
+        userId = userId,
+        displayName = displayName,
+        score = score,
+        total = total,
+        timeTakenSec = timeTakenSec,
+        submittedAt = submittedAt,
     )
 }
 

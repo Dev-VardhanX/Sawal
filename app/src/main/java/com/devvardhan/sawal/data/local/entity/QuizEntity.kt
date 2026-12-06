@@ -4,16 +4,21 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.devvardhan.sawal.domain.model.LeaderboardVisibility
 import com.devvardhan.sawal.domain.model.QuizKind
 import com.devvardhan.sawal.domain.model.QuizStatus
 import com.devvardhan.sawal.domain.model.QuizSummary
 
 /**
- * Speed cache for quiz summaries per subject. Never caches question text or answer keys.
+ * Speed cache for quiz summaries per subject (including live metadata).
+ * Never caches question text, options, or answer keys.
  */
 @Entity(
     tableName = "quizzes",
-    indices = [Index(value = ["subject_id"])],
+    indices = [
+        Index(value = ["subject_id"]),
+        Index(value = ["kind", "status", "starts_at"]),
+    ],
 )
 data class QuizEntity(
     @PrimaryKey
@@ -37,6 +42,20 @@ data class QuizEntity(
     val questionCount: Int,
     @ColumnInfo(name = "updated_at")
     val updatedAt: String,
+    @ColumnInfo(name = "starts_at")
+    val startsAt: String? = null,
+    @ColumnInfo(name = "ends_at")
+    val endsAt: String? = null,
+    @ColumnInfo(name = "total_time_sec")
+    val totalTimeSec: Int? = null,
+    @ColumnInfo(name = "default_time_per_question_sec")
+    val defaultTimePerQuestionSec: Int? = null,
+    @ColumnInfo(name = "max_violations")
+    val maxViolations: Int? = null,
+    @ColumnInfo(name = "grace_minutes")
+    val graceMinutes: Int = 5,
+    @ColumnInfo(name = "leaderboard_visibility")
+    val leaderboardVisibility: String = "names",
 ) {
     fun toDomain(): QuizSummary = QuizSummary(
         id = id,
@@ -51,5 +70,12 @@ data class QuizEntity(
         createdBy = createdBy,
         questionCount = questionCount,
         updatedAt = updatedAt,
+        startsAt = startsAt,
+        endsAt = endsAt,
+        totalTimeSec = totalTimeSec,
+        defaultTimePerQuestionSec = defaultTimePerQuestionSec,
+        maxViolations = maxViolations,
+        graceMinutes = graceMinutes,
+        leaderboardVisibility = LeaderboardVisibility.fromWire(leaderboardVisibility),
     )
 }
