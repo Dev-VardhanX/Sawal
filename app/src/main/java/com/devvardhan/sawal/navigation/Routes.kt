@@ -51,6 +51,24 @@ data class QuestionFormRoute(
 ) : AppRoute
 
 @Serializable
+data class ImportPasteRoute(
+    val subjectId: String,
+    val unitId: String,
+) : AppRoute
+
+@Serializable
+data object FormatGuideRoute : AppRoute
+
+@Serializable
+data class ImportPreviewRoute(
+    val subjectId: String,
+    val unitId: String,
+    val sourceKind: String,
+    val uriStrings: List<String> = emptyList(),
+    val draftKey: String,
+) : AppRoute
+
+@Serializable
 data class QuizBuilderRoute(
     val subjectId: String,
     val quizId: String? = null,

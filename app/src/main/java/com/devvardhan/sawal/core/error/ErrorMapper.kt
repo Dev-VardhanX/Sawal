@@ -7,6 +7,8 @@ import com.devvardhan.sawal.domain.auth.GoogleTokenInvalidException
 import com.devvardhan.sawal.domain.auth.NoGoogleAccountException
 import com.devvardhan.sawal.domain.image.ImageTooLargeException
 import com.devvardhan.sawal.domain.image.InvalidImageException
+import com.devvardhan.sawal.domain.importer.ImportFileTooLargeException
+import com.devvardhan.sawal.domain.importer.InvalidImportFileException
 import io.github.jan.supabase.exceptions.HttpRequestException
 import io.github.jan.supabase.exceptions.RestException
 import io.ktor.client.plugins.HttpRequestTimeoutException
@@ -66,6 +68,12 @@ object ErrorMapper {
         }
         if (causeChain(throwable).any { it is GoogleSignInFailedException }) {
             return UiText.Resource(R.string.error_google_sign_in_failed)
+        }
+        if (causeChain(throwable).any { it is ImportFileTooLargeException }) {
+            return UiText.Resource(R.string.error_import_file_too_large)
+        }
+        if (causeChain(throwable).any { it is InvalidImportFileException }) {
+            return UiText.Resource(R.string.error_import_invalid_file)
         }
 
         val restException = causeChain(throwable).filterIsInstance<RestException>().firstOrNull()

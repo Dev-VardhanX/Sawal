@@ -21,6 +21,9 @@ coil = "3.2.0"
 exifinterface = "1.4.0"
 credentials = "1.5.0"
 googleid = "1.1.1"
+pdfboxAndroid = "2.0.27.0"
+pdfboxJvm = "2.0.27"
+mlkitTextRecognition = "16.0.1"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -61,6 +64,10 @@ room-compiler = { group = "androidx.room", name = "room-compiler", version.ref =
 androidx-credentials = { group = "androidx.credentials", name = "credentials", version.ref = "credentials" }
 androidx-credentials-play-services-auth = { group = "androidx.credentials", name = "credentials-play-services-auth", version.ref = "credentials" }
 googleid = { group = "com.google.android.libraries.identity.googleid", name = "googleid", version.ref = "googleid" }
+pdfbox-android = { group = "com.tom-roush", name = "pdfbox-android", version.ref = "pdfboxAndroid" }
+apache-pdfbox = { group = "org.apache.pdfbox", name = "pdfbox", version.ref = "pdfboxJvm" }
+mlkit-text-recognition = { group = "com.google.mlkit", name = "text-recognition", version.ref = "mlkitTextRecognition" }
+mlkit-text-recognition-devanagari = { group = "com.google.mlkit", name = "text-recognition-devanagari", version.ref = "mlkitTextRecognition" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

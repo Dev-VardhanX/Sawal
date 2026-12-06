@@ -1,0 +1,12 @@
+1. Which of the following are compiled languages?
+A) C
+B) Rust
+C) Python
+D) HTML
+Ans: A, B
+
+2. Choose the valid loop keyword in Kotlin:
+*A) for
+*B) while
+C) loop
+D) repeat

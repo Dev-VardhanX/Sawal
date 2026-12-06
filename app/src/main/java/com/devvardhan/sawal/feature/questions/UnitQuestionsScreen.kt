@@ -1,5 +1,10 @@
 package com.devvardhan.sawal.feature.questions
 
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,9 +18,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -26,8 +36,13 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,8 +50,13 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -51,10 +71,12 @@ import com.devvardhan.sawal.core.ui.EmptyState
 import com.devvardhan.sawal.core.ui.ErrorState
 import com.devvardhan.sawal.core.ui.LoadingState
 import com.devvardhan.sawal.core.ui.UiState
+import com.devvardhan.sawal.domain.importer.ImportLimits
 import com.devvardhan.sawal.domain.model.Question
 import com.devvardhan.sawal.domain.model.QuestionOption
 import com.devvardhan.sawal.domain.model.QuestionType
 import com.devvardhan.sawal.domain.model.UserProfile
+import com.devvardhan.sawal.domain.model.UserRole
 import com.devvardhan.sawal.feature.auth.InlineErrorCard
 
 @Composable
@@ -65,6 +87,13 @@ fun UnitQuestionsRouteScreen(
     onBack: () -> Unit,
     onAddQuestion: () -> Unit,
     onEditQuestion: (String) -> Unit,
+    onImportPaste: () -> Unit = {},
+    onImportDocx: (String) -> Unit = {},
+    onImportPdf: (String) -> Unit = {},
+    onImportPhotos: (List<String>) -> Unit = {},
+    onOpenFormatGuide: () -> Unit = {},
+    importAddedCount: Int? = null,
+    onImportNoticeShown: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: UnitQuestionsViewModel = hiltViewModel(),
 ) {
@@ -81,19 +110,106 @@ fun UnitQuestionsRouteScreen(
         viewModel.refresh()
     }
 
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    var showImportSheet by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(importAddedCount) {
+        if (importAddedCount != null && importAddedCount > 0) {
+            viewModel.refresh()
+            val msg = if (importAddedCount == 1) {
+                context.getString(R.string.import_added_one_success)
+            } else {
+                context.getString(R.string.import_added_success_format, importAddedCount)
+            }
+            snackbarHostState.showSnackbar(msg)
+            onImportNoticeShown()
+        }
+    }
+
+    val docxLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            }
+            onImportDocx(uri.toString())
+        }
+    }
+
+    val pdfLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            }
+            onImportPdf(uri.toString())
+        }
+    }
+
+    val photosLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickMultipleVisualMedia(ImportLimits.MAX_OCR_PHOTOS),
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            onImportPhotos(uris.map { it.toString() })
+        }
+    }
+
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val canImport = profile.role == UserRole.FACULTY || profile.role == UserRole.ADMIN
 
     UnitQuestionsScreen(
         state = state,
+        canImport = canImport,
+        snackbarHostState = snackbarHostState,
         onBack = onBack,
         onRefresh = viewModel::refresh,
         onAddQuestion = onAddQuestion,
         onEditQuestion = onEditQuestion,
+        onOpenImportSheet = { showImportSheet = true },
         onOpenRemoveDialog = viewModel::openRemoveDialog,
         onDismissRemoveDialog = viewModel::dismissRemoveDialog,
         onConfirmRemove = viewModel::confirmRemove,
         modifier = modifier,
     )
+
+    if (showImportSheet && canImport) {
+        ImportSourceSheet(
+            onDismiss = { showImportSheet = false },
+            onPasteText = {
+                showImportSheet = false
+                onImportPaste()
+            },
+            onPickDocx = {
+                showImportSheet = false
+                docxLauncher.launch(
+                    arrayOf("application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
+                )
+            },
+            onPickPdf = {
+                showImportSheet = false
+                pdfLauncher.launch(arrayOf("application/pdf"))
+            },
+            onPickPhotos = {
+                showImportSheet = false
+                photosLauncher.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                )
+            },
+            onFormatGuide = {
+                showImportSheet = false
+                onOpenFormatGuide()
+            },
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -108,9 +224,13 @@ fun UnitQuestionsScreen(
     onDismissRemoveDialog: () -> Unit,
     onConfirmRemove: () -> Unit,
     modifier: Modifier = Modifier,
+    canImport: Boolean = false,
+    onOpenImportSheet: () -> Unit = {},
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
@@ -140,6 +260,11 @@ fun UnitQuestionsScreen(
                     }
                 },
                 actions = {
+                    if (canImport) {
+                        TextButton(onClick = onOpenImportSheet) {
+                            Text(text = stringResource(R.string.action_import))
+                        }
+                    }
                     IconButton(onClick = onRefresh, enabled = !state.isRefreshing) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
@@ -204,6 +329,12 @@ fun UnitQuestionsScreen(
                     Button(onClick = onAddQuestion) {
                         Text(text = stringResource(R.string.action_add_question))
                     }
+                    if (canImport) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedButton(onClick = onOpenImportSheet) {
+                            Text(text = stringResource(R.string.import_source_sheet_title))
+                        }
+                    }
                 }
                 is UiState.Content -> {
                     LazyColumn(
@@ -246,6 +377,56 @@ fun UnitQuestionsScreen(
                 }
             },
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ImportSourceSheet(
+    onDismiss: () -> Unit,
+    onPasteText: () -> Unit,
+    onPickDocx: () -> Unit,
+    onPickPdf: () -> Unit,
+    onPickPhotos: () -> Unit,
+    onFormatGuide: () -> Unit,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 24.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.import_source_sheet_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+            )
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.import_source_paste)) },
+                leadingContent = { Icon(Icons.Default.ContentPaste, contentDescription = null) },
+                modifier = Modifier.clickable(onClick = onPasteText),
+            )
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.import_source_docx)) },
+                leadingContent = { Icon(Icons.Default.Description, contentDescription = null) },
+                modifier = Modifier.clickable(onClick = onPickDocx),
+            )
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.import_source_pdf)) },
+                leadingContent = { Icon(Icons.Default.PictureAsPdf, contentDescription = null) },
+                modifier = Modifier.clickable(onClick = onPickPdf),
+            )
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.import_source_photos)) },
+                leadingContent = { Icon(Icons.Default.Image, contentDescription = null) },
+                modifier = Modifier.clickable(onClick = onPickPhotos),
+            )
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.import_source_guide)) },
+                leadingContent = { Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = null) },
+                modifier = Modifier.clickable(onClick = onFormatGuide),
+            )
+        }
     }
 }
 

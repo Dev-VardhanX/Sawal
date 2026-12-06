@@ -26,6 +26,7 @@ import androidx.navigation.toRoute
 import com.devvardhan.sawal.R
 import com.devvardhan.sawal.core.ui.ErrorState
 import com.devvardhan.sawal.core.ui.LoadingState
+import com.devvardhan.sawal.domain.importer.ImportSourceKind
 import com.devvardhan.sawal.domain.model.AuthState
 import com.devvardhan.sawal.domain.model.UserRole
 import com.devvardhan.sawal.feature.admin.AdminHomeRouteScreen
@@ -39,6 +40,9 @@ import com.devvardhan.sawal.feature.auth.SignInRouteScreen
 import com.devvardhan.sawal.feature.auth.StudentProfileRouteScreen
 import com.devvardhan.sawal.feature.home.FacultyHomeScreen
 import com.devvardhan.sawal.feature.home.StudentHomeScreen
+import com.devvardhan.sawal.feature.importer.FormatGuideScreen
+import com.devvardhan.sawal.feature.importer.ImportPasteRouteScreen
+import com.devvardhan.sawal.feature.importer.ImportPreviewRouteScreen
 import com.devvardhan.sawal.feature.leaderboard.LeaderboardRouteScreen
 import com.devvardhan.sawal.feature.questions.QuestionFormRouteScreen
 import com.devvardhan.sawal.feature.questions.UnitQuestionsRouteScreen
@@ -214,6 +218,9 @@ fun SawalNavHost(
             val active = sessionUiState.authState as? AuthState.Active
             if (active != null && (active.role == UserRole.FACULTY || active.role == UserRole.ADMIN)) {
                 val route = backStackEntry.toRoute<UnitQuestionsRoute>()
+                val addedCount by backStackEntry.savedStateHandle
+                    .getStateFlow<Int?>("import_added_count", null)
+                    .collectAsStateWithLifecycle()
                 UnitQuestionsRouteScreen(
                     subjectId = route.subjectId,
                     unitId = route.unitId,
@@ -236,6 +243,103 @@ fun SawalNavHost(
                             ),
                         )
                     },
+                    onImportPaste = {
+                        navController.navigate(
+                            ImportPasteRoute(
+                                subjectId = route.subjectId,
+                                unitId = route.unitId,
+                            ),
+                        )
+                    },
+                    onImportDocx = { uriStr ->
+                        navController.navigate(
+                            ImportPreviewRoute(
+                                subjectId = route.subjectId,
+                                unitId = route.unitId,
+                                sourceKind = ImportSourceKind.DOCX.name,
+                                uriStrings = listOf(uriStr),
+                                draftKey = "docx-${uriStr.hashCode()}",
+                            ),
+                        )
+                    },
+                    onImportPdf = { uriStr ->
+                        navController.navigate(
+                            ImportPreviewRoute(
+                                subjectId = route.subjectId,
+                                unitId = route.unitId,
+                                sourceKind = ImportSourceKind.PDF.name,
+                                uriStrings = listOf(uriStr),
+                                draftKey = "pdf-${uriStr.hashCode()}",
+                            ),
+                        )
+                    },
+                    onImportPhotos = { uris ->
+                        navController.navigate(
+                            ImportPreviewRoute(
+                                subjectId = route.subjectId,
+                                unitId = route.unitId,
+                                sourceKind = ImportSourceKind.PHOTOS.name,
+                                uriStrings = uris,
+                                draftKey = "photos-${uris.hashCode()}",
+                            ),
+                        )
+                    },
+                    onOpenFormatGuide = {
+                        navController.navigate(FormatGuideRoute)
+                    },
+                    importAddedCount = addedCount,
+                    onImportNoticeShown = {
+                        backStackEntry.savedStateHandle["import_added_count"] = null
+                    },
+                )
+            }
+        }
+        composable<ImportPasteRoute> { backStackEntry ->
+            val active = sessionUiState.authState as? AuthState.Active
+            if (active != null && (active.role == UserRole.FACULTY || active.role == UserRole.ADMIN)) {
+                val route = backStackEntry.toRoute<ImportPasteRoute>()
+                ImportPasteRouteScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenFormatGuide = { navController.navigate(FormatGuideRoute) },
+                    onProceedToPreview = { draftKey ->
+                        navController.navigate(
+                            ImportPreviewRoute(
+                                subjectId = route.subjectId,
+                                unitId = route.unitId,
+                                sourceKind = ImportSourceKind.PASTE.name,
+                                uriStrings = emptyList(),
+                                draftKey = draftKey,
+                            ),
+                        ) {
+                            popUpTo(ImportPasteRoute(route.subjectId, route.unitId)) { inclusive = true }
+                        }
+                    },
+                )
+            }
+        }
+        composable<FormatGuideRoute> {
+            FormatGuideScreen(onBack = { navController.popBackStack() })
+        }
+        composable<ImportPreviewRoute> { backStackEntry ->
+            val active = sessionUiState.authState as? AuthState.Active
+            if (active != null && (active.role == UserRole.FACULTY || active.role == UserRole.ADMIN)) {
+                val route = backStackEntry.toRoute<ImportPreviewRoute>()
+                val kind = ImportSourceKind.entries.firstOrNull { it.name == route.sourceKind }
+                    ?: ImportSourceKind.PASTE
+                ImportPreviewRouteScreen(
+                    subjectId = route.subjectId,
+                    unitId = route.unitId,
+                    sourceKind = kind,
+                    uriStrings = route.uriStrings,
+                    draftKey = route.draftKey,
+                    onCompleted = { addedCount ->
+                        navController.previousBackStackEntry?.savedStateHandle?.set(
+                            "import_added_count",
+                            addedCount,
+                        )
+                        navController.popBackStack()
+                    },
+                    onCancelled = { navController.popBackStack() },
                 )
             }
         }
