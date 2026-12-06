@@ -147,4 +147,8 @@ data class AttemptHistoryItem(
     val submittedAt: String?,
     val isReplay: Boolean,
     val canReview: Boolean,
+    val countsForLeaderboard: Boolean = false,
+    val leaderboardVisibility: LeaderboardVisibility = LeaderboardVisibility.NAMES,
+    val rank: Long? = null,
+    val rankedTotal: Int? = null,
 )

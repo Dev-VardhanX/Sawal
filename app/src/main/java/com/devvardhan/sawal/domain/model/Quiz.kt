@@ -64,6 +64,7 @@ data class QuizSummary(
     val maxViolations: Int? = null,
     val graceMinutes: Int = 5,
     val leaderboardVisibility: LeaderboardVisibility = LeaderboardVisibility.NAMES,
+    val hasAttempts: Boolean = false,
 )
 
 data class QuizEditDetail(

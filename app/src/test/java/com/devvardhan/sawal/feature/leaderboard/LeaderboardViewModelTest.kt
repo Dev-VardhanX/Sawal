@@ -13,7 +13,9 @@ import com.devvardhan.sawal.domain.model.QuizStatus
 import com.devvardhan.sawal.domain.model.QuizSummary
 import com.devvardhan.sawal.fake.FakeAttemptRepository
 import com.devvardhan.sawal.fake.FakeAuthRepository
+import com.devvardhan.sawal.fake.FakeProfileRepository
 import com.devvardhan.sawal.fake.FakeQuizRepository
+import com.devvardhan.sawal.fake.FakeSubjectRepository
 import com.devvardhan.sawal.fake.FakeTimeSource
 import com.devvardhan.sawal.feature.quiz.LiveQuizResultViewModel
 import com.devvardhan.sawal.feature.quiz.LiveSubmitReason
@@ -135,7 +137,13 @@ class LeaderboardViewModelTest {
             serverTimeIso = CountdownFormatter.formatUtcIso(baseMs)
         }
 
-        val vm = LiveQuizResultViewModel(quizRepo, attemptRepo, ServerClock(fakeTime))
+        val vm = LiveQuizResultViewModel(
+            quizRepository = quizRepo,
+            attemptRepository = attemptRepo,
+            subjectRepository = FakeSubjectRepository(),
+            profileRepository = FakeProfileRepository(),
+            serverClock = ServerClock(fakeTime),
+        )
         vm.configure(
             quizId = "qz-live-1",
             attemptId = "att-1",
@@ -148,6 +156,7 @@ class LeaderboardViewModelTest {
 
         var state = vm.uiState.value
         assertFalse(state.answersUnlocked)
+        assertNull(state.shareCardInput)
         assertEquals(90_000L, state.unlockRemainingMs)
 
         // At ends_at + 31s -> unlocked!
@@ -157,5 +166,6 @@ class LeaderboardViewModelTest {
         assertTrue(state.answersUnlocked)
         assertNull(state.unlockRemainingMs)
         assertEquals(4, state.score)
+        assertTrue(state.shareCardInput != null)
     }
 }

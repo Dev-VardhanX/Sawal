@@ -13,7 +13,11 @@ import com.devvardhan.sawal.domain.model.CheckAnswerResult
 import com.devvardhan.sawal.domain.model.LeaderboardEntry
 import com.devvardhan.sawal.domain.model.LogViolationResult
 import com.devvardhan.sawal.domain.model.QuestionType
+import com.devvardhan.sawal.domain.model.QuizKind
+import com.devvardhan.sawal.domain.model.QuizResultsAnalytics
+import com.devvardhan.sawal.domain.model.QuizResultsSummary
 import com.devvardhan.sawal.domain.model.ReviewQuestion
+import com.devvardhan.sawal.domain.model.ScoreDistributionBucket
 import com.devvardhan.sawal.domain.model.ShowQuestionResult
 import com.devvardhan.sawal.domain.model.SubmitAttemptResult
 import com.devvardhan.sawal.domain.repository.AttemptRepository
@@ -46,6 +50,9 @@ class FakeAttemptRepository : AttemptRepository {
     var reviewError: Throwable? = null
     var refreshHistoryError: Throwable? = null
     var leaderboardError: Throwable? = null
+    var analyticsError: Throwable? = null
+    val analyticsByQuizId = mutableMapOf<String, QuizResultsAnalytics>()
+    val analyticsCalls = mutableListOf<String>()
 
     val callOrder = mutableListOf<String>()
     val startCalls = mutableListOf<String>()
@@ -218,6 +225,36 @@ class FakeAttemptRepository : AttemptRepository {
         leaderboardCalls += quizId
         leaderboardError?.let { throw it }
         return leaderboardEntries
+    }
+
+    override suspend fun getQuizResultsAnalytics(quizId: String): QuizResultsAnalytics {
+        callOrder += "getQuizResultsAnalytics"
+        analyticsCalls += quizId
+        analyticsError?.let { throw it }
+        return analyticsByQuizId[quizId] ?: QuizResultsAnalytics(
+            summary = QuizResultsSummary(
+                quizId = quizId,
+                quizTitle = "Sample Quiz",
+                subjectName = "DBMS",
+                kind = QuizKind.LIVE,
+                startsAt = null,
+                endsAt = null,
+                totalMarks = 0,
+                attemptedCount = 0,
+                submittedCount = 0,
+                inProgressCount = 0,
+                autoSubmittedCount = 0,
+                forfeitedCount = 0,
+                flaggedCount = 0,
+                averageScore = null,
+                averagePercentage = null,
+                highestScore = null,
+                lowestScore = null,
+                scoreBuckets = emptyList(),
+            ),
+            attempts = emptyList(),
+            questionStats = emptyList(),
+        )
     }
 
     override suspend fun review(attemptId: String): AttemptReview {

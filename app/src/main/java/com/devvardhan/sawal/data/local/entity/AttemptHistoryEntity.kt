@@ -6,6 +6,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.devvardhan.sawal.domain.model.AttemptHistoryItem
 import com.devvardhan.sawal.domain.model.AttemptStatus
+import com.devvardhan.sawal.domain.model.LeaderboardVisibility
 import com.devvardhan.sawal.domain.model.QuizKind
 
 /**
@@ -38,6 +39,13 @@ data class AttemptHistoryEntity(
     val isReplay: Boolean,
     @ColumnInfo(name = "can_review")
     val canReview: Boolean,
+    @ColumnInfo(name = "counts_for_leaderboard")
+    val countsForLeaderboard: Boolean = false,
+    @ColumnInfo(name = "leaderboard_visibility")
+    val leaderboardVisibility: String = "names",
+    val rank: Long? = null,
+    @ColumnInfo(name = "ranked_total")
+    val rankedTotal: Int? = null,
 ) {
     fun toDomain(): AttemptHistoryItem = AttemptHistoryItem(
         id = id,
@@ -52,5 +60,9 @@ data class AttemptHistoryEntity(
         submittedAt = submittedAt,
         isReplay = isReplay,
         canReview = canReview,
+        countsForLeaderboard = countsForLeaderboard,
+        leaderboardVisibility = LeaderboardVisibility.fromWire(leaderboardVisibility),
+        rank = rank,
+        rankedTotal = rankedTotal,
     )
 }

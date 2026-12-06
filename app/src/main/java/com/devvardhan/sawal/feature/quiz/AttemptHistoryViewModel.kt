@@ -7,6 +7,7 @@ import com.devvardhan.sawal.core.ui.UiState
 import com.devvardhan.sawal.core.util.UiText
 import com.devvardhan.sawal.domain.model.AttemptHistoryItem
 import com.devvardhan.sawal.domain.repository.AttemptRepository
+import com.devvardhan.sawal.domain.repository.ProfileRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,6 +20,7 @@ import javax.inject.Inject
 
 data class AttemptHistoryScreenState(
     val contentState: UiState<List<AttemptHistoryItem>> = UiState.Loading,
+    val studentName: String? = null,
     val isRefreshing: Boolean = false,
     val actionError: UiText? = null,
     val actionNoInternet: Boolean = false,
@@ -28,6 +30,7 @@ data class AttemptHistoryScreenState(
 @HiltViewModel
 class AttemptHistoryViewModel @Inject constructor(
     private val attemptRepository: AttemptRepository,
+    private val profileRepository: ProfileRepository,
 ) : ViewModel() {
 
     private data class Flags(
@@ -46,8 +49,9 @@ class AttemptHistoryViewModel @Inject constructor(
         viewModelScope.launch {
             combine(
                 attemptRepository.observeHistory(null),
+                profileRepository.currentProfile,
                 flags,
-            ) { items, fl ->
+            ) { items, profile, fl ->
                 val contentState: UiState<List<AttemptHistoryItem>> = when {
                     items.isEmpty() && !fl.hasRefreshed && fl.isRefreshing -> UiState.Loading
                     items.isEmpty() && fl.error != null -> {
@@ -59,6 +63,7 @@ class AttemptHistoryViewModel @Inject constructor(
 
                 AttemptHistoryScreenState(
                     contentState = contentState,
+                    studentName = profile?.name,
                     isRefreshing = fl.isRefreshing,
                     actionError = if (items.isNotEmpty()) fl.error else null,
                     actionNoInternet = items.isNotEmpty() && fl.noInternet,

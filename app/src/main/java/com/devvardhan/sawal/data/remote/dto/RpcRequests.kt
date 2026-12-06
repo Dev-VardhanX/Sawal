@@ -248,3 +248,9 @@ data class GetLeaderboardRequest(
     @SerialName("quiz_id")
     val quizId: String,
 )
+
+@Serializable
+data class GetQuizResultsRequest(
+    @SerialName("quiz_id")
+    val quizId: String,
+)

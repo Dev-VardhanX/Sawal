@@ -180,6 +180,8 @@ object ErrorMapper {
         "faculty can only edit their own quizzes" to R.string.error_forbidden,
         "faculty can only update status on their own quizzes" to R.string.error_forbidden,
         "faculty can only delete their own quizzes" to R.string.error_forbidden,
+        "faculty can only view results for their own quizzes" to R.string.error_forbidden,
+        "only active faculty or admins can view quiz results" to R.string.error_forbidden,
         "quiz not found" to R.string.error_not_found,
         "only active faculty or admins can" to R.string.error_forbidden,
         "faculty can only edit their own" to R.string.error_forbidden,

@@ -5,10 +5,17 @@ import androidx.lifecycle.viewModelScope
 import com.devvardhan.sawal.core.time.CountdownFormatter
 import com.devvardhan.sawal.core.time.ServerClock
 import com.devvardhan.sawal.domain.model.AttemptHistoryItem
+import com.devvardhan.sawal.domain.model.AttemptStatus
 import com.devvardhan.sawal.domain.model.LeaderboardVisibility
+import com.devvardhan.sawal.domain.model.QuizKind
 import com.devvardhan.sawal.domain.model.QuizSummary
+import com.devvardhan.sawal.domain.model.ShareCardInput
+import com.devvardhan.sawal.domain.model.Subject
+import com.devvardhan.sawal.domain.model.UserProfile
 import com.devvardhan.sawal.domain.repository.AttemptRepository
+import com.devvardhan.sawal.domain.repository.ProfileRepository
 import com.devvardhan.sawal.domain.repository.QuizRepository
+import com.devvardhan.sawal.domain.repository.SubjectRepository
 import com.devvardhan.sawal.domain.util.QuizRules
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -35,6 +42,7 @@ data class LiveQuizResultUiState(
     val unlockAtFormatted: String? = null,
     val unlockRemainingMs: Long? = null,
     val canShowLeaderboard: Boolean = true,
+    val shareCardInput: ShareCardInput? = null,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -42,6 +50,8 @@ data class LiveQuizResultUiState(
 class LiveQuizResultViewModel @Inject constructor(
     private val quizRepository: QuizRepository,
     private val attemptRepository: AttemptRepository,
+    private val subjectRepository: SubjectRepository,
+    private val profileRepository: ProfileRepository,
     private val serverClock: ServerClock,
 ) : ViewModel() {
 
@@ -67,9 +77,11 @@ class LiveQuizResultViewModel @Inject constructor(
                 combine(
                     quizRepository.observeQuiz(args.quizId),
                     attemptRepository.observeHistory(args.quizId),
+                    subjectRepository.observeSubjects(includeArchived = true),
+                    profileRepository.currentProfile,
                     timeFlow,
-                ) { quiz, history, _ ->
-                    computeState(args, quiz, history)
+                ) { quiz, history, subjects, profile, _ ->
+                    computeState(args, quiz, history, subjects, profile)
                 }
             }.collect { state ->
                 _uiState.value = state
@@ -121,6 +133,8 @@ class LiveQuizResultViewModel @Inject constructor(
         args: ResultArgs,
         quiz: QuizSummary?,
         history: List<AttemptHistoryItem>,
+        subjects: List<Subject>,
+        profile: UserProfile?,
     ): LiveQuizResultUiState {
         val nowMs = serverClock.nowMillis()
         val matchedAttempt = history.firstOrNull { it.id == args.attemptId }
@@ -132,6 +146,41 @@ class LiveQuizResultViewModel @Inject constructor(
         }
         val effectiveScore = matchedAttempt?.score ?: args.initialScore
         val effectiveTotal = matchedAttempt?.total ?: args.total
+        val visibility = matchedAttempt?.leaderboardVisibility
+            ?: quiz?.leaderboardVisibility
+            ?: LeaderboardVisibility.NAMES
+        val subjectName = matchedAttempt?.subjectName?.takeIf { it.isNotBlank() }
+            ?: quiz?.subjectId?.let { sid -> subjects.firstOrNull { it.id == sid }?.name }
+            .orEmpty()
+        val attemptStatus = matchedAttempt?.status ?: when (args.reason) {
+            LiveSubmitReason.AUTO_VIOLATIONS -> AttemptStatus.AUTO_SUBMITTED
+            LiveSubmitReason.FORFEITED -> AttemptStatus.FORFEITED
+            LiveSubmitReason.SUBMITTED,
+            LiveSubmitReason.TIME_UP,
+            -> AttemptStatus.SUBMITTED
+        }
+
+        val shareCardInput = if (unlocked && attemptStatus != AttemptStatus.IN_PROGRESS) {
+            ShareCardInput(
+                attemptId = args.attemptId,
+                quizTitle = quiz?.title ?: matchedAttempt?.quizTitle.orEmpty(),
+                subjectName = subjectName,
+                score = effectiveScore,
+                total = effectiveTotal,
+                quizKind = QuizKind.LIVE,
+                status = attemptStatus,
+                isReplay = matchedAttempt?.isReplay ?: args.isReplay,
+                countsForLeaderboard = matchedAttempt?.countsForLeaderboard ?: args.countsForLeaderboard,
+                leaderboardVisibility = visibility,
+                rank = matchedAttempt?.rank,
+                rankedTotal = matchedAttempt?.rankedTotal,
+                answersUnlocked = true,
+                studentName = profile?.name,
+                showMyName = true,
+            )
+        } else {
+            null
+        }
 
         return LiveQuizResultUiState(
             quizId = args.quizId,
@@ -145,7 +194,8 @@ class LiveQuizResultViewModel @Inject constructor(
             answersUnlocked = unlocked,
             unlockAtFormatted = unlockMs?.let { CountdownFormatter.formatLocalTime(it) },
             unlockRemainingMs = if (!unlocked && unlockMs != null) (unlockMs - nowMs).coerceAtLeast(0L) else null,
-            canShowLeaderboard = quiz?.leaderboardVisibility != LeaderboardVisibility.HIDDEN,
+            canShowLeaderboard = visibility != LeaderboardVisibility.HIDDEN,
+            shareCardInput = shareCardInput,
         )
     }
 }

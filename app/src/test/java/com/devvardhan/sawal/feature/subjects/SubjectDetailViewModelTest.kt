@@ -212,4 +212,52 @@ class SubjectDetailViewModelTest {
         detail = (vm.screenState.value.contentState as UiState.Content).data
         assertFalse(detail.quizzes.any { it.quiz.id == "qz-tmp" })
     }
+
+    @Test
+    fun `results permission allows faculty only on own quizzes with attempts and allows admin on all`() {
+        val subjectRepo = FakeSubjectRepository().apply {
+            subjectsFlow.value = listOf(Subject("sub-1", "CSE", 2, 3, "DSA", "fac-1", false))
+        }
+        val ownWithAttempts = QuizSummary(
+            "qz-own-att", "Own With Attempts", "sub-1", null, QuizKind.LIVE, false, false,
+            null, QuizStatus.PUBLISHED, "fac-1", 4, "", hasAttempts = true,
+        )
+        val ownNoAttempts = QuizSummary(
+            "qz-own-empty", "Own No Attempts", "sub-1", null, QuizKind.OPEN, false, false,
+            null, QuizStatus.PUBLISHED, "fac-1", 4, "", hasAttempts = false,
+        )
+        val otherWithAttempts = QuizSummary(
+            "qz-other-att", "Other With Attempts", "sub-1", null, QuizKind.OPEN, false, false,
+            null, QuizStatus.PUBLISHED, "fac-2", 4, "", hasAttempts = true,
+        )
+        val quizRepo = FakeQuizRepository().apply {
+            quizzesFlow.value = listOf(ownWithAttempts, ownNoAttempts, otherWithAttempts)
+        }
+
+        val facVm = SubjectDetailViewModel(
+            subjectRepo,
+            FakeUnitRepository(),
+            quizRepo,
+            FakeAttemptRepository(),
+            ServerClock(FakeTimeSource()),
+        )
+        facVm.configure("sub-1", UserRole.FACULTY, "fac-1")
+        val facQuizzes = (facVm.screenState.value.contentState as UiState.Content).data.quizzes
+        assertTrue(facQuizzes.first { it.quiz.id == "qz-own-att" }.let { it.canManage && it.quiz.hasAttempts })
+        assertFalse(facQuizzes.first { it.quiz.id == "qz-own-empty" }.let { it.canManage && it.quiz.hasAttempts })
+        assertFalse(facQuizzes.first { it.quiz.id == "qz-other-att" }.let { it.canManage && it.quiz.hasAttempts })
+
+        val adminVm = SubjectDetailViewModel(
+            subjectRepo,
+            FakeUnitRepository(),
+            quizRepo,
+            FakeAttemptRepository(),
+            ServerClock(FakeTimeSource()),
+        )
+        adminVm.configure("sub-1", UserRole.ADMIN, "adm-1")
+        val adminQuizzes = (adminVm.screenState.value.contentState as UiState.Content).data.quizzes
+        assertTrue(adminQuizzes.first { it.quiz.id == "qz-own-att" }.let { it.canManage && it.quiz.hasAttempts })
+        assertTrue(adminQuizzes.first { it.quiz.id == "qz-other-att" }.let { it.canManage && it.quiz.hasAttempts })
+        assertFalse(adminQuizzes.first { it.quiz.id == "qz-own-empty" }.let { it.canManage && it.quiz.hasAttempts })
+    }
 }

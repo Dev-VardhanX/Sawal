@@ -6,6 +6,7 @@ import com.devvardhan.sawal.domain.model.AttemptSession
 import com.devvardhan.sawal.domain.model.CheckAnswerResult
 import com.devvardhan.sawal.domain.model.LeaderboardEntry
 import com.devvardhan.sawal.domain.model.LogViolationResult
+import com.devvardhan.sawal.domain.model.QuizResultsAnalytics
 import com.devvardhan.sawal.domain.model.ShowQuestionResult
 import com.devvardhan.sawal.domain.model.SubmitAttemptResult
 import kotlinx.coroutines.flow.Flow
@@ -43,4 +44,6 @@ interface AttemptRepository {
     suspend fun review(attemptId: String): AttemptReview
 
     suspend fun getLeaderboard(quizId: String): List<LeaderboardEntry>
+
+    suspend fun getQuizResultsAnalytics(quizId: String): QuizResultsAnalytics
 }

@@ -18,7 +18,7 @@ import com.devvardhan.sawal.data.local.entity.UnitEntity
         QuizEntity::class,
         AttemptHistoryEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class SawalDatabase : RoomDatabase() {

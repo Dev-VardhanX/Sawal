@@ -2,6 +2,8 @@ package com.devvardhan.sawal.feature.subjects
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -80,6 +82,7 @@ fun SubjectDetailRouteScreen(
     onCreateQuiz: () -> Unit,
     onEditQuiz: (String) -> Unit,
     onOpenStudentQuiz: (String) -> Unit,
+    onOpenQuizResults: (String) -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: SubjectDetailViewModel = hiltViewModel(),
 ) {
@@ -119,6 +122,7 @@ fun SubjectDetailRouteScreen(
         onCreateQuiz = onCreateQuiz,
         onEditQuiz = onEditQuiz,
         onOpenStudentQuiz = onOpenStudentQuiz,
+        onOpenQuizResults = onOpenQuizResults,
         onPublishQuiz = viewModel::publishQuiz,
         onArchiveQuiz = viewModel::archiveQuiz,
         onOpenDeleteQuiz = viewModel::openDeleteQuizDialog,
@@ -162,6 +166,7 @@ fun SubjectDetailScreen(
     onCreateQuiz: () -> Unit,
     onEditQuiz: (String) -> Unit,
     onOpenStudentQuiz: (String) -> Unit,
+    onOpenQuizResults: (String) -> Unit = {},
     onPublishQuiz: (QuizSummary) -> Unit,
     onArchiveQuiz: (QuizSummary) -> Unit,
     onOpenDeleteQuiz: (QuizSummary) -> Unit,
@@ -406,6 +411,7 @@ fun SubjectDetailScreen(
                                             ManageQuizCard(
                                                 item = item,
                                                 isMutating = state.isMutating,
+                                                onResults = { onOpenQuizResults(item.quiz.id) },
                                                 onEdit = { onEditQuiz(item.quiz.id) },
                                                 onPublish = { onPublishQuiz(item.quiz) },
                                                 onArchive = { onArchiveQuiz(item.quiz) },
@@ -705,10 +711,12 @@ fun SubjectDetailScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ManageQuizCard(
     item: QuizListItemUi,
     isMutating: Boolean,
+    onResults: () -> Unit,
     onEdit: () -> Unit,
     onPublish: () -> Unit,
     onArchive: () -> Unit,
@@ -811,7 +819,12 @@ private fun ManageQuizCard(
 
             if (item.canManage) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (quiz.hasAttempts) {
+                        TextButton(onClick = onResults, enabled = !isMutating) {
+                            Text(text = stringResource(R.string.action_results))
+                        }
+                    }
                     TextButton(onClick = onEdit, enabled = !isMutating) {
                         Text(text = stringResource(R.string.cd_edit_quiz))
                     }
