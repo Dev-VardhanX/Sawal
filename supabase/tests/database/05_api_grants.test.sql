@@ -2,7 +2,7 @@
 begin;
 set local search_path = public, extensions;
 
-select plan(25);
+select plan(26);
 
 create function pg_temp.create_auth_user(p_id uuid, p_email text)
 returns void
@@ -182,21 +182,68 @@ select ok(
     'authenticated has SELECT only (no INSERT/UPDATE/DELETE) on public.quiz_quiz_questions'
 );
 
--- 25. Quiz builder RPCs are revoked from public/anon and granted to authenticated.
+-- 25. Quiz builder RPCs (no overloads) are revoked from public/anon and granted to authenticated.
 select ok(
-    has_function_privilege('authenticated', 'public.create_quiz(text,uuid,uuid,boolean,boolean,integer,uuid[])', 'EXECUTE')
-    and not has_function_privilege('public', 'public.create_quiz(text,uuid,uuid,boolean,boolean,integer,uuid[])', 'EXECUTE')
-    and not has_function_privilege('anon', 'public.create_quiz(text,uuid,uuid,boolean,boolean,integer,uuid[])', 'EXECUTE')
-    and has_function_privilege('authenticated', 'public.update_quiz(uuid,text,uuid,uuid,boolean,boolean,integer,uuid[])', 'EXECUTE')
-    and not has_function_privilege('public', 'public.update_quiz(uuid,text,uuid,uuid,boolean,boolean,integer,uuid[])', 'EXECUTE')
-    and not has_function_privilege('anon', 'public.update_quiz(uuid,text,uuid,uuid,boolean,boolean,integer,uuid[])', 'EXECUTE')
+    (
+        select count(*) = 1
+        from pg_proc p
+        where p.pronamespace = 'public'::regnamespace
+          and p.proname = 'create_quiz'
+    )
+    and (
+        select count(*) = 1
+        from pg_proc p
+        where p.pronamespace = 'public'::regnamespace
+          and p.proname = 'update_quiz'
+    )
+    and has_function_privilege(
+        'authenticated',
+        'public.create_quiz(text,uuid,uuid,boolean,boolean,integer,uuid[],public.quiz_kind,timestamptz,timestamptz,integer,integer,integer,integer,public.leaderboard_visibility)',
+        'EXECUTE'
+    )
+    and not has_function_privilege(
+        'public',
+        'public.create_quiz(text,uuid,uuid,boolean,boolean,integer,uuid[],public.quiz_kind,timestamptz,timestamptz,integer,integer,integer,integer,public.leaderboard_visibility)',
+        'EXECUTE'
+    )
+    and not has_function_privilege(
+        'anon',
+        'public.create_quiz(text,uuid,uuid,boolean,boolean,integer,uuid[],public.quiz_kind,timestamptz,timestamptz,integer,integer,integer,integer,public.leaderboard_visibility)',
+        'EXECUTE'
+    )
+    and has_function_privilege(
+        'authenticated',
+        'public.update_quiz(uuid,text,uuid,uuid,boolean,boolean,integer,uuid[],public.quiz_kind,timestamptz,timestamptz,integer,integer,integer,integer,public.leaderboard_visibility)',
+        'EXECUTE'
+    )
+    and not has_function_privilege(
+        'public',
+        'public.update_quiz(uuid,text,uuid,uuid,boolean,boolean,integer,uuid[],public.quiz_kind,timestamptz,timestamptz,integer,integer,integer,integer,public.leaderboard_visibility)',
+        'EXECUTE'
+    )
+    and not has_function_privilege(
+        'anon',
+        'public.update_quiz(uuid,text,uuid,uuid,boolean,boolean,integer,uuid[],public.quiz_kind,timestamptz,timestamptz,integer,integer,integer,integer,public.leaderboard_visibility)',
+        'EXECUTE'
+    )
     and has_function_privilege('authenticated', 'public.set_quiz_status(uuid,public.quiz_status)', 'EXECUTE')
     and not has_function_privilege('public', 'public.set_quiz_status(uuid,public.quiz_status)', 'EXECUTE')
     and not has_function_privilege('anon', 'public.set_quiz_status(uuid,public.quiz_status)', 'EXECUTE')
     and has_function_privilege('authenticated', 'public.delete_quiz(uuid)', 'EXECUTE')
     and not has_function_privilege('public', 'public.delete_quiz(uuid)', 'EXECUTE')
     and not has_function_privilege('anon', 'public.delete_quiz(uuid)', 'EXECUTE'),
-    'Quiz builder RPCs execute are granted to authenticated only'
+    'Quiz builder RPCs (single signature each) execute are granted to authenticated only'
+);
+
+-- 26. Live quiz RPCs (get_server_time, show_question) execute are granted to authenticated only.
+select ok(
+    has_function_privilege('authenticated', 'public.get_server_time()', 'EXECUTE')
+    and not has_function_privilege('public', 'public.get_server_time()', 'EXECUTE')
+    and not has_function_privilege('anon', 'public.get_server_time()', 'EXECUTE')
+    and has_function_privilege('authenticated', 'public.show_question(uuid,integer)', 'EXECUTE')
+    and not has_function_privilege('public', 'public.show_question(uuid,integer)', 'EXECUTE')
+    and not has_function_privilege('anon', 'public.show_question(uuid,integer)', 'EXECUTE'),
+    'get_server_time() and show_question(uuid,integer) execute are granted to authenticated only'
 );
 
 reset role;

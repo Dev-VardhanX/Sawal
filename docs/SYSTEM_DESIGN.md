@@ -64,7 +64,8 @@ quizzes(id, title, subject_id, unit_id, kind [live|open],
         leaderboard_visibility [names|initials|hidden], status, created_by)
 quiz_quiz_questions(quiz_id, question_id, position)
 quiz_attempts(id, quiz_id, user_id, started_at, submitted_at, score, total,
-              time_taken_sec, violations, counts_for_leaderboard, is_replay, status)
+              time_taken_sec, violations, last_violation_at, current_position,
+              counts_for_leaderboard, is_replay, status)
 quiz_attempt_questions(attempt_id, question_id, position, option_order,
                        shown_at, selected_option_ids, is_correct)
 ```
@@ -119,7 +120,8 @@ Notes:
 - Identity fields on `profiles` (name, branch, year, section, college_roll) can
   be set once by the student through `complete_profile`. After that only an
   admin can change them.
-- Answers and explanations for a live quiz are released only after `ends_at`.
+- Answers and explanations for a live quiz are released only after `ends_at + 30 seconds`
+  (the same submit grace period), never earlier, regardless of caller role.
 - Every data-changing function is `security definer`, sets a safe `search_path`,
   checks role and status inside, and is revoked from `public` and `anon`.
 - Internal RLS helpers, the `auth.users` signup trigger, and shared
@@ -137,17 +139,19 @@ Notes:
 | `merge_subjects(source_id, target_id)` | admin | Atomically merges units (combining same-named units, appending distinct ones), questions, and quizzes from `source_id` into `target_id`, then deletes `source_id`. |
 | `create_question(subject_id, unit_id, body, options, correct_indices, explanation, image_url, type, time_limit_sec, lock_option_order)` / `update_question(question_id, unit_id, body, options, correct_indices, explanation, image_url, type, time_limit_sec, lock_option_order)` | faculty, admin | Writes the question, its options (`jsonb` array), and its answer key (`correct_indices`) in one transaction. Validates option count and the correct option(s). `image_url` accepts relative storage paths only. |
 | `remove_question(question_id)` | question owner, admin | Soft-deletes a question (`removed = true`). Faculty cannot remove questions belonging to a published quiz; admins can. Direct `UPDATE` on `quiz_questions` is revoked. |
-| `create_quiz(title, subject_id, unit_id, shuffle_questions, shuffle_options, max_attempts, question_ids)` / `update_quiz(quiz_id, title, subject_id, unit_id, shuffle_questions, shuffle_options, max_attempts, question_ids)` | faculty (own), admin | Atomically creates or updates an `open` quiz and its ordered `quiz_quiz_questions` (1–100 unique non-removed subject questions, title 3–100 chars). Once an attempt exists for the quiz, `update_quiz` locks the question set (title, toggles, and max_attempts remain editable). |
-| `set_quiz_status(quiz_id, status)` | quiz owner, admin | Transitions status (`draft -> published` requires >= 1 active question; `published <-> archived` allowed; cannot revert to `draft`). |
+| `create_quiz(title, subject_id, unit_id, shuffle_questions, shuffle_options, max_attempts, question_ids, kind, starts_at, ends_at, total_time_sec, default_time_per_question_sec, max_violations, grace_minutes, leaderboard_visibility)` / `update_quiz(quiz_id, ...)` | faculty (own), admin | Atomically creates or updates an `open` or `live` quiz and ordered `quiz_quiz_questions`. Live quizzes require future `starts_at`, `ends_at > starts_at`, a timing rule (`total_time_sec` and/or per-question time), `total_time_sec <= window`, `max_violations` 1..10 (default 3), and `grace_minutes` 0..30 (default 5); open quizzes forbid live fields. Schedule and question set lock once `starts_at` is reached or attempts exist; `title` and `leaderboard_visibility` remain editable. |
+| `set_quiz_status(quiz_id, status)` | quiz owner, admin | Transitions status (`draft -> published` requires >= 1 active question, and for live quizzes locks once `starts_at` is reached or attempts exist; `archived` allowed any time; cannot revert to `draft`). |
 | `delete_quiz(quiz_id)` | quiz owner, admin | Deletes a `draft` quiz only when zero attempts exist. |
-| `start_attempt(quiz_id)` | active user | See 7.1. Returns questions WITHOUT answers. Resumes an unsubmitted attempt if one exists and is still within time. |
-| `save_answer(attempt_id, question_id, selected_option_ids)` | attempt owner | Saves one answer. Enforces time limits. |
-| `log_violation(attempt_id)` | attempt owner | Adds 1 to violations. Auto-submits at `max_violations`. |
-| `submit_attempt(attempt_id, forfeit default false)` | attempt owner | Grades on the server and stores the score (`submitted` or `forfeited`). |
-| `check_answer(attempt_id, question_id, option_id)` | attempt owner | Returns correct or wrong plus the explanation for an `in_progress` attempt. Only for open quizzes, or live quizzes after `ends_at`, and blocked if the question is in any active unended live quiz. |
-| `get_attempt_review(attempt_id)` | attempt owner | Returns full ordered review (questions, options in saved order, selected & correct options, explanation, `is_correct`) after submission and once answers unlock; works even if a question was later removed. |
-| `list_my_attempts(quiz_id default null)` | active user | Lists the caller's own attempts (including archived quizzes/subjects) newest first. |
-| `get_leaderboard(quiz_id)` | active user | Ranked rows for a live quiz. Respects `leaderboard_visibility`. |
+| `get_server_time()` | active user | Returns server `now()` for display-only countdown synchronization. |
+| `start_attempt(quiz_id)` | active user | See 7.1. Returns `server_now`, hard-stop `deadline`, `current_position`, per-question `time_limit_sec`, `shown_at`, saved answers, and ordered questions/options WITHOUT answers. Resumes an existing `in_progress` attempt. |
+| `show_question(attempt_id, position)` | attempt owner | Forward-only live navigation: `position` must equal `current_position` or `current_position + 1` (skipping allowed, no going back). Stamps `shown_at` once and returns `server_now` and `question_deadline`. |
+| `save_answer(attempt_id, question_id, selected_option_ids)` | attempt owner | Saves one answer. For live quizzes: accepts only the current question and rejects after per-question limit (+ 2s tolerance) or after attempt `deadline`. |
+| `log_violation(attempt_id)` | attempt owner | Adds 1 to violations, records `last_violation_at`, auto-submits as `auto_submitted` at `max_violations`. Idempotent after finalization. |
+| `submit_attempt(attempt_id, forfeit default false)` | attempt owner | Grades on the server (`submitted` or `forfeited`); rejects live attempts after `deadline + 30 seconds`. |
+| `check_answer(attempt_id, question_id, option_id)` | attempt owner | Returns correct or wrong plus explanation for an `in_progress` attempt. Only for open quizzes or live replays after `ends_at + 30 seconds` (and blocked while question belongs to any live quiz not past `ends_at + 30 seconds`). |
+| `get_attempt_review(attempt_id)` | attempt owner | Returns full ordered review after submission once unlocked (open immediately; live only after `ends_at + 30 seconds` for all roles); preserves removed questions. |
+| `list_my_attempts(quiz_id default null)` | active user | Lists caller's attempts newest first with `can_review` aligned to `ends_at + 30 seconds`. |
+| `get_leaderboard(quiz_id)` | active user | Top 50 ranked live attempts plus the caller's own row and true rank (even if outside top 50); respects `leaderboard_visibility` (`hidden` returns 0 rows). |
 | `get_quiz_results(quiz_id)` | quiz owner, admin | All attempts with name, roll, section, score, time, violations, flags. |
 
 ## 7. Main flows
@@ -170,15 +174,13 @@ Notes:
    `quiz_attempt_questions`.
 6. Return questions and options WITHOUT answers.
 
-### 7.2 Timers
+### 7.2 Timers and navigation
 
-- Total time: `quizzes.total_time_sec`. Per-question time: the question's
-  `time_limit_sec` if set, else `default_time_per_question_sec`, else none.
-- The server sets `shown_at` when a question is first delivered or advanced and
-  compares against the server clock. The on-screen countdown is cosmetic.
-- A question that runs out of time counts as unanswered. `submit_attempt`
-  rejects after total time plus a 30 second grace.
-- Replay and open attempts have no timer.
+- **Schedule & timing rule:** Live quizzes require `(starts_at, ends_at)` (`ends_at > starts_at`) and at least one timing rule: `total_time_sec` (at most the window length) and/or per-question timing (`question.time_limit_sec` or `default_time_per_question_sec`).
+- **Hard-stop deadline:** A live attempt's deadline is `least(started_at + total_time_sec, ends_at)` (or `ends_at` when using per-question timing only). A late joiner gets less total time.
+- **Forward-only navigation:** Live attempts are forward-only; students cannot navigate backward to prior questions. Skipping is allowed via `show_question(attempt_id, position)` (`position` must be `current_position` or `current_position + 1`), which stamps `shown_at` once when a question is first shown.
+- **Time enforcement:** `save_answer` only accepts the current question and rejects after the question's time limit (+ 2 seconds of network tolerance) or after the attempt `deadline`. `submit_attempt` accepts submissions up to `deadline + 30 seconds` grace and rejects after. The client uses `get_server_time()` and payload `server_now` solely for display countdowns.
+- Replay and open attempts have no timer and allow free navigation.
 
 ### 7.3 Grading
 
@@ -193,14 +195,16 @@ negative marking.
 - App: full screen, `FLAG_SECURE`, keep screen on, back button disabled. A Leave
   quiz dialog submits the attempt as `forfeited`.
 - Focus loss (`onPause`, window focus lost, split screen) calls `log_violation`
-  (debounce about 2 seconds). At `max_violations` the server auto-submits and
-  flags the attempt.
+  (debounce about 2 seconds). The server increments `violations`, records
+  `last_violation_at`, auto-submits as `auto_submitted` at `max_violations` (1..10,
+  default 3), and is idempotent after submission.
 - Android cannot truly lock a phone. Detection and flags matter more than
   blocking. Faculty see violation counts in results.
 
 ### 7.5 Leaderboard
 
 - Rank by score descending, then `time_taken_sec` ascending.
+- Return top 50 plus the caller's own row and true rank (even if outside top 50).
 - Include only `counts_for_leaderboard = true`, `is_replay = false`, and
   `status = 'submitted'` (excludes replays, unranked, `forfeited`, and violation
   `auto_submitted` attempts).
@@ -210,12 +214,14 @@ negative marking.
   the leaderboard screen is visible. No Realtime subscription in v1 (it avoids
   the 200 connection cap and views cannot be subscribed to).
 
-### 7.6 Result review
+### 7.6 Result review (unlock rule)
 
 - Open quiz: answers and explanations are available right after each answer
   (`check_answer`) and in the review.
-- Live quiz: review opens after `ends_at`.
-- Replay of an ended live quiz: answers shown as in an open quiz.
+- Live quiz: answers, explanations, and review (`get_attempt_review` and
+  `check_answer`) unlock strictly at `ends_at + 30 seconds` (matching the submit
+  grace period), never earlier, for all users including faculty test-takers.
+- Replay of an ended live quiz: behaves like an open quiz after `ends_at + 30 seconds`.
 
 ## 8. Question entry and import
 

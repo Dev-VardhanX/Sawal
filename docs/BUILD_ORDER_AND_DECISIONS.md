@@ -16,7 +16,7 @@ until the developer says so. Each step ends with its "done when" checks.
 | D7 | Timers: total time and per-question time, creator sets a default with overrides | Flexible for different quiz styles |
 | D8 | Server is the source of truth for grading, timers, eligibility, and reveal rules | Students cannot cheat by editing the app or the phone clock |
 | D9 | Answer keys live in a table students can never read | Row-level security guarantees it even if the app is modified |
-| D10 | Live-quiz answers are released only after `ends_at` | Early finishers cannot pass answers to others |
+| D10 | Live-quiz answers are released only after `ends_at + 30 seconds` | Early finishers and submit-grace traffic cannot pass answers to active takers |
 | D11 | Leaderboard: score desc, then time asc; ranked only if joined within the grace period (default 5 minutes) | Fair to those who start on time; late joiners can still take part |
 | D12 | Leaderboard is polled every 5 seconds, not Realtime | Views cannot be subscribed to; avoids the free-tier 200 connection cap |
 | D13 | Anti-cheat is best effort: full screen, `FLAG_SECURE`, no back button, focus-loss logging, auto-submit after a limit | Android cannot fully lock a phone; detection plus flags is realistic |
@@ -95,14 +95,18 @@ Order inside every step: database first, then data layer, then UI, then tests.
 
 ### Week 3: live quizzes
 
-**S8. Live quiz player**
-- Create: live quiz lobby, timers (total and per question), full screen,
-  `FLAG_SECURE`, back-button handling and the Leave dialog, focus-loss logging,
-  auto-save and resume, submit with retry, results after `ends_at`.
+**S8a. Live quiz server (SQL only, no Android UI changes)**
+- Implemented in `supabase/migrations/20261206000014_live_quizzes.sql`: extended `create_quiz`/`update_quiz` for live schedule/timing/violation/grace/visibility with pre-start & zero-attempt locks, added `get_server_time()` and forward-only `show_question(attempt_id, position)`, audited `start_attempt` (`least(started_at + total_time_sec, ends_at)` hard-stop deadline, `server_now`, `current_position`), `save_answer` (current question + 2s question tolerance), idempotent `log_violation` with `last_violation_at`, `submit_attempt` (`deadline + 30s`), `ends_at + 30s` answer unlock for all roles, and top-50 + caller row/rank `get_leaderboard`.
+- Verified by `supabase/tests/database/10_live_quizzes.test.sql` + updated `05_api_grants.test.sql`.
+
+**S8b. Live quiz player & builder UI (Android)**
+- Create: live quiz builder fields, live quiz lobby, timers (total and per question using `get_server_time()` and server deadlines), full screen,
+  `FLAG_SECURE`, back-button handling and the Leave dialog, focus-loss logging (`log_violation`),
+  forward-only `show_question` navigation, auto-save and resume, submit with retry, results after `ends_at + 30s`.
 - Done when: a live quiz runs end to end on two devices; killing and reopening
   the app resumes the same question in the same order; a late submit is
   rejected; a student who leaves the app too many times is auto-submitted and
-  flagged; answers unlock only after the window closes.
+  flagged; answers unlock only after `ends_at + 30 seconds`.
 
 **S9. Leaderboard and sharing**
 - Create: `get_leaderboard` screen with 5-second polling, grace-period ranking,
