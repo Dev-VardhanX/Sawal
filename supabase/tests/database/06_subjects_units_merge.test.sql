@@ -115,6 +115,7 @@ begin
     perform set_config('test.s4_qid', v_q ->> 'id', true);
 end $$;
 
+reset role;
 insert into public.quizzes (id, title, subject_id, unit_id, kind, status, created_by)
 values (
     '33333333-3333-3333-3333-333333333601',
@@ -129,6 +130,7 @@ values (
 insert into public.quiz_quiz_questions (quiz_id, question_id, position)
 values ('33333333-3333-3333-3333-333333333601', current_setting('test.s4_qid')::uuid, 0);
 
+set local role authenticated;
 -- 6-7. merge_subjects is blocked for faculty and students.
 select throws_ok(
     $$select public.merge_subjects('22222222-2222-2222-2222-222222222603'::uuid, '22222222-2222-2222-2222-222222222601'::uuid)$$,

@@ -6,11 +6,16 @@ import com.devvardhan.sawal.R
 import com.devvardhan.sawal.core.error.ErrorMapper
 import com.devvardhan.sawal.core.ui.UiState
 import com.devvardhan.sawal.core.util.UiText
+import com.devvardhan.sawal.domain.model.QuizKind
+import com.devvardhan.sawal.domain.model.QuizStatus
+import com.devvardhan.sawal.domain.model.QuizSummary
 import com.devvardhan.sawal.domain.model.Subject
 import com.devvardhan.sawal.domain.model.SubjectUnit
 import com.devvardhan.sawal.domain.model.UserRole
+import com.devvardhan.sawal.domain.repository.QuizRepository
 import com.devvardhan.sawal.domain.repository.SubjectRepository
 import com.devvardhan.sawal.domain.repository.UnitRepository
+import com.devvardhan.sawal.domain.util.QuizRules
 import com.devvardhan.sawal.domain.util.SubjectRules
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -25,9 +30,16 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+data class QuizListItemUi(
+    val quiz: QuizSummary,
+    val unitName: String?,
+    val canManage: Boolean,
+)
+
 data class SubjectDetailUiModel(
     val subject: Subject,
     val units: List<SubjectUnit>,
+    val quizzes: List<QuizListItemUi>,
     val mergeTargets: List<Subject>,
     val canEditSubject: Boolean,
     val canManageUnits: Boolean,
@@ -35,8 +47,14 @@ data class SubjectDetailUiModel(
     val canMerge: Boolean,
 )
 
+enum class SubjectDetailTab {
+    UNITS,
+    QUIZZES,
+}
+
 data class SubjectDetailScreenState(
     val contentState: UiState<SubjectDetailUiModel> = UiState.Loading,
+    val selectedTab: SubjectDetailTab = SubjectDetailTab.UNITS,
     val isRefreshing: Boolean = false,
     val actionError: UiText? = null,
     val actionNoInternet: Boolean = false,
@@ -50,6 +68,7 @@ data class SubjectDetailScreenState(
     val renameUnitInput: String = "",
     val duplicateUnitWarning: Boolean = false,
     val deleteUnitTarget: SubjectUnit? = null,
+    val deleteQuizTarget: QuizSummary? = null,
     val isMergePickerOpen: Boolean = false,
     val mergeConfirmTarget: Subject? = null,
 )
@@ -61,6 +80,7 @@ private data class DetailConfig(
 )
 
 private data class DetailFlags(
+    val selectedTab: SubjectDetailTab = SubjectDetailTab.UNITS,
     val hasRefreshed: Boolean = false,
     val isRefreshing: Boolean = false,
     val refreshError: UiText? = null,
@@ -74,6 +94,7 @@ private data class DetailFlags(
     val renameUnitTarget: SubjectUnit? = null,
     val renameUnitInput: String = "",
     val deleteUnitTarget: SubjectUnit? = null,
+    val deleteQuizTarget: QuizSummary? = null,
     val isMergePickerOpen: Boolean = false,
     val mergeConfirmTarget: Subject? = null,
 )
@@ -83,6 +104,7 @@ private data class DetailFlags(
 class SubjectDetailViewModel @Inject constructor(
     private val subjectRepository: SubjectRepository,
     private val unitRepository: UnitRepository,
+    private val quizRepository: QuizRepository,
 ) : ViewModel() {
 
     private val config = MutableStateFlow<DetailConfig?>(null)
@@ -116,12 +138,27 @@ class SubjectDetailViewModel @Inject constructor(
                 combine(
                     subjectRepository.observeSubject(cfg.subjectId),
                     unitRepository.observeUnits(cfg.subjectId),
+                    quizRepository.observeQuizzes(cfg.subjectId),
                     subjectRepository.observeSubjects(includeArchived = cfg.viewerRole == UserRole.ADMIN),
                     flags,
-                ) { subject, units, allSubjects, fl ->
+                ) { subject, units, quizzes, allSubjects, fl ->
                     latestSubject = subject
                     latestUnits = units
                     latestAllSubjects = allSubjects
+
+                    val unitNames = units.associate { it.id to it.name }
+                    val visibleQuizzes = when (cfg.viewerRole) {
+                        UserRole.STUDENT -> quizzes.filter {
+                            it.kind == QuizKind.OPEN && it.status == QuizStatus.PUBLISHED
+                        }
+                        UserRole.FACULTY, UserRole.ADMIN -> quizzes
+                    }.map { qz ->
+                        QuizListItemUi(
+                            quiz = qz,
+                            unitName = qz.unitId?.let { unitNames[it] },
+                            canManage = QuizRules.canManageQuiz(cfg.viewerRole, cfg.currentUserId, qz.createdBy),
+                        )
+                    }
 
                     val contentState: UiState<SubjectDetailUiModel> = when {
                         subject == null && !fl.hasRefreshed && fl.isRefreshing -> UiState.Loading
@@ -136,6 +173,7 @@ class SubjectDetailViewModel @Inject constructor(
                                 SubjectDetailUiModel(
                                     subject = subject,
                                     units = units,
+                                    quizzes = visibleQuizzes,
                                     mergeTargets = allSubjects.filter { it.id != subject.id },
                                     canEditSubject = isAdmin || (isFaculty && subject.createdBy == cfg.currentUserId),
                                     canManageUnits = isFaculty || isAdmin,
@@ -171,6 +209,7 @@ class SubjectDetailViewModel @Inject constructor(
 
                     SubjectDetailScreenState(
                         contentState = contentState,
+                        selectedTab = fl.selectedTab,
                         isRefreshing = fl.isRefreshing,
                         actionError = fl.actionError ?: if (subject != null) fl.refreshError else null,
                         actionNoInternet = fl.actionNoInternet || (subject != null && fl.refreshNoInternet),
@@ -183,6 +222,7 @@ class SubjectDetailViewModel @Inject constructor(
                         renameUnitInput = fl.renameUnitInput,
                         duplicateUnitWarning = dupUnitWarning,
                         deleteUnitTarget = fl.deleteUnitTarget,
+                        deleteQuizTarget = fl.deleteQuizTarget,
                         isMergePickerOpen = fl.isMergePickerOpen,
                         mergeConfirmTarget = fl.mergeConfirmTarget,
                     )
@@ -191,6 +231,10 @@ class SubjectDetailViewModel @Inject constructor(
                 _screenState.value = state
             }
         }
+    }
+
+    fun selectTab(tab: SubjectDetailTab) {
+        flags.update { it.copy(selectedTab = tab) }
     }
 
     fun refreshUnits() {
@@ -202,6 +246,7 @@ class SubjectDetailViewModel @Inject constructor(
                     subjectRepository.refreshSubjects()
                 }
                 unitRepository.refreshUnits(subjectId)
+                quizRepository.refreshQuizzes(subjectId)
                 flags.update {
                     it.copy(hasRefreshed = true, isRefreshing = false, refreshError = null, refreshNoInternet = false)
                 }
@@ -372,6 +417,34 @@ class SubjectDetailViewModel @Inject constructor(
         runMutation {
             subjectRepository.mergeSubjects(source.id, target.id)
             flags.update { it.copy(mergeConfirmTarget = null, mergedCompleted = true) }
+        }
+    }
+
+    fun publishQuiz(quiz: QuizSummary) {
+        runMutation {
+            quizRepository.setQuizStatus(quiz.id, quiz.subjectId, QuizStatus.PUBLISHED)
+        }
+    }
+
+    fun archiveQuiz(quiz: QuizSummary) {
+        runMutation {
+            quizRepository.setQuizStatus(quiz.id, quiz.subjectId, QuizStatus.ARCHIVED)
+        }
+    }
+
+    fun openDeleteQuizDialog(quiz: QuizSummary) {
+        flags.update { it.copy(deleteQuizTarget = quiz, actionError = null, actionNoInternet = false) }
+    }
+
+    fun dismissDeleteQuizDialog() {
+        flags.update { it.copy(deleteQuizTarget = null) }
+    }
+
+    fun confirmDeleteQuiz() {
+        val target = flags.value.deleteQuizTarget ?: return
+        runMutation {
+            quizRepository.deleteQuiz(target.id, target.subjectId)
+            flags.update { it.copy(deleteQuizTarget = null) }
         }
     }
 

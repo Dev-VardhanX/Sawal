@@ -110,8 +110,10 @@ Notes:
 - **Faculty** (status `active`) can: create subjects and units, create and edit
   their own questions (via `create_question`, `update_question`, and `remove_question`
   — direct `UPDATE` on `quiz_questions` is revoked), upload images to their own
-  `{user_id}/` prefix in `question-images`, create and edit their own quizzes, and
-  read results of their own quizzes.
+  `{user_id}/` prefix in `question-images`, create and edit their own quizzes (via
+  `create_quiz`, `update_quiz`, `set_quiz_status`, and `delete_quiz` — direct
+  `INSERT`/`UPDATE`/`DELETE` on `quizzes` and `quiz_quiz_questions` are revoked),
+  and read results of their own quizzes.
 - **Admin** can do everything faculty can, across all content, plus the admin
   functions below.
 - Identity fields on `profiles` (name, branch, year, section, college_roll) can
@@ -134,7 +136,10 @@ Notes:
 | `set_role(user_id, role)` | admin | Changes a role. |
 | `merge_subjects(source_id, target_id)` | admin | Atomically merges units (combining same-named units, appending distinct ones), questions, and quizzes from `source_id` into `target_id`, then deletes `source_id`. |
 | `create_question(subject_id, unit_id, body, options, correct_indices, explanation, image_url, type, time_limit_sec, lock_option_order)` / `update_question(question_id, unit_id, body, options, correct_indices, explanation, image_url, type, time_limit_sec, lock_option_order)` | faculty, admin | Writes the question, its options (`jsonb` array), and its answer key (`correct_indices`) in one transaction. Validates option count and the correct option(s). `image_url` accepts relative storage paths only. |
-| `remove_question(question_id)` | question owner, admin | Soft-deletes a question (`removed = true`). Direct `UPDATE` on `quiz_questions` is revoked. |
+| `remove_question(question_id)` | question owner, admin | Soft-deletes a question (`removed = true`). Faculty cannot remove questions belonging to a published quiz; admins can. Direct `UPDATE` on `quiz_questions` is revoked. |
+| `create_quiz(title, subject_id, unit_id, shuffle_questions, shuffle_options, max_attempts, question_ids)` / `update_quiz(quiz_id, title, subject_id, unit_id, shuffle_questions, shuffle_options, max_attempts, question_ids)` | faculty (own), admin | Atomically creates or updates an `open` quiz and its ordered `quiz_quiz_questions` (1–100 unique non-removed subject questions, title 3–100 chars). Once an attempt exists for the quiz, `update_quiz` locks the question set (title, toggles, and max_attempts remain editable). |
+| `set_quiz_status(quiz_id, status)` | quiz owner, admin | Transitions status (`draft -> published` requires >= 1 active question; `published <-> archived` allowed; cannot revert to `draft`). |
+| `delete_quiz(quiz_id)` | quiz owner, admin | Deletes a `draft` quiz only when zero attempts exist. |
 | `start_attempt(quiz_id)` | active user | See 7.1. Returns questions WITHOUT answers. Resumes an unsubmitted attempt if one exists and is still within time. |
 | `save_answer(attempt_id, question_id, selected_option_ids)` | attempt owner | Saves one answer. Enforces time limits. |
 | `log_violation(attempt_id)` | attempt owner | Adds 1 to violations. Auto-submits at `max_violations`. |

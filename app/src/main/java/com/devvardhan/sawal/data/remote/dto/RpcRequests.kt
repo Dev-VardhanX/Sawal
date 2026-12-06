@@ -105,3 +105,52 @@ data class RemoveQuestionRequest(
     @SerialName("question_id")
     val questionId: String,
 )
+
+@Serializable
+data class CreateQuizRequest(
+    val title: String,
+    @SerialName("subject_id")
+    val subjectId: String,
+    @SerialName("unit_id")
+    val unitId: String?,
+    @SerialName("shuffle_questions")
+    val shuffleQuestions: Boolean,
+    @SerialName("shuffle_options")
+    val shuffleOptions: Boolean,
+    @SerialName("max_attempts")
+    val maxAttempts: Int?,
+    @SerialName("question_ids")
+    val questionIds: List<String>,
+)
+
+@Serializable
+data class UpdateQuizRequest(
+    @SerialName("quiz_id")
+    val quizId: String,
+    val title: String,
+    @SerialName("subject_id")
+    val subjectId: String,
+    @SerialName("unit_id")
+    val unitId: String?,
+    @SerialName("shuffle_questions")
+    val shuffleQuestions: Boolean,
+    @SerialName("shuffle_options")
+    val shuffleOptions: Boolean,
+    @SerialName("max_attempts")
+    val maxAttempts: Int?,
+    @SerialName("question_ids")
+    val questionIds: List<String>,
+)
+
+@Serializable
+data class SetQuizStatusRequest(
+    @SerialName("quiz_id")
+    val quizId: String,
+    val status: String,
+)
+
+@Serializable
+data class DeleteQuizRequest(
+    @SerialName("quiz_id")
+    val quizId: String,
+)

@@ -5,6 +5,8 @@ import com.devvardhan.sawal.domain.model.QuestionWithKey
 import com.devvardhan.sawal.domain.model.SaveQuestionParams
 
 interface QuestionRepository {
+    suspend fun getQuestionsForSubject(subjectId: String): List<Question>
+
     suspend fun getQuestionsForUnit(subjectId: String, unitId: String): List<Question>
 
     suspend fun getQuestionForEdit(questionId: String): QuestionWithKey
