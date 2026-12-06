@@ -102,8 +102,10 @@ Notes:
   migration, because Supabase no longer auto-grants to API roles. Never GRANT
   ALL. `anon` gets nothing unless the data is public.
 - **Students** can: read their own profile; read subjects and units; read
-  non-removed questions and options; read published quizzes and their own
-  attempts. They can NOT read `quiz_answer_keys`, removed questions, other
+  published quizzes, quiz question counts (`quiz_quiz_questions`), and their own
+  attempts. Students read question text and options ONLY through security-definer
+  RPCs (`start_attempt`, `get_attempt_review`), never by querying `quiz_questions`
+  or `quiz_options` directly. They can NOT read `quiz_answer_keys`, other
   students' attempts, or write attempts directly.
 - **Faculty** (status `active`) can: create subjects and units, create and edit
   their own questions (via `create_question`, `update_question`, and `remove_question`
@@ -137,7 +139,9 @@ Notes:
 | `save_answer(attempt_id, question_id, selected_option_ids)` | attempt owner | Saves one answer. Enforces time limits. |
 | `log_violation(attempt_id)` | attempt owner | Adds 1 to violations. Auto-submits at `max_violations`. |
 | `submit_attempt(attempt_id, forfeit default false)` | attempt owner | Grades on the server and stores the score (`submitted` or `forfeited`). |
-| `check_answer(question_id, option_id)` | active user | Returns correct or wrong plus the explanation. Only for open quizzes, or live quizzes after `ends_at`. |
+| `check_answer(attempt_id, question_id, option_id)` | attempt owner | Returns correct or wrong plus the explanation for an `in_progress` attempt. Only for open quizzes, or live quizzes after `ends_at`, and blocked if the question is in any active unended live quiz. |
+| `get_attempt_review(attempt_id)` | attempt owner | Returns full ordered review (questions, options in saved order, selected & correct options, explanation, `is_correct`) after submission and once answers unlock; works even if a question was later removed. |
+| `list_my_attempts(quiz_id default null)` | active user | Lists the caller's own attempts (including archived quizzes/subjects) newest first. |
 | `get_leaderboard(quiz_id)` | active user | Ranked rows for a live quiz. Respects `leaderboard_visibility`. |
 | `get_quiz_results(quiz_id)` | quiz owner, admin | All attempts with name, roll, section, score, time, violations, flags. |
 

@@ -247,16 +247,16 @@ select is_empty(
     'Student1 sees zero rows in quiz_answer_keys'
 );
 
--- 13. Student cannot read removed questions.
+-- 13. Student cannot read quiz_questions directly (even non-removed).
 select is_empty(
-    $$select * from public.quiz_questions where removed = true$$,
-    'Student1 sees zero removed questions'
+    $$select * from public.quiz_questions$$,
+    'Student1 sees zero rows when selecting quiz_questions directly'
 );
 
--- 14. Student cannot read options of removed questions.
+-- 14. Student cannot read quiz_options directly.
 select is_empty(
-    $$select o.* from public.quiz_options o join public.quiz_questions q on q.id = o.question_id where q.removed = true$$,
-    'Student1 cannot read options of removed questions'
+    $$select * from public.quiz_options$$,
+    'Student1 sees zero rows when selecting quiz_options directly'
 );
 
 -- 15. Student1 cannot read student2's attempt or attempt_questions.

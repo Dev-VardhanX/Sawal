@@ -147,10 +147,7 @@ quizzes, negative marking, Hindi and English toggle.
 
 ## Known gaps
 
-- **(a) Student read access to unstarted live questions:** Students can
-  currently read all non-removed question text and options through the API, even
-  before a live quiz starts. Fix in S7/S8 by letting students read questions
-  only through quizzes and their own attempts (RPC).
 - **(b) Removed questions in historical result reviews:** When a question is
   removed (`removed = true`), a student's old result review must still show it.
-  Handle this in the review step (S7/S8).
+  Handled for `get_attempt_review` in S7; keep the same rule when adding live
+  quiz reviews in S8.
