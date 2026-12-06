@@ -4,9 +4,13 @@ import com.devvardhan.sawal.R
 import com.devvardhan.sawal.core.error.ServerErrorException
 import com.devvardhan.sawal.core.ui.UiState
 import com.devvardhan.sawal.core.util.UiText
+import com.devvardhan.sawal.domain.model.QuizKind
+import com.devvardhan.sawal.domain.model.QuizStatus
+import com.devvardhan.sawal.domain.model.QuizSummary
 import com.devvardhan.sawal.domain.model.Subject
 import com.devvardhan.sawal.domain.model.SubjectUnit
 import com.devvardhan.sawal.domain.model.UserRole
+import com.devvardhan.sawal.fake.FakeQuizRepository
 import com.devvardhan.sawal.fake.FakeSubjectRepository
 import com.devvardhan.sawal.fake.FakeUnitRepository
 import com.devvardhan.sawal.testutil.MainDispatcherRule
@@ -33,7 +37,7 @@ class SubjectDetailViewModelTest {
                 SubjectUnit("u1", "sub-1", "Arrays", 0),
             )
         }
-        val vm = SubjectDetailViewModel(subjectRepo, unitRepo)
+        val vm = SubjectDetailViewModel(subjectRepo, unitRepo, FakeQuizRepository())
         vm.configure("sub-1", UserRole.FACULTY, "fac-1")
 
         // Duplicate warning and server duplicate error on unit creation
@@ -81,7 +85,7 @@ class SubjectDetailViewModelTest {
         val unitRepo = FakeUnitRepository().apply {
             unitsFlow.value = listOf(SubjectUnit("u1", "sub-1", "Arrays", 0))
         }
-        val vm = SubjectDetailViewModel(subjectRepo, unitRepo)
+        val vm = SubjectDetailViewModel(subjectRepo, unitRepo, FakeQuizRepository())
         vm.configure("sub-1", UserRole.STUDENT, "stu-1")
 
         val detail = (vm.screenState.value.contentState as UiState.Content).data
@@ -101,7 +105,7 @@ class SubjectDetailViewModelTest {
             )
         }
         val unitRepo = FakeUnitRepository()
-        val vm = SubjectDetailViewModel(subjectRepo, unitRepo)
+        val vm = SubjectDetailViewModel(subjectRepo, unitRepo, FakeQuizRepository())
         vm.configure("sub-1", UserRole.ADMIN, "adm-1")
 
         val detail = (vm.screenState.value.contentState as UiState.Content).data
@@ -118,5 +122,61 @@ class SubjectDetailViewModelTest {
         vm.confirmMerge()
         assertEquals(listOf("sub-1" to "sub-2"), subjectRepo.mergeCalls)
         assertTrue(vm.screenState.value.mergedCompleted)
+    }
+
+    @Test
+    fun `student sees only published open quizzes`() {
+        val subjectRepo = FakeSubjectRepository().apply {
+            subjectsFlow.value = listOf(Subject("sub-1", "CSE", 2, 3, "DSA", "fac-1", false))
+        }
+        val quizRepo = FakeQuizRepository().apply {
+            quizzesFlow.value = listOf(
+                QuizSummary("q-pub-open", "Published Open", "sub-1", null, QuizKind.OPEN, true, false, 3, QuizStatus.PUBLISHED, "fac-1", 5, ""),
+                QuizSummary("q-draft-open", "Draft Open", "sub-1", null, QuizKind.OPEN, false, false, null, QuizStatus.DRAFT, "fac-1", 5, ""),
+                QuizSummary("q-arch-open", "Archived Open", "sub-1", null, QuizKind.OPEN, false, false, null, QuizStatus.ARCHIVED, "fac-1", 5, ""),
+                QuizSummary("q-pub-live", "Published Live", "sub-1", null, QuizKind.LIVE, false, false, 1, QuizStatus.PUBLISHED, "fac-1", 5, ""),
+            )
+        }
+        val vm = SubjectDetailViewModel(subjectRepo, FakeUnitRepository(), quizRepo)
+        vm.configure("sub-1", UserRole.STUDENT, "stu-1")
+
+        val detail = (vm.screenState.value.contentState as UiState.Content).data
+        assertEquals(listOf("q-pub-open"), detail.quizzes.map { it.quiz.id })
+        assertFalse(detail.quizzes.single().canManage)
+    }
+
+    @Test
+    fun `faculty manages only own quizzes and can publish, archive, and delete draft`() {
+        val subjectRepo = FakeSubjectRepository().apply {
+            subjectsFlow.value = listOf(Subject("sub-1", "CSE", 2, 3, "DSA", "fac-1", false))
+        }
+        val ownDraft = QuizSummary("qz-own", "Own Draft", "sub-1", null, QuizKind.OPEN, false, false, null, QuizStatus.DRAFT, "fac-1", 3, "")
+        val otherPub = QuizSummary("qz-other", "Other Published", "sub-1", null, QuizKind.OPEN, false, false, null, QuizStatus.PUBLISHED, "fac-2", 4, "")
+        val quizRepo = FakeQuizRepository().apply {
+            quizzesFlow.value = listOf(ownDraft, otherPub)
+        }
+
+        val vm = SubjectDetailViewModel(subjectRepo, FakeUnitRepository(), quizRepo)
+        vm.configure("sub-1", UserRole.FACULTY, "fac-1")
+
+        var detail = (vm.screenState.value.contentState as UiState.Content).data
+        assertTrue(detail.quizzes.first { it.quiz.id == "qz-own" }.canManage)
+        assertFalse(detail.quizzes.first { it.quiz.id == "qz-other" }.canManage)
+
+        vm.publishQuiz(ownDraft)
+        assertEquals("qz-own" to QuizStatus.PUBLISHED, quizRepo.statusTransitions.last())
+
+        val nowPublished = (vm.screenState.value.contentState as UiState.Content).data.quizzes.first { it.quiz.id == "qz-own" }.quiz
+        vm.archiveQuiz(nowPublished)
+        assertEquals("qz-own" to QuizStatus.ARCHIVED, quizRepo.statusTransitions.last())
+
+        val tempDraft = QuizSummary("qz-tmp", "Temp Draft", "sub-1", null, QuizKind.OPEN, false, false, null, QuizStatus.DRAFT, "fac-1", 1, "")
+        quizRepo.quizzesFlow.value = quizRepo.quizzesFlow.value + tempDraft
+        vm.openDeleteQuizDialog(tempDraft)
+        assertEquals("qz-tmp", vm.screenState.value.deleteQuizTarget?.id)
+        vm.confirmDeleteQuiz()
+        assertEquals(listOf("qz-tmp"), quizRepo.deletedIds)
+        detail = (vm.screenState.value.contentState as UiState.Content).data
+        assertFalse(detail.quizzes.any { it.quiz.id == "qz-tmp" })
     }
 }

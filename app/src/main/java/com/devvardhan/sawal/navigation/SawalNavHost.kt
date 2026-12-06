@@ -41,6 +41,8 @@ import com.devvardhan.sawal.feature.home.FacultyHomeScreen
 import com.devvardhan.sawal.feature.home.StudentHomeScreen
 import com.devvardhan.sawal.feature.questions.QuestionFormRouteScreen
 import com.devvardhan.sawal.feature.questions.UnitQuestionsRouteScreen
+import com.devvardhan.sawal.feature.quiz.QuizBuilderRouteScreen
+import com.devvardhan.sawal.feature.quiz.StudentQuizDetailRouteScreen
 import com.devvardhan.sawal.feature.subjects.SubjectDetailRouteScreen
 
 @Composable
@@ -164,6 +166,26 @@ fun SawalNavHost(
                             )
                         }
                     },
+                    onCreateQuiz = {
+                        if (active.role == UserRole.FACULTY || active.role == UserRole.ADMIN) {
+                            navController.navigate(
+                                QuizBuilderRoute(subjectId = route.subjectId),
+                            )
+                        }
+                    },
+                    onEditQuiz = { quizId ->
+                        if (active.role == UserRole.FACULTY || active.role == UserRole.ADMIN) {
+                            navController.navigate(
+                                QuizBuilderRoute(
+                                    subjectId = route.subjectId,
+                                    quizId = quizId,
+                                ),
+                            )
+                        }
+                    },
+                    onOpenStudentQuiz = { quizId ->
+                        navController.navigate(StudentQuizDetailRoute(quizId = quizId))
+                    },
                 )
             }
         }
@@ -204,6 +226,28 @@ fun SawalNavHost(
                     subjectId = route.subjectId,
                     unitId = route.unitId,
                     questionId = route.questionId,
+                    onBack = { navController.popBackStack() },
+                )
+            }
+        }
+        composable<QuizBuilderRoute> { backStackEntry ->
+            val active = sessionUiState.authState as? AuthState.Active
+            if (active != null && (active.role == UserRole.FACULTY || active.role == UserRole.ADMIN)) {
+                val route = backStackEntry.toRoute<QuizBuilderRoute>()
+                QuizBuilderRouteScreen(
+                    subjectId = route.subjectId,
+                    quizId = route.quizId,
+                    profile = active.profile,
+                    onBack = { navController.popBackStack() },
+                )
+            }
+        }
+        composable<StudentQuizDetailRoute> { backStackEntry ->
+            val active = sessionUiState.authState as? AuthState.Active
+            if (active != null) {
+                val route = backStackEntry.toRoute<StudentQuizDetailRoute>()
+                StudentQuizDetailRouteScreen(
+                    quizId = route.quizId,
                     onBack = { navController.popBackStack() },
                 )
             }

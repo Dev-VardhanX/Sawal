@@ -1,0 +1,109 @@
+package com.devvardhan.sawal.data.remote.dto
+
+import com.devvardhan.sawal.data.local.entity.QuizEntity
+import com.devvardhan.sawal.domain.model.QuizEditDetail
+import com.devvardhan.sawal.domain.model.QuizKind
+import com.devvardhan.sawal.domain.model.QuizStatus
+import com.devvardhan.sawal.domain.model.QuizSummary
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class QuizQuestionLinkDto(
+    @SerialName("question_id")
+    val questionId: String,
+    val position: Int = 0,
+)
+
+@Serializable
+data class AttemptIdOnlyDto(
+    val id: String,
+)
+
+@Serializable
+data class QuizDto(
+    val id: String,
+    val title: String,
+    @SerialName("subject_id")
+    val subjectId: String,
+    @SerialName("unit_id")
+    val unitId: String? = null,
+    val kind: String = "open",
+    @SerialName("shuffle_questions")
+    val shuffleQuestions: Boolean = false,
+    @SerialName("shuffle_options")
+    val shuffleOptions: Boolean = false,
+    @SerialName("max_attempts")
+    val maxAttempts: Int? = null,
+    val status: String = "draft",
+    @SerialName("created_by")
+    val createdBy: String,
+    @SerialName("updated_at")
+    val updatedAt: String = "",
+    @SerialName("quiz_quiz_questions")
+    val links: List<QuizQuestionLinkDto> = emptyList(),
+) {
+    fun toEntity(): QuizEntity = QuizEntity(
+        id = id,
+        title = title,
+        subjectId = subjectId,
+        unitId = unitId,
+        kind = kind,
+        shuffleQuestions = shuffleQuestions,
+        shuffleOptions = shuffleOptions,
+        maxAttempts = maxAttempts,
+        status = status,
+        createdBy = createdBy,
+        questionCount = links.size,
+        updatedAt = updatedAt,
+    )
+
+    fun toDomain(): QuizSummary = toEntity().toDomain()
+}
+
+@Serializable
+data class QuizRpcDto(
+    val id: String,
+    val title: String,
+    @SerialName("subject_id")
+    val subjectId: String,
+    @SerialName("unit_id")
+    val unitId: String? = null,
+    val kind: String = "open",
+    @SerialName("shuffle_questions")
+    val shuffleQuestions: Boolean = false,
+    @SerialName("shuffle_options")
+    val shuffleOptions: Boolean = false,
+    @SerialName("max_attempts")
+    val maxAttempts: Int? = null,
+    val status: String = "draft",
+    @SerialName("created_by")
+    val createdBy: String,
+    @SerialName("updated_at")
+    val updatedAt: String = "",
+    @SerialName("question_ids")
+    val questionIds: List<String> = emptyList(),
+    @SerialName("question_count")
+    val questionCount: Int = 0,
+    @SerialName("has_attempts")
+    val hasAttempts: Boolean = false,
+) {
+    fun toDomain(): QuizEditDetail = QuizEditDetail(
+        quiz = QuizSummary(
+            id = id,
+            title = title,
+            subjectId = subjectId,
+            unitId = unitId,
+            kind = QuizKind.fromWire(kind),
+            shuffleQuestions = shuffleQuestions,
+            shuffleOptions = shuffleOptions,
+            maxAttempts = maxAttempts,
+            status = QuizStatus.fromWire(status),
+            createdBy = createdBy,
+            questionCount = questionCount,
+            updatedAt = updatedAt,
+        ),
+        questionIds = questionIds,
+        hasAttempts = hasAttempts,
+    )
+}

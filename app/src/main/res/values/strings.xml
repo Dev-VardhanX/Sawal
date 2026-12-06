@@ -174,6 +174,66 @@
     <string name="question_duplicated_notice">Duplicated as a new question. Edit details and tap Save.</string>
     <string name="status_saving_question">Compressing images and saving…</string>
 
+    <!-- Quiz builder & student quiz list (S6) -->
+    <string name="tab_units">Units</string>
+    <string name="tab_quizzes">Quizzes</string>
+    <string name="section_quizzes_title">Quizzes</string>
+    <string name="action_create_quiz">Create quiz</string>
+    <string name="quizzes_empty_faculty_title">Create your first quiz</string>
+    <string name="quizzes_empty_faculty_message">Combine questions from this subject\'s shared bank into an open quiz.</string>
+    <string name="quizzes_empty_student_message">No published quizzes in this subject yet.</string>
+    <string name="quiz_status_draft">Draft</string>
+    <string name="quiz_status_published">Published</string>
+    <string name="quiz_status_archived">Archived</string>
+    <string name="quiz_question_count_format">%1$d questions</string>
+    <string name="quiz_question_count_one">1 question</string>
+    <string name="quiz_attempts_unlimited">Unlimited attempts</string>
+    <string name="quiz_attempts_limit_format">%1$d attempts allowed</string>
+    <string name="quiz_attempts_limit_one">1 attempt allowed</string>
+    <string name="quiz_shuffle_questions_on">Questions shuffled</string>
+    <string name="quiz_shuffle_options_on">Options shuffled</string>
+    <string name="quiz_shuffle_none">Fixed order</string>
+    <string name="action_publish">Publish</string>
+    <string name="action_archive">Archive</string>
+    <string name="cd_edit_quiz">Edit quiz</string>
+    <string name="cd_delete_quiz">Delete quiz</string>
+    <string name="dialog_delete_quiz_title">Delete draft quiz?</string>
+    <string name="dialog_delete_quiz_message">Delete \"%1$s\"? This draft will be removed permanently.</string>
+
+    <string name="quiz_builder_title_create">Create open quiz</string>
+    <string name="quiz_builder_title_edit">Edit open quiz</string>
+    <string name="label_quiz_title">Quiz title</string>
+    <string name="label_quiz_unit_optional">Unit (optional)</string>
+    <string name="quiz_unit_all_option">All units (subject-wide)</string>
+    <string name="label_shuffle_questions">Shuffle question order</string>
+    <string name="label_shuffle_options">Shuffle option order</string>
+    <string name="label_max_attempts_optional">Max attempts (leave empty for unlimited)</string>
+    <string name="section_question_picker">Pick questions from shared bank</string>
+    <string name="label_search_questions">Search questions</string>
+    <string name="filter_all_units">All units</string>
+    <string name="selected_questions_count_format">Selected: %1$d / %2$d</string>
+    <string name="section_selected_order">Selected order</string>
+    <string name="cd_move_question_up">Move question up</string>
+    <string name="cd_move_question_down">Move question down</string>
+    <string name="cd_remove_from_quiz">Remove from quiz</string>
+    <string name="picker_empty_questions">No matching questions in this subject yet.</string>
+    <string name="section_quiz_summary">Live summary</string>
+    <string name="quiz_untitled_fallback">Untitled quiz</string>
+    <string name="quiz_summary_format">%1$s · %2$s · %3$s</string>
+    <string name="action_save_as_draft">Save as draft</string>
+    <string name="action_save_changes">Save changes</string>
+    <string name="action_save_and_publish">Save and publish</string>
+    <string name="warning_published_quiz_lock_notice">Note: once students attempt a published quiz, its question set becomes locked.</string>
+    <string name="warning_quiz_attempts_locked">Student attempts already exist. Question selection and order are locked; title and toggles can still be updated.</string>
+
+    <string name="student_quiz_detail_title">Quiz details</string>
+    <string name="label_quiz_kind_open">Open practice quiz</string>
+    <string name="label_number_of_questions">Number of questions</string>
+    <string name="label_attempts_allowed">Attempts allowed</string>
+    <string name="label_question_order">Question &amp; option order</string>
+    <string name="action_start_coming_soon">Coming soon</string>
+    <string name="student_quiz_coming_soon_note">Starting and playing open quizzes will arrive in the next update.</string>
+
     <!-- Validation & mapped errors -->
     <string name="error_invalid_email">Enter a valid email address.</string>
     <string name="error_password_too_short">Password must be at least 8 characters.</string>
@@ -205,6 +265,16 @@
     <string name="error_invalid_image_type">Only JPEG, PNG, and WebP images are supported.</string>
     <string name="error_invalid_image_path">Invalid image storage path.</string>
     <string name="error_archived_subject">Cannot add questions to an archived subject.</string>
+    <string name="error_quiz_title_length">Quiz title must be between 3 and 100 characters.</string>
+    <string name="error_quiz_question_count">Select between 1 and 100 questions for the quiz.</string>
+    <string name="error_quiz_duplicate_questions">Duplicate questions are not allowed in a quiz.</string>
+    <string name="error_quiz_max_attempts_invalid">Max attempts must be a whole number of at least 1.</string>
+    <string name="error_quiz_locked_attempts">Questions cannot be changed because students have already attempted this quiz.</string>
+    <string name="error_quiz_delete_only_draft">Only draft quizzes with zero attempts can be deleted.</string>
+    <string name="error_quiz_publish_needs_question">Add at least 1 active question before publishing.</string>
+    <string name="error_quiz_revert_to_draft">Published or archived quizzes cannot be moved back to draft.</string>
+    <string name="error_question_used_in_published_quiz">Cannot remove this question because it is used in a published quiz. Ask an admin if it must be removed.</string>
+    <string name="error_archived_subject_quiz">Cannot create a quiz in an archived subject.</string>
 
     <string name="error_backend_not_configured">Backend is not configured in this build.</string>
     <string name="error_no_internet_title">No internet connection</string>
