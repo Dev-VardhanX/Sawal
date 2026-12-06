@@ -4,7 +4,7 @@
 begin;
 set local search_path = public, extensions;
 
-select plan(25);
+select plan(27);
 
 create function pg_temp.create_auth_user(p_id uuid, p_email text)
 returns void
@@ -130,6 +130,15 @@ select is_empty(
 select is_empty(
     $$select * from public.quiz_options$$,
     'Student cannot SELECT quiz_options directly (Gap A closed)'
+);
+select is(
+    (
+        select count(*)::integer
+        from public.quiz_quiz_questions
+        where quiz_id = current_setting('test.s9_quiz')::uuid
+    ),
+    2,
+    'Student can SELECT quiz_quiz_questions links for published active questions'
 );
 
 -- 3. Staff (active faculty) CAN SELECT quiz_questions and quiz_options directly
@@ -402,6 +411,27 @@ select set_config(
 select lives_ok(
     format($$select public.remove_question(%L::uuid)$$, current_setting('test.s9_q1')),
     'Admin removes question used in completed quiz'
+);
+
+select set_config(
+    'request.jwt.claims',
+    '{"sub":"11111111-1111-1111-1111-111111111901","role":"authenticated"}',
+    true
+);
+select is(
+    (
+        select count(*)::integer
+        from public.quiz_quiz_questions
+        where quiz_id = current_setting('test.s9_quiz')::uuid
+    ),
+    1,
+    'Student sees only remaining active question count after a question is removed'
+);
+
+select set_config(
+    'request.jwt.claims',
+    '{"sub":"11111111-1111-1111-1111-111111111904","role":"authenticated"}',
+    true
 );
 select lives_ok(
     format($$select public.set_quiz_status(%L::uuid, 'archived'::public.quiz_status)$$, current_setting('test.s9_quiz')),
