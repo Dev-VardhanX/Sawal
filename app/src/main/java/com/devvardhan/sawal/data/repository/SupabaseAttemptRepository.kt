@@ -11,10 +11,14 @@ import com.devvardhan.sawal.data.remote.dto.CheckAnswerDto
 import com.devvardhan.sawal.data.remote.dto.CheckAnswerRequest
 import com.devvardhan.sawal.data.remote.dto.GetAttemptReviewRequest
 import com.devvardhan.sawal.data.remote.dto.GetLeaderboardRequest
+import com.devvardhan.sawal.data.remote.dto.GetQuizResultsRequest
 import com.devvardhan.sawal.data.remote.dto.LeaderboardEntryDto
 import com.devvardhan.sawal.data.remote.dto.ListMyAttemptsRequest
 import com.devvardhan.sawal.data.remote.dto.LogViolationDto
 import com.devvardhan.sawal.data.remote.dto.LogViolationRequest
+import com.devvardhan.sawal.data.remote.dto.QuestionStatDto
+import com.devvardhan.sawal.data.remote.dto.QuizResultRowDto
+import com.devvardhan.sawal.data.remote.dto.QuizResultsSummaryDto
 import com.devvardhan.sawal.data.remote.dto.SaveAnswerRequest
 import com.devvardhan.sawal.data.remote.dto.ShowQuestionDto
 import com.devvardhan.sawal.data.remote.dto.ShowQuestionRequest
@@ -27,12 +31,15 @@ import com.devvardhan.sawal.domain.model.AttemptSession
 import com.devvardhan.sawal.domain.model.CheckAnswerResult
 import com.devvardhan.sawal.domain.model.LeaderboardEntry
 import com.devvardhan.sawal.domain.model.LogViolationResult
+import com.devvardhan.sawal.domain.model.QuizResultsAnalytics
 import com.devvardhan.sawal.domain.model.ShowQuestionResult
 import com.devvardhan.sawal.domain.model.SubmitAttemptResult
 import com.devvardhan.sawal.domain.repository.AttemptRepository
 import dagger.Lazy
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.postgrest
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -224,6 +231,40 @@ class SupabaseAttemptRepository @Inject constructor(
                 .rpc(function = "get_leaderboard", parameters = payload)
                 .decodeList<LeaderboardEntryDto>()
                 .map { it.toDomain() }
+        }
+    }
+
+    override suspend fun getQuizResultsAnalytics(quizId: String): QuizResultsAnalytics {
+        check(backendConfig.isConfigured) { "Backend is not configured" }
+        return withContext(dispatchers.io) {
+            coroutineScope {
+                val payload = rpcJson.encodeToJsonElement(
+                    GetQuizResultsRequest(quizId = quizId),
+                ).jsonObject
+                val postgrest = supabaseClient.get().postgrest
+
+                val summaryDeferred = async {
+                    postgrest.rpc(function = "get_quiz_summary", parameters = payload)
+                        .decodeAs<QuizResultsSummaryDto>()
+                        .toDomain()
+                }
+                val rowsDeferred = async {
+                    postgrest.rpc(function = "get_quiz_results", parameters = payload)
+                        .decodeList<QuizResultRowDto>()
+                        .map { it.toDomain() }
+                }
+                val statsDeferred = async {
+                    postgrest.rpc(function = "get_question_stats", parameters = payload)
+                        .decodeAs<List<QuestionStatDto>>()
+                        .map { it.toDomain() }
+                }
+
+                QuizResultsAnalytics(
+                    summary = summaryDeferred.await(),
+                    attempts = rowsDeferred.await(),
+                    questionStats = statsDeferred.await(),
+                )
+            }
         }
     }
 

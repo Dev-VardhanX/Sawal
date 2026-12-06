@@ -5,6 +5,7 @@ import com.devvardhan.sawal.core.di.DispatcherProvider
 import com.devvardhan.sawal.core.error.ServerErrorException
 import com.devvardhan.sawal.data.local.dao.QuizDao
 import com.devvardhan.sawal.data.remote.dto.AttemptIdOnlyDto
+import com.devvardhan.sawal.data.remote.dto.AttemptQuizIdOnlyDto
 import com.devvardhan.sawal.data.remote.dto.CreateQuizRequest
 import com.devvardhan.sawal.data.remote.dto.DeleteQuizRequest
 import com.devvardhan.sawal.data.remote.dto.QuizDto
@@ -66,7 +67,25 @@ class SupabaseQuizRepository @Inject constructor(
                     order("updated_at", Order.DESCENDING)
                 }
                 .decodeList<QuizDto>()
-            quizDao.replaceForSubject(subjectId, remote.map { it.toEntity() })
+            val quizIdsWithAttempts: Set<String> = if (remote.isEmpty()) {
+                emptySet()
+            } else {
+                val ids = remote.map { it.id }
+                runCatching {
+                    supabaseClient.get().postgrest
+                        .from("quiz_attempts")
+                        .select(columns = Columns.list("quiz_id")) {
+                            filter { isIn("quiz_id", ids) }
+                        }
+                        .decodeList<AttemptQuizIdOnlyDto>()
+                        .map { it.quizId }
+                        .toSet()
+                }.getOrDefault(emptySet())
+            }
+            quizDao.replaceForSubject(
+                subjectId,
+                remote.map { dto -> dto.toEntity(hasAttempts = dto.id in quizIdsWithAttempts) },
+            )
         }
     }
 

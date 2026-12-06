@@ -1,6 +1,7 @@
 package com.devvardhan.sawal.feature.quiz
 
 import com.devvardhan.sawal.core.ui.UiState
+import com.devvardhan.sawal.domain.model.AccountStatus
 import com.devvardhan.sawal.domain.model.AttemptHistoryItem
 import com.devvardhan.sawal.domain.model.AttemptOption
 import com.devvardhan.sawal.domain.model.AttemptReview
@@ -10,7 +11,10 @@ import com.devvardhan.sawal.domain.model.QuizKind
 import com.devvardhan.sawal.domain.model.QuizStatus
 import com.devvardhan.sawal.domain.model.QuizSummary
 import com.devvardhan.sawal.domain.model.ReviewQuestion
+import com.devvardhan.sawal.domain.model.UserProfile
+import com.devvardhan.sawal.domain.model.UserRole
 import com.devvardhan.sawal.fake.FakeAttemptRepository
+import com.devvardhan.sawal.fake.FakeProfileRepository
 import com.devvardhan.sawal.fake.FakeQuizRepository
 import com.devvardhan.sawal.testutil.MainDispatcherRule
 import org.junit.Assert.assertEquals
@@ -57,7 +61,10 @@ class OpenQuizResultViewModelTest {
             )
         }
 
-        val vm = OpenQuizResultViewModel(attemptRepo, quizRepo)
+        val profileRepo = FakeProfileRepository().apply {
+            currentProfile.value = UserProfile("stu-1", UserRole.STUDENT, AccountStatus.ACTIVE, name = "Aarav Sharma")
+        }
+        val vm = OpenQuizResultViewModel(attemptRepo, quizRepo, profileRepo)
         vm.configure("qz-1", "att-1")
 
         var result = (vm.uiState.value as UiState.Content).data
@@ -68,6 +75,8 @@ class OpenQuizResultViewModelTest {
         assertEquals(1, result.wrongCount)
         assertEquals(1, result.unansweredCount)
         assertTrue(result.canRetake)
+        assertEquals("Aarav Sharma", result.shareCardInput?.studentName)
+        assertEquals("CS", result.shareCardInput?.subjectName)
 
         // When 2nd attempt completes and maxAttempts = 2, canRetake becomes false
         attemptRepo.historyFlow.value = attemptRepo.historyFlow.value +

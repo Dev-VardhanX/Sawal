@@ -1,5 +1,8 @@
 package com.devvardhan.sawal.feature.quiz
 
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,11 +29,15 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -45,11 +52,17 @@ import com.devvardhan.sawal.R
 import com.devvardhan.sawal.core.designsystem.SawalTheme
 import com.devvardhan.sawal.core.ui.UiState
 import com.devvardhan.sawal.core.ui.UiStateContent
+import com.devvardhan.sawal.core.util.ExportFileStore
 import com.devvardhan.sawal.core.util.UiText
 import com.devvardhan.sawal.domain.model.AttemptHistoryItem
 import com.devvardhan.sawal.domain.model.AttemptStatus
 import com.devvardhan.sawal.domain.model.QuizKind
+import com.devvardhan.sawal.domain.model.ShareCardInput
+import com.devvardhan.sawal.domain.model.ShareCardRules
 import com.devvardhan.sawal.feature.auth.InlineErrorCard
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun AttemptHistoryRouteScreen(
@@ -65,9 +78,22 @@ fun AttemptHistoryRouteScreen(
     }
 
     val state by viewModel.screenState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    var activeShareInput by remember { mutableStateOf<ShareCardInput?>(null) }
+    var showMyName by remember { mutableStateOf(true) }
+    var isGeneratingShare by remember { mutableStateOf(false) }
+
+    val shareLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult(),
+    ) {
+        ExportFileStore.cleanupExports(context)
+    }
 
     AttemptHistoryScreen(
         state = state,
+        snackbarHostState = snackbarHostState,
         onBack = onBack,
         onRefresh = viewModel::refresh,
         onItemClick = { item ->
@@ -85,9 +111,72 @@ fun AttemptHistoryRouteScreen(
                 )
             }
         },
+        onShareItem = { item ->
+            val unlocked = item.quizKind == QuizKind.OPEN || item.canReview
+            if (!unlocked || item.status == AttemptStatus.IN_PROGRESS) return@AttemptHistoryScreen
+            showMyName = true
+            activeShareInput = ShareCardInput(
+                attemptId = item.id,
+                quizTitle = item.quizTitle,
+                subjectName = item.subjectName,
+                score = item.score ?: 0,
+                total = item.total,
+                quizKind = item.quizKind,
+                status = item.status,
+                isReplay = item.isReplay,
+                countsForLeaderboard = item.countsForLeaderboard,
+                leaderboardVisibility = item.leaderboardVisibility,
+                rank = item.rank,
+                rankedTotal = item.rankedTotal,
+                answersUnlocked = unlocked,
+                studentName = state.studentName,
+                showMyName = true,
+            )
+        },
         onNoticeConsumed = viewModel::clearNotice,
         modifier = modifier,
     )
+
+    val shareInput = activeShareInput
+    val shareModel = shareInput?.let {
+        ShareCardRules.buildModel(
+            input = it.copy(showMyName = showMyName),
+            appTitle = context.getString(R.string.app_name),
+        )
+    }
+    if (shareModel != null) {
+        ShareResultDialog(
+            model = shareModel,
+            showMyName = showMyName,
+            isGenerating = isGeneratingShare,
+            onToggleShowMyName = { showMyName = it },
+            onDismiss = { if (!isGeneratingShare) activeShareInput = null },
+            onConfirmShare = {
+                scope.launch {
+                    isGeneratingShare = true
+                    val uri = runCatching {
+                        withContext(Dispatchers.IO) {
+                            StudentShareCardRenderer.renderToCacheUri(context, shareModel)
+                        }
+                    }.getOrNull()
+                    isGeneratingShare = false
+                    if (uri != null) {
+                        activeShareInput = null
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = "image/png"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        shareLauncher.launch(
+                            Intent.createChooser(intent, context.getString(R.string.action_share_result)),
+                        )
+                    } else {
+                        snackbarHostState.showSnackbar(context.getString(R.string.share_card_failed_error))
+                    }
+                }
+            },
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -99,8 +188,9 @@ fun AttemptHistoryScreen(
     onItemClick: (AttemptHistoryItem) -> Unit,
     onNoticeConsumed: () -> Unit,
     modifier: Modifier = Modifier,
+    onShareItem: (AttemptHistoryItem) -> Unit = {},
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
-    val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val notice = state.noticeMessage
 
@@ -173,6 +263,7 @@ fun AttemptHistoryScreen(
                         HistoryRowCard(
                             item = item,
                             onClick = { onItemClick(item) },
+                            onShare = { onShareItem(item) },
                         )
                     }
                     item {
@@ -188,6 +279,7 @@ fun AttemptHistoryScreen(
 private fun HistoryRowCard(
     item: AttemptHistoryItem,
     onClick: () -> Unit,
+    onShare: () -> Unit,
 ) {
     val statusColor = when (item.status) {
         AttemptStatus.SUBMITTED -> MaterialTheme.colorScheme.primaryContainer
@@ -259,6 +351,17 @@ private fun HistoryRowCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+            val canShare = ShareCardRules.canShare(
+                quizKind = item.quizKind,
+                status = item.status,
+                answersUnlocked = item.quizKind == QuizKind.OPEN || item.canReview,
+            )
+            if (canShare) {
+                Spacer(modifier = Modifier.height(4.dp))
+                TextButton(onClick = onShare) {
+                    Text(text = stringResource(R.string.action_share_result))
+                }
             }
         }
     }

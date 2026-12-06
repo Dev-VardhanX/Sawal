@@ -1,5 +1,8 @@
 package com.devvardhan.sawal.feature.quiz
 
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,13 +18,20 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -31,6 +41,12 @@ import com.devvardhan.sawal.R
 import com.devvardhan.sawal.core.designsystem.SawalTheme
 import com.devvardhan.sawal.core.ui.UiState
 import com.devvardhan.sawal.core.ui.UiStateContent
+import com.devvardhan.sawal.core.util.ExportFileStore
+import com.devvardhan.sawal.domain.model.ShareCardInput
+import com.devvardhan.sawal.domain.model.ShareCardRules
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun OpenQuizResultRouteScreen(
@@ -47,15 +63,73 @@ fun OpenQuizResultRouteScreen(
     }
 
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    var activeShareInput by remember { mutableStateOf<ShareCardInput?>(null) }
+    var showMyName by remember { mutableStateOf(true) }
+    var isGeneratingShare by remember { mutableStateOf(false) }
+
+    val shareLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult(),
+    ) {
+        ExportFileStore.cleanupExports(context)
+    }
 
     OpenQuizResultScreen(
         state = state,
+        snackbarHostState = snackbarHostState,
         onRetry = viewModel::load,
         onReviewMistakes = { onReviewMistakes(attemptId) },
         onRetake = { onRetake(quizId) },
+        onShareResult = { input ->
+            showMyName = true
+            activeShareInput = input
+        },
         onDone = onDone,
         modifier = modifier,
     )
+
+    val shareInput = activeShareInput
+    val shareModel = shareInput?.let {
+        ShareCardRules.buildModel(
+            input = it.copy(showMyName = showMyName),
+            appTitle = context.getString(R.string.app_name),
+        )
+    }
+    if (shareModel != null) {
+        ShareResultDialog(
+            model = shareModel,
+            showMyName = showMyName,
+            isGenerating = isGeneratingShare,
+            onToggleShowMyName = { showMyName = it },
+            onDismiss = { if (!isGeneratingShare) activeShareInput = null },
+            onConfirmShare = {
+                scope.launch {
+                    isGeneratingShare = true
+                    val uri = runCatching {
+                        withContext(Dispatchers.IO) {
+                            StudentShareCardRenderer.renderToCacheUri(context, shareModel)
+                        }
+                    }.getOrNull()
+                    isGeneratingShare = false
+                    if (uri != null) {
+                        activeShareInput = null
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = "image/png"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        shareLauncher.launch(
+                            Intent.createChooser(intent, context.getString(R.string.action_share_result)),
+                        )
+                    } else {
+                        snackbarHostState.showSnackbar(context.getString(R.string.share_card_failed_error))
+                    }
+                }
+            },
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -67,9 +141,12 @@ fun OpenQuizResultScreen(
     onRetake: () -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
+    onShareResult: (ShareCardInput) -> Unit = {},
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.result_screen_title)) },
@@ -148,6 +225,15 @@ fun OpenQuizResultScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(text = stringResource(R.string.action_review_mistakes))
+                }
+
+                result.shareCardInput?.let { shareInput ->
+                    OutlinedButton(
+                        onClick = { onShareResult(shareInput) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(text = stringResource(R.string.action_share_result))
+                    }
                 }
 
                 if (result.canRetake) {

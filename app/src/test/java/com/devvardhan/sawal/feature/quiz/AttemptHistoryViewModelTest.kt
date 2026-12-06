@@ -11,6 +11,7 @@ import com.devvardhan.sawal.domain.model.QuizKind
 import com.devvardhan.sawal.domain.model.QuizStatus
 import com.devvardhan.sawal.domain.model.QuizSummary
 import com.devvardhan.sawal.fake.FakeAttemptRepository
+import com.devvardhan.sawal.fake.FakeProfileRepository
 import com.devvardhan.sawal.fake.FakeQuizRepository
 import com.devvardhan.sawal.fake.FakeTimeSource
 import com.devvardhan.sawal.testutil.MainDispatcherRule
@@ -29,7 +30,7 @@ class AttemptHistoryViewModelTest {
     @Test
     fun `history list exposes cached attempts and handles no internet when empty`() {
         val attemptRepo = FakeAttemptRepository()
-        val vm = AttemptHistoryViewModel(attemptRepo)
+        val vm = AttemptHistoryViewModel(attemptRepo, FakeProfileRepository())
         assertEquals(UiState.Empty, vm.screenState.value.contentState)
 
         val row = AttemptHistoryItem(

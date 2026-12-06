@@ -56,6 +56,8 @@ data class QuizEntity(
     val graceMinutes: Int = 5,
     @ColumnInfo(name = "leaderboard_visibility")
     val leaderboardVisibility: String = "names",
+    @ColumnInfo(name = "has_attempts")
+    val hasAttempts: Boolean = false,
 ) {
     fun toDomain(): QuizSummary = QuizSummary(
         id = id,
@@ -77,5 +79,6 @@ data class QuizEntity(
         maxViolations = maxViolations,
         graceMinutes = graceMinutes,
         leaderboardVisibility = LeaderboardVisibility.fromWire(leaderboardVisibility),
+        hasAttempts = hasAttempts,
     )
 }

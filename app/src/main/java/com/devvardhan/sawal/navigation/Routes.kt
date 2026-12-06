@@ -57,6 +57,9 @@ data class QuizBuilderRoute(
 ) : AppRoute
 
 @Serializable
+data class QuizResultsRoute(val quizId: String) : AppRoute
+
+@Serializable
 data class StudentQuizDetailRoute(val quizId: String) : AppRoute
 
 @Serializable

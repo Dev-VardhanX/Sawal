@@ -22,6 +22,12 @@ data class AttemptIdOnlyDto(
 )
 
 @Serializable
+data class AttemptQuizIdOnlyDto(
+    @SerialName("quiz_id")
+    val quizId: String,
+)
+
+@Serializable
 data class QuizDto(
     val id: String,
     val title: String,
@@ -58,7 +64,7 @@ data class QuizDto(
     @SerialName("quiz_quiz_questions")
     val links: List<QuizQuestionLinkDto> = emptyList(),
 ) {
-    fun toEntity(): QuizEntity = QuizEntity(
+    fun toEntity(hasAttempts: Boolean = false): QuizEntity = QuizEntity(
         id = id,
         title = title,
         subjectId = subjectId,
@@ -78,9 +84,10 @@ data class QuizDto(
         maxViolations = maxViolations,
         graceMinutes = graceMinutes,
         leaderboardVisibility = leaderboardVisibility,
+        hasAttempts = hasAttempts,
     )
 
-    fun toDomain(): QuizSummary = toEntity().toDomain()
+    fun toDomain(hasAttempts: Boolean = false): QuizSummary = toEntity(hasAttempts).toDomain()
 }
 
 @Serializable
@@ -145,6 +152,7 @@ data class QuizRpcDto(
             maxViolations = maxViolations,
             graceMinutes = graceMinutes,
             leaderboardVisibility = LeaderboardVisibility.fromWire(leaderboardVisibility),
+            hasAttempts = hasAttempts,
         ),
         questionIds = questionIds,
         hasAttempts = hasAttempts,

@@ -6,8 +6,13 @@ import com.devvardhan.sawal.core.error.ErrorMapper
 import com.devvardhan.sawal.core.ui.UiState
 import com.devvardhan.sawal.core.util.UiText
 import com.devvardhan.sawal.domain.model.AttemptReview
+import com.devvardhan.sawal.domain.model.AttemptStatus
+import com.devvardhan.sawal.domain.model.LeaderboardVisibility
+import com.devvardhan.sawal.domain.model.QuizKind
 import com.devvardhan.sawal.domain.model.QuizStatus
+import com.devvardhan.sawal.domain.model.ShareCardInput
 import com.devvardhan.sawal.domain.repository.AttemptRepository
+import com.devvardhan.sawal.domain.repository.ProfileRepository
 import com.devvardhan.sawal.domain.repository.QuizRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -34,6 +39,7 @@ data class OpenQuizResultUiModel(
     val wrongCount: Int,
     val unansweredCount: Int,
     val canRetake: Boolean,
+    val shareCardInput: ShareCardInput? = null,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -41,6 +47,7 @@ data class OpenQuizResultUiModel(
 class OpenQuizResultViewModel @Inject constructor(
     private val attemptRepository: AttemptRepository,
     private val quizRepository: QuizRepository,
+    private val profileRepository: ProfileRepository,
 ) : ViewModel() {
 
     private data class ResultIds(val quizId: String, val attemptId: String)
@@ -64,8 +71,9 @@ class OpenQuizResultViewModel @Inject constructor(
                     reviewFlow,
                     quizRepository.observeQuiz(ids.quizId),
                     attemptRepository.observeHistory(ids.quizId),
+                    profileRepository.currentProfile,
                     loadFlags,
-                ) { review, quiz, history, flags ->
+                ) { review, quiz, history, profile, flags ->
                     when {
                         flags.isLoading && review == null -> UiState.Loading
                         review == null && flags.error != null -> {
@@ -84,6 +92,27 @@ class OpenQuizResultViewModel @Inject constructor(
                             val canRetake = quiz != null &&
                                 quiz.status == QuizStatus.PUBLISHED &&
                                 (quiz.maxAttempts == null || history.size < quiz.maxAttempts)
+                            val shareInput = if (header.status != AttemptStatus.IN_PROGRESS) {
+                                ShareCardInput(
+                                    attemptId = ids.attemptId,
+                                    quizTitle = header.quizTitle,
+                                    subjectName = header.subjectName,
+                                    score = header.score,
+                                    total = header.total,
+                                    quizKind = QuizKind.OPEN,
+                                    status = header.status,
+                                    isReplay = header.isReplay,
+                                    countsForLeaderboard = false,
+                                    leaderboardVisibility = LeaderboardVisibility.NAMES,
+                                    rank = null,
+                                    rankedTotal = null,
+                                    answersUnlocked = true,
+                                    studentName = profile?.name,
+                                    showMyName = true,
+                                )
+                            } else {
+                                null
+                            }
 
                             UiState.Content(
                                 OpenQuizResultUiModel(
@@ -97,6 +126,7 @@ class OpenQuizResultViewModel @Inject constructor(
                                     wrongCount = wrong,
                                     unansweredCount = unanswered,
                                     canRetake = canRetake,
+                                    shareCardInput = shareInput,
                                 ),
                             )
                         }

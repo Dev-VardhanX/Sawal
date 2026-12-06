@@ -103,18 +103,13 @@ Order inside every step: database first, then data layer, then UI, then tests.
 - Implemented: Open/Live builder selector, schedule date/time pickers and live validation rules (`QuizRules`), live status badges (`Draft`/`Upcoming`/`Live now`/`Ended`/`Archived`), `TimeSource` + `ServerClock` offset, Student Home & Subject/Quiz Detail live sections + grace/unlock countdowns, Room v4 live metadata cache, `LiveQuizLobbyScreen`, `LiveQuizPlayerScreen`/`ViewModel` (immersive fullscreen, `FLAG_SECURE` + `FLAG_KEEP_SCREEN_ON`, Leave/forfeit Back dialog, 2s debounced focus-loss `log_violation`, `show_question` forward-only flow, immediate `save_answer` with backoff retry, 30s submit retry window, resume at `current_position` / auto-submit if deadline passed), `LiveQuizResultScreen` (withholding scores until `ends_at + 30s`), `LeaderboardScreen` (5s `STARTED`-lifecycle polling), and Open Quiz Player `Check` vs `Skip` fix + foreground `AuthSession.Loading` preservation fix.
 - Verified via unit tests (`FakeTimeSource`, `ServerClockTest`, `QuizRulesLiveTest`, `OpenQuizPlayerViewModelTest`, `LiveQuizPlayerViewModelTest`, `LeaderboardViewModelTest`, `AuthSessionViewModelTest`) and local-stack Android emulator smoke tests.
 
-**S9. Leaderboard and sharing**
-- Create: `get_leaderboard` screen with 5-second polling, grace-period ranking,
-  share result card, replay of an ended live quiz (untimed, unranked, answers
-  shown).
-- Done when: a student who joins inside the grace period is ranked; one who
-  joins later is not; replays never appear on the leaderboard.
+**S9. Faculty results, PDF download, and student share card**
+- Implemented in `supabase/migrations/20261206000015_quiz_results.sql` and Android UI/export layers: extended `get_quiz_results(quiz_id)` (ranks aligned with `get_leaderboard`, `in_progress` scores masked as NULL, no selected options/keys), added `get_quiz_summary(quiz_id)` (status/flag counts, ranked summary metrics, 5 score buckets) and `get_question_stats(quiz_id)` (submitted-only answer/correct/skip/option pick counts), extended `list_my_attempts` with rank/visibility metadata, wired `Results` button on quizzes with attempts (`SubjectDetail`), built `QuizResultsScreen` (summary cards, Compose Canvas bar chart, Live vs Practice/Replays vs Questions `<30%` tabs, search, sort, Flagged filter), pure A4 `QuizResultsPdfLayout` + `PdfDocument` exporter (`ACTION_CREATE_DOCUMENT` & `FileProvider` share), and `1080x1350` Canvas `StudentShareCardRenderer` (`"Show my name"` toggle, unlock & visibility gating on `OpenQuizResult`, `LiveQuizResult`, and `AttemptHistory`).
+- Verified by `supabase/tests/database/11_quiz_results.test.sql`, unit tests (`QuizResultsViewModelTest`, `QuizResultsPdfLayoutTest`, `ShareCardRulesTest`, `SubjectDetailViewModelTest`, `OpenQuizResultViewModelTest`, `LeaderboardViewModelTest`), and local-stack emulator smoke tests (including pulled 2-page PDF and `1080x1350` PNG checks).
 
-**S10. Faculty results**
-- Create: results screen with name, roll, section, score, time, violations;
-  replay attempts listed separately; PDF download.
-- Done when: a faculty member sees only their own quizzes' results; an admin
-  sees all; the PDF opens correctly on a phone.
+**S10. Google sign-in**
+- Add Google Sign-In OAuth / Credential Manager flow alongside email sign-in using the same `SupabaseAuthRepository` session/profile pipeline and role-based onboarding.
+- Done when: a student or faculty signs in with a Google account on a dev build, reaches onboarding/home cleanly, and existing email sign-in still passes.
 
 ### Week 4: import, polish, pilot
 

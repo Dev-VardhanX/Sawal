@@ -458,4 +458,53 @@
     <string name="duration_minutes_format">%1$d min</string>
     <string name="duration_seconds_format">%1$d sec</string>
     <string name="live_builder_violations_short_format">Max violations: %1$d · Grace: %2$d min</string>
+
+    <!-- Faculty quiz results, PDF export, and student share card (S9) -->
+    <string name="action_results">Results</string>
+    <string name="results_screen_title">Quiz results</string>
+    <string name="results_tab_live_attempts">Live attempts</string>
+    <string name="results_tab_practice_replays">Practice and replays</string>
+    <string name="results_tab_questions">Questions</string>
+    <string name="results_metric_attempted">Attempted</string>
+    <string name="results_metric_submitted">Submitted</string>
+    <string name="results_metric_average">Average</string>
+    <string name="results_metric_highest">Highest</string>
+    <string name="results_metric_lowest">Lowest</string>
+    <string name="results_metric_flagged">Flagged</string>
+    <string name="results_score_distribution">Score distribution</string>
+    <string name="results_search_hint">Search name or roll</string>
+    <string name="results_filter_flagged_only">Flagged only</string>
+    <string name="results_sort_rank">Rank</string>
+    <string name="results_sort_score">Score</string>
+    <string name="results_sort_name">Name</string>
+    <string name="results_sort_roll">Roll</string>
+    <string name="results_sort_time">Time</string>
+    <string name="results_download_pdf">Download PDF</string>
+    <string name="results_share_pdf">Share PDF</string>
+    <string name="results_privacy_note">Note: exported PDF files contain student names, roll numbers, and scores.</string>
+    <string name="results_pdf_saved_notice">PDF saved successfully.</string>
+    <string name="results_pdf_failed_error">Could not create PDF file. Please try again.</string>
+    <string name="results_no_attempts_title">No attempts yet</string>
+    <string name="results_no_attempts_message">No attempts match your current tab or filters.</string>
+    <string name="results_no_questions_message">No questions in this quiz.</string>
+    <string name="results_violations_badge_format">%1$d violation(s)</string>
+    <string name="results_rank_badge_format">#%1$d</string>
+    <string name="results_section_format">Sec %1$s</string>
+    <string name="results_score_percentage_format">%1$d/%2$d (%3$d%%)</string>
+    <string name="results_question_stats_summary_format">%1$d%% correct · %2$d answered · %3$d skipped</string>
+    <string name="results_question_low_accuracy_badge">Below 30% accuracy</string>
+    <string name="results_option_picks_format">%1$s: %2$d</string>
+    <string name="results_export_generating">Generating file…</string>
+    <string name="results_anonymous_student">Unnamed student</string>
+    <string name="results_replay_badge">Replay</string>
+    <string name="results_unranked_badge">Unranked</string>
+    <string name="results_in_progress_score">—</string>
+
+    <string name="action_share_result">Share result</string>
+    <string name="share_card_dialog_title">Share result</string>
+    <string name="share_card_show_name_toggle">Show my name</string>
+    <string name="share_card_share_button">Share</string>
+    <string name="share_card_generating">Generating image…</string>
+    <string name="share_card_failed_error">Could not generate share card image.</string>
+    <string name="share_card_rank_format">Rank %1$s</string>
 </resources>

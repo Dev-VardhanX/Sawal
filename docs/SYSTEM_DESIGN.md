@@ -150,9 +150,11 @@ Notes:
 | `submit_attempt(attempt_id, forfeit default false)` | attempt owner | Grades on the server (`submitted` or `forfeited`); rejects live attempts after `deadline + 30 seconds`. |
 | `check_answer(attempt_id, question_id, option_id)` | attempt owner | Returns correct or wrong plus explanation for an `in_progress` attempt. Only for open quizzes or live replays after `ends_at + 30 seconds` (and blocked while question belongs to any live quiz not past `ends_at + 30 seconds`). |
 | `get_attempt_review(attempt_id)` | attempt owner | Returns full ordered review after submission once unlocked (open immediately; live only after `ends_at + 30 seconds` for all roles); preserves removed questions. |
-| `list_my_attempts(quiz_id default null)` | active user | Lists caller's attempts newest first with `can_review` aligned to `ends_at + 30 seconds`. |
+| `list_my_attempts(quiz_id default null)` | active user | Lists caller's attempts newest first with `can_review` aligned to `ends_at + 30 seconds` plus `counts_for_leaderboard`, `leaderboard_visibility`, `rank`, and `ranked_total` for share cards. |
 | `get_leaderboard(quiz_id)` | active user | Top 50 ranked live attempts plus the caller's own row and true rank (even if outside top 50); respects `leaderboard_visibility` (`hidden` returns 0 rows). |
-| `get_quiz_results(quiz_id)` | quiz owner, admin | All attempts with name, roll, section, score, time, violations, flags. |
+| `get_quiz_results(quiz_id)` | quiz owner, admin | One row per attempt (`kind`, `status`, `score` NULL if `in_progress`, `percentage`, `time_taken_sec`, `violations`, `counts_for_leaderboard`, and `rank` matching `get_leaderboard`); no selected options or answer keys. |
+| `get_quiz_summary(quiz_id)` | quiz owner, admin | Attempt counts by status/flag, average/highest/lowest score among submitted ranked attempts (or submitted attempts for open quizzes), and 5 score distribution buckets (`0-19%`..`80-100%`). |
+| `get_question_stats(quiz_id)` | quiz owner, admin | Per-question stats across submitted attempts in quiz order: `answered_count`, `correct_count`, `skipped_count`, `percent_correct`, and per-option pick counts without answer keys. |
 
 ## 7. Main flows
 
@@ -258,9 +260,10 @@ app/src/main/java/<package>/
   feature/
     auth/        sign-in, role choice, profile completion, faculty pending screen
     browse/      subjects, units, quiz lists
-    quiz/        open quiz player, live quiz player, results, review, history
-    leaderboard/ live leaderboard, share result card
-    faculty/     subjects and units, question form, import, quiz builder, results
+    quiz/        open/live players, lobby, results, review, history, share card renderer
+    results/     faculty/admin quiz results analytics, score chart, A4 PDF layout & renderer
+    leaderboard/ live leaderboard
+    faculty/     subjects and units, question form, import, quiz builder
     admin/       faculty approvals, remove content, roles, fix profiles
   navigation/  role-based nav graph
 ```
@@ -272,7 +275,7 @@ Admin approvals, Admin manage users.
 
 ## 10. Caching (speed only)
 
-- Room (`SawalDatabase` v4) caches: subjects, units, quiz summaries (including live schedule/visibility metadata), question text and options for open quizzes, and attempt history. No live quiz question content, answer keys, or pre-unlock scores are cached.
+- Room (`SawalDatabase` v5) caches: subjects, units, quiz summaries (including live schedule/visibility metadata and `has_attempts`), question text and options for open quizzes, and attempt history (with rank/visibility share metadata). No live quiz question content, answer keys, or pre-unlock scores are cached.
 - Screens read from Room and refresh from the network in the background.
   Use `updated_at` to fetch only changes.
 - Never cache answer keys, correct options, or explanations of an unfinished
@@ -284,11 +287,9 @@ Admin approvals, Admin manage users.
 
 ## 11. Results, sharing, export
 
-- Students: a Share result card (an image generated on the device, shared
-  through the normal share sheet). No public web link in v1.
-- Faculty: Download results as PDF (Android `PdfDocument`) with name, roll,
-  section, score, rank, time, violations. An Excel-ready file comes later.
-- Replay attempts are saved but listed separately from live results.
+- Students: a `1080x1350` PNG Share result card generated on-device with Android Canvas (Sawal brand, quiz title, subject, score, percentage, `#rank of total` only when ranked and leaderboard is not `hidden`, optional name via `"Show my name"` toggle, zero questions/answers), shared through the system share sheet using `FileProvider` cache storage. Available immediately for open quizzes and strictly after `ends_at + 30 seconds` unlock for live quizzes.
+- Faculty and admins: Results analytics screen (`Results` button on quizzes with attempts) with summary cards, 5-bucket Canvas bar chart, `Live attempts` / `Practice and replays` / `Questions` tabs (`<30%` low-accuracy highlight), search, sort, `Flagged only` filter, and A4 PDF export (pure paginated layout using `PdfDocument`, repeated headers on continuation pages, `Page n of m`, footer `Generated by Sawal on <date>`, saved via `ACTION_CREATE_DOCUMENT` or shared via `FileProvider`).
+- Replay attempts are saved and listed separately from ranked live results.
 
 ## 12. Auth and onboarding
 
