@@ -234,6 +234,59 @@
     <string name="action_start_coming_soon">Coming soon</string>
     <string name="student_quiz_coming_soon_note">Starting and playing open quizzes will arrive in the next update.</string>
 
+    <!-- Open quiz play, result, review & history (S7) -->
+    <string name="label_attempts_used">Attempts used</string>
+    <string name="attempts_used_unlimited_format">%1$d used · Unlimited</string>
+    <string name="attempts_used_limited_format">%1$d of %2$d used</string>
+    <string name="action_start_quiz">Start quiz</string>
+    <string name="action_resume_quiz">Resume quiz</string>
+    <string name="section_past_attempts">Your attempts</string>
+
+    <string name="player_progress_format">Question %1$d of %2$d</string>
+    <string name="action_leave">Leave</string>
+    <string name="dialog_leave_quiz_title">Leave quiz?</string>
+    <string name="dialog_leave_quiz_message">Your checked answers are already saved. You can resume this attempt anytime.</string>
+    <string name="action_stay">Stay</string>
+    <string name="action_check_answer">Check</string>
+    <string name="action_skip_question">Skip</string>
+    <string name="action_next_question">Next</string>
+    <string name="action_finish_quiz">Finish</string>
+    <string name="feedback_correct">Correct!</string>
+    <string name="feedback_wrong">Incorrect</string>
+    <string name="feedback_saved_answered">Answer saved</string>
+    <string name="label_explanation_heading">Explanation</string>
+
+    <string name="result_screen_title">Quiz result</string>
+    <string name="result_score_format">%1$d / %2$d</string>
+    <string name="result_percentage_format">%1$d%%</string>
+    <string name="result_correct_label">Correct</string>
+    <string name="result_wrong_label">Wrong</string>
+    <string name="result_unanswered_label">Unanswered</string>
+    <string name="action_review_mistakes">Review mistakes</string>
+    <string name="action_retake_quiz">Retake</string>
+    <string name="action_done">Done</string>
+
+    <string name="review_screen_title">Review</string>
+    <string name="review_show_all_toggle">Show all questions</string>
+    <string name="review_mistakes_empty_title">All answers correct</string>
+    <string name="review_mistakes_empty_message">You did not miss or skip any questions. Toggle Show all to review every question.</string>
+    <string name="review_status_correct">Correct</string>
+    <string name="review_status_wrong">Wrong</string>
+    <string name="review_status_skipped">Skipped</string>
+    <string name="badge_question_removed">Removed from bank</string>
+    <string name="badge_your_answer">Your choice</string>
+    <string name="badge_correct_answer">Correct answer</string>
+
+    <string name="action_history">History</string>
+    <string name="history_screen_title">Attempt history</string>
+    <string name="history_empty_title">No attempts yet</string>
+    <string name="history_empty_message">Complete a quiz to see your scores and reviews here.</string>
+    <string name="attempt_status_in_progress">In progress</string>
+    <string name="attempt_status_submitted">Submitted</string>
+    <string name="attempt_status_auto_submitted">Auto-submitted</string>
+    <string name="attempt_status_forfeited">Forfeited</string>
+    <string name="history_review_locked_notice">Answers will unlock after this quiz ends.</string>
+
     <!-- Validation & mapped errors -->
     <string name="error_invalid_email">Enter a valid email address.</string>
     <string name="error_password_too_short">Password must be at least 8 characters.</string>
@@ -296,6 +349,10 @@
     <string name="error_time_limit_exceeded">Time limit exceeded. Your submission could not be accepted.</string>
     <string name="error_already_attempted">You have already attempted this live quiz.</string>
     <string name="error_answers_locked">Answers will be available after the live quiz ends.</string>
+    <string name="error_no_attempts_left">You have used all allowed attempts for this quiz.</string>
+    <string name="error_quiz_not_available">This quiz is no longer available.</string>
+    <string name="error_attempt_not_in_progress">This attempt has already been finished.</string>
+    <string name="error_attempt_not_submitted">Finish and submit this attempt before reviewing answers.</string>
     <string name="error_rate_limited">Too many requests. Please wait a moment and try again.</string>
     <string name="error_server">Server error. Please try again in a moment.</string>
     <string name="error_invalid_input">Please check your input and try again.</string>

@@ -41,6 +41,10 @@ import com.devvardhan.sawal.feature.home.FacultyHomeScreen
 import com.devvardhan.sawal.feature.home.StudentHomeScreen
 import com.devvardhan.sawal.feature.questions.QuestionFormRouteScreen
 import com.devvardhan.sawal.feature.questions.UnitQuestionsRouteScreen
+import com.devvardhan.sawal.feature.quiz.AttemptHistoryRouteScreen
+import com.devvardhan.sawal.feature.quiz.AttemptReviewRouteScreen
+import com.devvardhan.sawal.feature.quiz.OpenQuizPlayerRouteScreen
+import com.devvardhan.sawal.feature.quiz.OpenQuizResultRouteScreen
 import com.devvardhan.sawal.feature.quiz.QuizBuilderRouteScreen
 import com.devvardhan.sawal.feature.quiz.StudentQuizDetailRouteScreen
 import com.devvardhan.sawal.feature.subjects.SubjectDetailRouteScreen
@@ -119,6 +123,9 @@ fun SawalNavHost(
                     profile = active.profile,
                     onSubjectClick = { subjectId ->
                         navController.navigate(SubjectDetailRoute(subjectId))
+                    },
+                    onHistoryClick = {
+                        navController.navigate(AttemptHistoryRoute)
                     },
                     onSignOut = authSessionViewModel::signOut,
                 )
@@ -249,6 +256,72 @@ fun SawalNavHost(
                 StudentQuizDetailRouteScreen(
                     quizId = route.quizId,
                     onBack = { navController.popBackStack() },
+                    onStartOrResume = { qid ->
+                        navController.navigate(OpenQuizPlayerRoute(quizId = qid))
+                    },
+                    onOpenReview = { attemptId ->
+                        navController.navigate(AttemptReviewRoute(attemptId = attemptId))
+                    },
+                )
+            }
+        }
+        composable<OpenQuizPlayerRoute> { backStackEntry ->
+            val active = sessionUiState.authState as? AuthState.Active
+            if (active != null) {
+                val route = backStackEntry.toRoute<OpenQuizPlayerRoute>()
+                OpenQuizPlayerRouteScreen(
+                    quizId = route.quizId,
+                    onBack = { navController.popBackStack() },
+                    onNavigateToResult = { qid, attemptId ->
+                        navController.navigate(OpenQuizResultRoute(quizId = qid, attemptId = attemptId)) {
+                            popUpTo(OpenQuizPlayerRoute(quizId = qid)) { inclusive = true }
+                        }
+                    },
+                )
+            }
+        }
+        composable<OpenQuizResultRoute> { backStackEntry ->
+            val active = sessionUiState.authState as? AuthState.Active
+            if (active != null) {
+                val route = backStackEntry.toRoute<OpenQuizResultRoute>()
+                OpenQuizResultRouteScreen(
+                    quizId = route.quizId,
+                    attemptId = route.attemptId,
+                    onReviewMistakes = { attemptId ->
+                        navController.navigate(AttemptReviewRoute(attemptId = attemptId))
+                    },
+                    onRetake = { qid ->
+                        navController.navigate(OpenQuizPlayerRoute(quizId = qid)) {
+                            popUpTo(OpenQuizResultRoute(quizId = qid, attemptId = route.attemptId)) {
+                                inclusive = true
+                            }
+                        }
+                    },
+                    onDone = { navController.popBackStack() },
+                )
+            }
+        }
+        composable<AttemptReviewRoute> { backStackEntry ->
+            val active = sessionUiState.authState as? AuthState.Active
+            if (active != null) {
+                val route = backStackEntry.toRoute<AttemptReviewRoute>()
+                AttemptReviewRouteScreen(
+                    attemptId = route.attemptId,
+                    onBack = { navController.popBackStack() },
+                )
+            }
+        }
+        composable<AttemptHistoryRoute> {
+            val active = sessionUiState.authState as? AuthState.Active
+            if (active != null) {
+                AttemptHistoryRouteScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenReview = { attemptId ->
+                        navController.navigate(AttemptReviewRoute(attemptId = attemptId))
+                    },
+                    onResumeOpenQuiz = { qid ->
+                        navController.navigate(OpenQuizPlayerRoute(quizId = qid))
+                    },
                 )
             }
         }

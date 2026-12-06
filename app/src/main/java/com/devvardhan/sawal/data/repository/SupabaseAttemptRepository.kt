@@ -61,7 +61,7 @@ class SupabaseAttemptRepository @Inject constructor(
 
             val remote = supabaseClient.get().postgrest
                 .rpc(function = "list_my_attempts", parameters = payload)
-                .decodeList<AttemptHistoryDto>()
+                .decodeAs<List<AttemptHistoryDto>>()
 
             val entities = remote.map { it.toEntity() }
             if (quizId == null) {

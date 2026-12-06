@@ -154,3 +154,48 @@ data class DeleteQuizRequest(
     @SerialName("quiz_id")
     val quizId: String,
 )
+
+@Serializable
+data class StartAttemptRequest(
+    @SerialName("quiz_id")
+    val quizId: String,
+)
+
+@Serializable
+data class SaveAnswerRequest(
+    @SerialName("attempt_id")
+    val attemptId: String,
+    @SerialName("question_id")
+    val questionId: String,
+    @SerialName("selected_option_ids")
+    val selectedOptionIds: List<String>,
+)
+
+@Serializable
+data class CheckAnswerRequest(
+    @SerialName("attempt_id")
+    val attemptId: String,
+    @SerialName("question_id")
+    val questionId: String,
+    @SerialName("option_id")
+    val optionId: String,
+)
+
+@Serializable
+data class SubmitAttemptRequest(
+    @SerialName("attempt_id")
+    val attemptId: String,
+    val forfeit: Boolean,
+)
+
+@Serializable
+data class GetAttemptReviewRequest(
+    @SerialName("attempt_id")
+    val attemptId: String,
+)
+
+@Serializable
+data class ListMyAttemptsRequest(
+    @SerialName("quiz_id")
+    val quizId: String?,
+)

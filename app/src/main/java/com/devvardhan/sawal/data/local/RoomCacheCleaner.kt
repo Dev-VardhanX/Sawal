@@ -16,6 +16,7 @@ class RoomCacheCleaner @Inject constructor(
     override suspend fun clearAll() {
         withContext(dispatchers.io) {
             database.withTransaction {
+                database.attemptHistoryDao().deleteAll()
                 database.quizDao().deleteAll()
                 database.unitDao().deleteAll()
                 database.subjectDao().deleteAll()
