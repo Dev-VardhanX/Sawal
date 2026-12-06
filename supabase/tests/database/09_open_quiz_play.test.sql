@@ -303,7 +303,7 @@ select throws_ok(
 
 -- End the live fixture quiz before testing review/submit cleanly
 reset role;
-update public.quizzes set ends_at = now() - interval '1 minute' where id = '33333333-3333-3333-3333-333333333999';
+update public.quizzes set starts_at = now() - interval '10 minutes', ends_at = now() - interval '1 minute' where id = '33333333-3333-3333-3333-333333333999';
 
 -- 10. get_attempt_review denied while attempt is still in_progress
 set local role authenticated;
