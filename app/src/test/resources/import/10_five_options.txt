@@ -1,0 +1,15 @@
+1. Which port number does HTTPS use by default?
+A) 21
+B) 25
+C) 80
+D) 443
+E) 8080
+Ans: D
+
+2. Which of these is a NoSQL database?
+A) PostgreSQL
+B) MySQL
+C) SQLite
+D) MongoDB
+E) MariaDB
+Ans: D

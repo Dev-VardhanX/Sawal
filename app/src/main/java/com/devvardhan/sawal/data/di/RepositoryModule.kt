@@ -1,6 +1,8 @@
 package com.devvardhan.sawal.data.di
 
 import com.devvardhan.sawal.data.auth.AndroidGoogleCredentialClient
+import com.devvardhan.sawal.data.importer.AndroidImportSourceReader
+import com.devvardhan.sawal.data.importer.FileImportDraftStore
 import com.devvardhan.sawal.data.local.RoomCacheCleaner
 import com.devvardhan.sawal.data.remote.SupabaseQuestionImageStorage
 import com.devvardhan.sawal.data.repository.SupabaseAttemptRepository
@@ -11,6 +13,10 @@ import com.devvardhan.sawal.data.repository.SupabaseQuizRepository
 import com.devvardhan.sawal.data.repository.SupabaseSubjectRepository
 import com.devvardhan.sawal.data.repository.SupabaseUnitRepository
 import com.devvardhan.sawal.domain.auth.CredentialStateManager
+import com.devvardhan.sawal.domain.importer.ImportDraftStore
+import com.devvardhan.sawal.domain.importer.ImportSourceReader
+import com.devvardhan.sawal.domain.importer.QuestionExtractor
+import com.devvardhan.sawal.domain.importer.RuleBasedQuestionExtractor
 import com.devvardhan.sawal.domain.repository.AttemptRepository
 import com.devvardhan.sawal.domain.repository.AuthRepository
 import com.devvardhan.sawal.domain.repository.LocalCacheCleaner
@@ -65,6 +71,18 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindCredentialStateManager(impl: AndroidGoogleCredentialClient): CredentialStateManager
+
+    @Binds
+    @Singleton
+    abstract fun bindImportSourceReader(impl: AndroidImportSourceReader): ImportSourceReader
+
+    @Binds
+    @Singleton
+    abstract fun bindImportDraftStore(impl: FileImportDraftStore): ImportDraftStore
+
+    @Binds
+    @Singleton
+    abstract fun bindQuestionExtractor(impl: RuleBasedQuestionExtractor): QuestionExtractor
 
     @Binds
     @Singleton

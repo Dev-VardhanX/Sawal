@@ -22,3 +22,6 @@ google-services.json
 *.jks
 *.keystore
 secrets.*
+
+# Local teacher files for import testing (never commit)
+local-samples/

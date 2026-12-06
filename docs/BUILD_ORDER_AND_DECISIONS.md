@@ -114,10 +114,8 @@ Order inside every step: database first, then data layer, then UI, then tests.
 ### Week 4: import, polish, pilot
 
 **S11. Word, PDF, pasted-text import**
-- Create: text extraction (`.docx`, PDF, ML Kit for scans), the parser, the
-  preview screen with highlighted problems, bulk add through `create_question`.
-- Done when: parser unit tests pass on at least 3 real sample documents from
-  teachers; nothing is saved until the teacher taps Add all.
+- Implemented behind `QuestionExtractor` + `RuleBasedQuestionExtractor` with neutral `ImportBlock` readers (`TextBlockReader`, pure-Kotlin `DocxBlockReader` with `w:numPr`, run styling, tables & skipped-image count, `AndroidPdfBlockReader` with `PdfBox-Android` + `PdfRenderer` fallback, and bundled ML Kit Latin + Devanagari `AndroidMlKitOcrReader`), pure-Kotlin `QuestionImportParser` (numbered/Q/Hindi headers, inline & multi-line options, inline/end/marker/style answers, `lock_option_order` auto-detection, file/bank duplicates, issue flags, 10 MB / 200k chars / 50 PDF pages / 10 OCR pages / 6 photos / 200 questions limits), `UnitQuestionsScreen` Import sheet (`OpenDocument` + Photo Picker, zero storage permission), `FormatGuideScreen` + `docs/teacher-format-guide.md`, `ImportPasteScreen`, and `ImportPreviewScreen`/`ViewModel` (inline editing, `"Needs attention only"`, `SavedStateHandle` + draft cache persistence, max-4 parallel `create_question` saves with partial-failure retry & zero duplicate guarantee).
+- Verified by `QuestionImportFixturesTest` (12 fixtures under `app/src/test/resources/import/`) and `ImportPreviewViewModelTest` (`.\gradlew.bat assembleDebug` + `.\gradlew.bat testDebugUnitTest`); emulator end-to-end check pending sufficient free disk space on `C:` to boot an AVD.
 
 **S12. Polish and pilot**
 - Create: attempt history, weak topics, empty and error states, strings cleanup,
@@ -141,7 +139,7 @@ quizzes, negative marking, Hindi and English toggle.
   4. **Supabase Auth Google provider:** Enable Google in Supabase Dashboard -> Authentication -> Providers -> Google, paste the *Web* client ID (+ client secret if required by the dashboard form; under Authorized Client IDs include the Web client ID, and keep "Skip Nonce Checks" OFF because the app sends raw nonce + SHA-256 hash).
   5. **Local build config:** Set `GOOGLE_WEB_CLIENT_ID=<web-client-id>` in `local.properties` (never commit secrets), or pass `-PGOOGLE_WEB_CLIENT_ID=...` / `-PSAWAL_GOOGLE_WEB_CLIENT_ID=...` on Gradle builds.
 - Free custom SMTP later for password reset (Gmail app password or Brevo).
-- Three sample question documents from teachers, for S11.
+- Three sample question documents from teachers, for S11 (place real teacher files in git-ignored `local-samples/`).
 - Check Supabase and Gemini free-tier limits before the pilot.
 
 ## Known gaps

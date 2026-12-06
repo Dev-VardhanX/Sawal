@@ -513,4 +513,72 @@
     <string name="share_card_generating">Generating image…</string>
     <string name="share_card_failed_error">Could not generate share card image.</string>
     <string name="share_card_rank_format">Rank %1$s</string>
+
+    <!-- Question importer (S11) -->
+    <string name="action_import">Import</string>
+    <string name="import_source_sheet_title">Import questions</string>
+    <string name="import_source_paste">Paste text</string>
+    <string name="import_source_docx">Word file (.docx)</string>
+    <string name="import_source_pdf">PDF document</string>
+    <string name="import_source_photos">Photos of a page</string>
+    <string name="import_source_guide">Format guide</string>
+
+    <string name="import_paste_title">Paste questions</string>
+    <string name="import_paste_hint">Paste MCQs here (numbered questions, A–D options, Ans: B or answer key at the bottom)…</string>
+    <string name="import_paste_char_limit_format">%1$d / 200,000 characters</string>
+    <string name="import_paste_empty_error">Paste question text before continuing.</string>
+    <string name="import_parse_button">Parse questions</string>
+
+    <string name="format_guide_title">Import format guide</string>
+    <string name="format_guide_sample_heading">Sample format</string>
+    <string name="format_guide_copy_sample">Copy sample</string>
+    <string name="format_guide_copied_notice">Sample copied to clipboard.</string>
+    <string name="format_guide_tips_heading">Tips for best results</string>
+    <string name="format_guide_sample_text">1. Which data structure uses FIFO order?\nA) Stack\nB) Queue\nC) Tree\nD) Graph\nAns: B\nExplanation: Queues insert at rear and remove from front.\n\nQ2. Which scheduling algorithm may cause starvation?\n(a) FCFS  (b) Round Robin  (c) Priority  (d) Both (a) and (b)\nAnswer: C\n\n3. भारत की राजधानी क्या है?\nA) मुंबई\nB) नई दिल्ली\nC) कोलकाता\nD) चेन्नई\nउत्तर: B</string>
+    <string name="format_guide_tips_text">• Question starts: Q1., 1., 1), (1), Question 1.\n• Options: A) a. (A) (a) or 1) — one per line or several on one line.\n• Word (.docx): automatic numbered lists (questions at level 1, options at level 2), tables with Question / Option A–D / Answer / Explanation columns, or bold / underline / highlight / colored text on the correct option all work.\n• Answers: Ans: B, Answer: (b), *, ✓, (correct), or an Answer Key section (1-B 2-C) at the end.\n• Smart lock: options like \"All of the above\", \"None of the above\", \"Both A and B\" (or Hindi equivalents) automatically lock option order.\n• Limits: files up to 10 MB, pasted text up to 200,000 chars, PDF text up to 50 pages, OCR up to 10 pages or 6 photos, up to 200 questions per import.</string>
+
+    <string name="import_preview_title">Review import</string>
+    <string name="import_summary_format">%1$d found, %2$d ready, %3$d need attention</string>
+    <string name="import_images_skipped_format">%1$d image(s) skipped from file — add question images manually later if needed.</string>
+    <string name="import_warning_pasted_truncated">Input exceeded 200,000 characters and was trimmed.</string>
+    <string name="import_warning_pdf_pages_truncated">PDF exceeded 50 pages; only the first 50 pages were read.</string>
+    <string name="import_warning_ocr_pages_truncated">OCR reached the 10-page limit; remaining image pages were skipped.</string>
+    <string name="import_warning_photos_truncated">Only the first 6 selected photos were processed.</string>
+    <string name="import_warning_questions_capped">Only the first 200 parsed questions were kept.</string>
+    <string name="import_filter_needs_attention">Needs attention only</string>
+    <string name="import_empty_title">No questions detected</string>
+    <string name="import_empty_message">Could not detect MCQ questions in that source. Check the Format guide and try again.</string>
+    <string name="import_empty_filter_message">No questions need attention right now.</string>
+    <string name="import_source_text_toggle_show">Show source text</string>
+    <string name="import_source_text_toggle_hide">Hide source text</string>
+    <string name="import_card_title_format">Question %1$d</string>
+    <string name="import_include_checkbox">Include</string>
+    <string name="import_blocked_hint">Fix blocking issues to include</string>
+    <string name="import_cd_delete_card">Delete question from import</string>
+    <string name="import_option_label_format">Option %1$s</string>
+    <string name="import_add_option">Add option</string>
+    <string name="import_lock_option_order">Lock option order</string>
+    <string name="import_add_questions_format">Add %1$d questions</string>
+    <string name="import_add_one_question">Add 1 question</string>
+    <string name="import_retry_failed_format">Retry (%1$d remaining)</string>
+    <string name="import_saving_progress_format">Saving %1$d of %2$d…</string>
+    <string name="import_stop_saving">Stop</string>
+    <string name="import_discard_title">Discard import?</string>
+    <string name="import_discard_message">Unsaved imported questions and edits will be lost.</string>
+    <string name="import_discard_confirm">Discard</string>
+    <string name="import_added_success_format">Added %1$d questions</string>
+    <string name="import_added_one_success">Added 1 question</string>
+    <string name="import_partial_failure_notice">Some questions failed to save. Successful ones were added; retry the remaining cards below.</string>
+
+    <string name="import_issue_empty_question">Empty question</string>
+    <string name="import_issue_missing_answer">Missing answer</string>
+    <string name="import_issue_ambiguous_answer">Ambiguous or multiple answers</string>
+    <string name="import_issue_fewer_options">Fewer than 2 options</string>
+    <string name="import_issue_more_options">More than 4 options</string>
+    <string name="import_issue_too_long">Text exceeds limit</string>
+    <string name="import_issue_dup_file">Duplicate in file</string>
+    <string name="import_issue_dup_bank">Duplicate in subject bank</string>
+
+    <string name="error_import_file_too_large">File is larger than the 10 MB limit.</string>
+    <string name="error_import_invalid_file">Could not read the selected file. Make sure it is a valid .docx, PDF, or image.</string>
 </resources>

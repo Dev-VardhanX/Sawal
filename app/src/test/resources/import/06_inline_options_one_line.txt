@@ -1,0 +1,10 @@
+Q1. Which HTTP method is idempotent?
+A) POST  B) PUT  C) CONNECT  D) PATCH  Ans: B
+
+Q2. Which protocol translates domain names to IP addresses? (a) DHCP (b) ARP (c) DNS (d) ICMP
+Answer: C
+
+(3) Which layer of the OSI model handles end-to-end reliability?
+A) Physical  B) Data Link
+C) Network  D) Transport
+Ans: D

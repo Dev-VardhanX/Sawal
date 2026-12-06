@@ -1,0 +1,20 @@
+Question 1: A deadlock occurs when processes wait cyclically for resources held by each other.
+Which condition is NOT a Coffman deadlock condition?
+• a. Mutual exclusion
+• b. Hold and wait
+• c. Starvation ✓
+• d. Circular wait
+Ans explanation: Starvation is indefinite postponement, whereas Coffman conditions define deadlock.
+
+(2) Which SQL command removes a table and its schema permanently?
+1) DELETE
+2) TRUNCATE
+3) *DROP
+4) ALTER
+Sol: DROP deletes both data and table metadata.
+
+Q.3 What is the default subnet mask of a Class C IPv4 address?
+(A) 255.0.0.0
+(B) 255.255.0.0
+(C) 255.255.255.0 (correct)
+(D) 255.255.255.255

@@ -1,0 +1,29 @@
+1. Which CPU scheduling algorithm guarantees no starvation for ready processes?
+A) Priority Scheduling
+B) Shortest Job First
+C) Round Robin
+D) Multilevel Queue
+Ans: C
+Explanation: Round Robin gives every process a fixed time quantum in cyclic order.
+
+2. Which of the following page replacement algorithms can suffer from Belady's anomaly?
+A) Optimal
+B) LRU
+C) FIFO
+D) Clock
+Answer: (c)
+Sol: Increasing frames can increase page faults under FIFO.
+
+3. Which IPC mechanisms are supported in POSIX systems?
+A) Pipes
+B) Message queues
+C) Shared memory
+D) All of the above
+Correct answer: D
+
+4. Which scheduling policy is preemptive by nature?
+A) FCFS
+B) Non-preemptive SJF
+C) Round Robin
+D) Both A and B
+Ans- 3

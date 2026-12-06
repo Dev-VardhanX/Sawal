@@ -227,16 +227,12 @@ negative marking.
    explanation, unit, optional image on the question and options, optional
    per-question time limit, `lock_option_order`. Goes through `create_question`.
    Questions are live immediately.
-2. **Word, PDF, pasted text (week 4, no AI):** on the device only.
-   - `.docx`: unzip, read `word/document.xml`, read bold or underline runs as a
-     hint for the correct option.
-   - PDF with text: PdfBox-Android. Scans or photos: ML Kit text recognition
-     (lower accuracy).
-   - Parser: numbered questions; options like `A)`, `a.`, `(A)`; answer line such
-     as `Ans: B` or an answer list at the end.
-   - A preview screen shows each question as a card. Uncertain ones are
-     highlighted (usually a missing correct answer). The teacher fixes them and
-     taps Add all, which calls `create_question` for each.
+2. **Word, PDF, photos, pasted text (week 4, no AI):** on the device only (`ImportSourceReader` -> neutral `ImportBlock`s -> pluggable `QuestionExtractor` / `RuleBasedQuestionExtractor` -> `QuestionImportParser` -> `ImportPreviewScreen` -> batch `create_question` capped at 4 concurrent calls). File contents never leave the phone and are never logged; only confirmed questions are saved.
+   - **Limits:** files up to `10 MB`, pasted text up to `200,000` characters, PDF text up to `50` pages, OCR up to `10` pages or `6` photos, and up to `200` questions per import.
+   - **`.docx` (`DocxBlockReader`):** unzips `word/document.xml` (no Apache POI), preserves bold/underline/highlight/colored text run flags as correct-answer hints, reconstructs Word auto-numbered lists (`w:numPr` `ilvl 0` = question, `ilvl 1` = option), parses tables with `Question`/`Option A–D`/`Answer`/`Explanation` columns (in any order with synonyms), and skips/counts embedded images.
+   - **PDF (`AndroidPdfBlockReader`):** `PdfBox-Android` (initialized once in `SawalApplication`) for text layers; falls back per low-text page to `PdfRenderer` + ML Kit OCR (`10` pages max).
+   - **Photos & scans (`AndroidMlKitOcrReader`):** bundled on-device ML Kit text recognition (Latin + Devanagari, no storage permission — system `OpenDocument` and Photo Picker).
+   - **Parser & Preview:** recognizes `Q1`/`1.`/`1)`/`(1)`/`Question 1`/Hindi `प्र. 1`/`प्रश्न 1`, `A)`/`a.`/`(A)`/`1)` & single-line inline options, multi-line text, inline `Ans:` / end answer keys / `*` / `✓` / `(correct)` / Word styles, Hindi text, auto-sets `lock_option_order` on `"All of the above"` / `"None of the above"` / `"Both A and B"` (+ Hindi equivalents), detects duplicates in file and subject bank, highlights blocking vs warning issues, persists edits in `SavedStateHandle` + cache snapshot, and handles partial-failure retries without creating duplicates. See [teacher-format-guide.md](teacher-format-guide.md).
 3. **AI import (later, optional):** extracted text goes to a free-tier model
    through a Supabase Edge Function, returns structured JSON, and uses the same
    preview screen. Do not build this until asked.
@@ -263,7 +259,8 @@ app/src/main/java/<package>/
     quiz/        open/live players, lobby, results, review, history, share card renderer
     results/     faculty/admin quiz results analytics, score chart, A4 PDF layout & renderer
     leaderboard/ live leaderboard
-    faculty/     subjects and units, question form, import, quiz builder
+    faculty/     subjects and units, question form, quiz builder
+    importer/    paste, format guide, preview & batch save UI
     admin/       faculty approvals, remove content, roles, fix profiles
   navigation/  role-based nav graph
 ```
@@ -271,6 +268,7 @@ app/src/main/java/<package>/
 Screens (v1): Sign-in, Role choice, Student profile, Faculty pending, Home,
 Browse, Open quiz, Live quiz lobby and player, Result, Review, Leaderboard,
 Faculty home, Subject and unit editor, Question form, Quiz builder, Quiz results,
+Import paste, Format guide, Import preview,
 Admin approvals, Admin manage users.
 
 ## 10. Caching (speed only)
