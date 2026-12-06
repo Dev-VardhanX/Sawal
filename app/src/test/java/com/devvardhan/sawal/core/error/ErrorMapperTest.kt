@@ -2,6 +2,8 @@ package com.devvardhan.sawal.core.error
 
 import com.devvardhan.sawal.R
 import com.devvardhan.sawal.core.util.UiText
+import com.devvardhan.sawal.domain.image.ImageTooLargeException
+import com.devvardhan.sawal.domain.image.InvalidImageException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -121,6 +123,22 @@ class ErrorMapperTest {
         assertEquals(
             UiText.Resource(R.string.error_forbidden),
             ErrorMapper.mapHttpError(403, "new row violates row-level security policy"),
+        )
+        assertEquals(
+            UiText.Resource(R.string.error_question_time_limit_range),
+            ErrorMapper.mapHttpError(400, "Per-question time limit must be between 5 and 600 seconds"),
+        )
+        assertEquals(
+            UiText.Resource(R.string.error_invalid_image_path),
+            ErrorMapper.mapHttpError(400, "Question image_url must be a relative storage path, not a URL"),
+        )
+        assertEquals(
+            UiText.Resource(R.string.error_invalid_image),
+            ErrorMapper.map(InvalidImageException()),
+        )
+        assertEquals(
+            UiText.Resource(R.string.error_image_too_large),
+            ErrorMapper.map(ImageTooLargeException()),
         )
     }
 

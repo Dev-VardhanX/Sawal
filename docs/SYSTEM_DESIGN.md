@@ -86,6 +86,12 @@ Notes:
 - `subjects.branch` is trimmed and whitespace-collapsed on write; active subjects
   are unique on `(lower(branch), semester, lower(name))` where `archived = false`;
   `units` are unique on `(subject_id, lower(name))`.
+- `quiz_questions.body` may be `null` when `image_url` is set (image-only question);
+  `quiz_questions.time_limit_sec` is `5..600` seconds; `quiz_answer_keys.explanation`
+  is at most `1000` characters.
+- Both `quiz_questions.image_url` and `quiz_options.image_url` store only the
+  relative Storage object path (`{user_id}/{uuid}.{ext}`) inside bucket
+  `question-images`, never a full URL, so dev and prod environments can differ.
 - Add `updated_at` to tables the app caches, so the app can refresh only what
   changed.
 
@@ -100,8 +106,10 @@ Notes:
   attempts. They can NOT read `quiz_answer_keys`, removed questions, other
   students' attempts, or write attempts directly.
 - **Faculty** (status `active`) can: create subjects and units, create and edit
-  their own questions, create and edit their own quizzes, and read results of
-  their own quizzes.
+  their own questions (via `create_question`, `update_question`, and `remove_question`
+  — direct `UPDATE` on `quiz_questions` is revoked), upload images to their own
+  `{user_id}/` prefix in `question-images`, create and edit their own quizzes, and
+  read results of their own quizzes.
 - **Admin** can do everything faculty can, across all content, plus the admin
   functions below.
 - Identity fields on `profiles` (name, branch, year, section, college_roll) can
@@ -123,7 +131,8 @@ Notes:
 | `review_faculty(user_id, approve)` | admin | Sets status active or rejected. |
 | `set_role(user_id, role)` | admin | Changes a role. |
 | `merge_subjects(source_id, target_id)` | admin | Atomically merges units (combining same-named units, appending distinct ones), questions, and quizzes from `source_id` into `target_id`, then deletes `source_id`. |
-| `create_question(subject_id, unit_id, body, options, correct_indices, explanation, image_url, type, time_limit_sec, lock_option_order)` / `update_question(question_id, unit_id, body, options, correct_indices, explanation, image_url, type, time_limit_sec, lock_option_order)` | faculty, admin | Writes the question, its options (`jsonb` array), and its answer key (`correct_indices`) in one transaction. Validates option count and the correct option(s). |
+| `create_question(subject_id, unit_id, body, options, correct_indices, explanation, image_url, type, time_limit_sec, lock_option_order)` / `update_question(question_id, unit_id, body, options, correct_indices, explanation, image_url, type, time_limit_sec, lock_option_order)` | faculty, admin | Writes the question, its options (`jsonb` array), and its answer key (`correct_indices`) in one transaction. Validates option count and the correct option(s). `image_url` accepts relative storage paths only. |
+| `remove_question(question_id)` | question owner, admin | Soft-deletes a question (`removed = true`). Direct `UPDATE` on `quiz_questions` is revoked. |
 | `start_attempt(quiz_id)` | active user | See 7.1. Returns questions WITHOUT answers. Resumes an unsubmitted attempt if one exists and is still within time. |
 | `save_answer(attempt_id, question_id, selected_option_ids)` | attempt owner | Saves one answer. Enforces time limits. |
 | `log_violation(attempt_id)` | attempt owner | Adds 1 to violations. Auto-submits at `max_violations`. |
@@ -219,8 +228,13 @@ negative marking.
    through a Supabase Edge Function, returns structured JSON, and uses the same
    preview screen. Do not build this until asked.
 
-Images are uploaded to a Storage bucket (`question-images`), compressed to about
-200 KB on the device first. Only faculty and admins can write to it.
+Images are uploaded to a Storage bucket (`question-images`, public read, 300 KB
+server limit, JPEG/PNG/WebP), compressed to at most 200 KB (EXIF stripped,
+longest edge at most 1280 px) on the device first under object path
+`{user_id}/{uuid}.{ext}`. Only active faculty (own `{user_id}/` prefix) and
+admins can write to it. The database stores only the relative path in
+`image_url`, and the app builds full public URLs from `BuildConfig` at display
+time.
 
 ## 9. Android structure
 

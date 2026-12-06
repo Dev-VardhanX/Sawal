@@ -2,7 +2,7 @@
 begin;
 set local search_path = public, extensions;
 
-select plan(20);
+select plan(22);
 
 create function pg_temp.create_auth_user(p_id uuid, p_email text)
 returns void
@@ -146,6 +146,23 @@ select is(
     (select id::text from public.profiles where id = '11111111-1111-1111-1111-111111111501'::uuid),
     '11111111-1111-1111-1111-111111111501',
     'authenticated user can select their own profile row at runtime'
+);
+
+-- 21. authenticated has SELECT only (no INSERT/UPDATE/DELETE) on public.quiz_questions.
+select ok(
+    has_table_privilege('authenticated', 'public.quiz_questions', 'SELECT')
+    and not has_table_privilege('authenticated', 'public.quiz_questions', 'INSERT')
+    and not has_table_privilege('authenticated', 'public.quiz_questions', 'UPDATE')
+    and not has_table_privilege('authenticated', 'public.quiz_questions', 'DELETE'),
+    'authenticated has SELECT only (no INSERT/UPDATE/DELETE) on public.quiz_questions'
+);
+
+-- 22. remove_question(uuid) is revoked from public/anon and granted to authenticated.
+select ok(
+    has_function_privilege('authenticated', 'public.remove_question(uuid)', 'EXECUTE')
+    and not has_function_privilege('public', 'public.remove_question(uuid)', 'EXECUTE')
+    and not has_function_privilege('anon', 'public.remove_question(uuid)', 'EXECUTE'),
+    'remove_question(uuid) execute is granted to authenticated only'
 );
 
 reset role;

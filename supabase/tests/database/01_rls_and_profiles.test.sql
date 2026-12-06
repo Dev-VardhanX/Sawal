@@ -199,7 +199,7 @@ begin
         'Secret explanation'
     );
     v_removed_qid := (v_res ->> 'id')::uuid;
-    update public.quiz_questions set removed = true where id = v_removed_qid;
+    perform public.remove_question(v_removed_qid);
 
     reset role;
     select id into v_active_qid

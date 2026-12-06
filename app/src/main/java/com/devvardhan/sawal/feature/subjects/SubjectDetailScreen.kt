@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Delete
@@ -57,6 +58,7 @@ fun SubjectDetailRouteScreen(
     subjectId: String,
     profile: UserProfile,
     onBack: () -> Unit,
+    onOpenUnitQuestions: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SubjectDetailViewModel = hiltViewModel(),
 ) {
@@ -80,6 +82,7 @@ fun SubjectDetailRouteScreen(
         state = state,
         onBack = onBack,
         onRetry = viewModel::refreshUnits,
+        onOpenUnitQuestions = onOpenUnitQuestions,
         onOpenRenameSubject = viewModel::openRenameSubjectDialog,
         onRenameSubjectInput = viewModel::onRenameSubjectInputChange,
         onDismissRenameSubject = viewModel::dismissRenameSubjectDialog,
@@ -113,6 +116,7 @@ fun SubjectDetailScreen(
     state: SubjectDetailScreenState,
     onBack: () -> Unit,
     onRetry: () -> Unit,
+    onOpenUnitQuestions: (String) -> Unit,
     onOpenRenameSubject: () -> Unit,
     onRenameSubjectInput: (String) -> Unit,
     onDismissRenameSubject: () -> Unit,
@@ -246,6 +250,15 @@ fun SubjectDetailScreen(
                         }
                     }
 
+                    if (detail.canManageUnits && detail.units.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(R.string.hint_tap_unit_questions),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+
                     Spacer(modifier = Modifier.height(10.dp))
                     if (detail.units.isEmpty()) {
                         EmptyState(
@@ -269,6 +282,11 @@ fun SubjectDetailScreen(
                                     canDeleteUnit = detail.canDeleteUnit,
                                     canMoveUp = index > 0 && !state.isMutating,
                                     canMoveDown = index < detail.units.lastIndex && !state.isMutating,
+                                    onClick = if (detail.canManageUnits) {
+                                        { onOpenUnitQuestions(unit.id) }
+                                    } else {
+                                        null
+                                    },
                                     onMoveUp = { onMoveUnitUp(unit.id) },
                                     onMoveDown = { onMoveUnitDown(unit.id) },
                                     onRename = { onOpenRenameUnit(unit) },
@@ -431,17 +449,16 @@ private fun UnitRowCard(
     canDeleteUnit: Boolean,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
+    onClick: (() -> Unit)?,
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-        ),
-    ) {
+    val colors = CardDefaults.cardColors(
+        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+    )
+    val content: @Composable () -> Unit = {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -480,7 +497,29 @@ private fun UnitRowCard(
                         )
                     }
                 }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = stringResource(R.string.cd_open_unit_questions),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
+        }
+    }
+
+    if (onClick != null) {
+        Card(
+            onClick = onClick,
+            modifier = Modifier.fillMaxWidth(),
+            colors = colors,
+        ) {
+            content()
+        }
+    } else {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = colors,
+        ) {
+            content()
         }
     }
 }
@@ -563,6 +602,7 @@ private fun SubjectDetailPreview() {
             ),
             onBack = {},
             onRetry = {},
+            onOpenUnitQuestions = {},
             onOpenRenameSubject = {},
             onRenameSubjectInput = {},
             onDismissRenameSubject = {},
