@@ -25,8 +25,19 @@ val localProps = Properties().apply {
 fun String.escapeBuildConfigString(): String =
     replace("\\", "\\\\").replace("\"", "\\\"")
 
-val supabaseUrl = (localProps.getProperty("SUPABASE_URL") ?: "").trim().escapeBuildConfigString()
-val supabaseAnonKey = (localProps.getProperty("SUPABASE_ANON_KEY") ?: "").trim().escapeBuildConfigString()
+val gradleSupabaseUrl = providers.gradleProperty("SAWAL_SUPABASE_URL").orNull?.trim()
+val gradleSupabaseAnonKey = providers.gradleProperty("SAWAL_SUPABASE_ANON_KEY").orNull?.trim()
+
+val supabaseUrl = (
+    gradleSupabaseUrl?.takeIf { it.isNotEmpty() }
+        ?: localProps.getProperty("SUPABASE_URL")?.trim()
+        ?: ""
+    ).escapeBuildConfigString()
+val supabaseAnonKey = (
+    gradleSupabaseAnonKey?.takeIf { it.isNotEmpty() }
+        ?: localProps.getProperty("SUPABASE_ANON_KEY")?.trim()
+        ?: ""
+    ).escapeBuildConfigString()
 
 android {
     namespace = "com.devvardhan.sawal"

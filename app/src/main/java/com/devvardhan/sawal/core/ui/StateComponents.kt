@@ -1,6 +1,7 @@
 package com.devvardhan.sawal.core.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -133,7 +134,7 @@ fun <T> UiStateContent(
             onRetry = onRetry,
             modifier = modifier,
         )
-        is UiState.Content -> content(state.data)
+        is UiState.Content -> Box(modifier = modifier) { content(state.data) }
     }
 }
 

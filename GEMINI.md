@@ -142,6 +142,12 @@ content. There is no web admin portal. Everything is free-tier.
 - Do not claim something works unless you ran it. Say clearly what you could not
   run.
 
+## Emulator testing (allowed)
+- You may start an Android emulator, install the debug build, and drive the UI to test features yourself. After each step's code is done, run the new feature on the emulator as student, faculty and admin as relevant, and put in your report what you saw: screens reached, errors, anything broken, and what you could not verify. Fix bugs you find inside the current step's scope.
+- Emulator tests run ONLY against the LOCAL Supabase stack. Never point a build at a hosted project. Build for the emulator with Gradle project properties, never by editing local.properties: `.\gradlew.bat installDebug -PSAWAL_SUPABASE_URL=http://10.0.2.2:54321 -PSAWAL_SUPABASE_ANON_KEY=<anon key printed by npx supabase status>`. Never write that key into any file or report.
+- Create test accounts by signing up in the app (email confirmation is off) on the local stack only, using emails like student1.test@sawal.local, faculty1.test@sawal.local, admin1.test@sawal.local and a throwaway password. Promote faculty and admin roles with local SQL on the local database container. Never create test accounts on a hosted project.
+- Never put passwords, keys or tokens in reports or screenshots.
+
 ## Definition of done for any step
 
 1. Builds without errors or new warnings.
