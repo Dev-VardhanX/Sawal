@@ -33,3 +33,6 @@ data object FacultyHomeRoute : AppRoute
 
 @Serializable
 data object AdminHomeRoute : AppRoute
+
+@Serializable
+data class SubjectDetailRoute(val subjectId: String) : AppRoute

@@ -22,6 +22,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.devvardhan.sawal.R
 import com.devvardhan.sawal.core.ui.ErrorState
 import com.devvardhan.sawal.core.ui.LoadingState
@@ -38,6 +39,7 @@ import com.devvardhan.sawal.feature.auth.SignInRouteScreen
 import com.devvardhan.sawal.feature.auth.StudentProfileRouteScreen
 import com.devvardhan.sawal.feature.home.FacultyHomeScreen
 import com.devvardhan.sawal.feature.home.StudentHomeScreen
+import com.devvardhan.sawal.feature.subjects.SubjectDetailRouteScreen
 
 @Composable
 fun SawalNavHost(
@@ -111,6 +113,9 @@ fun SawalNavHost(
             if (active != null && active.role == UserRole.STUDENT) {
                 StudentHomeScreen(
                     profile = active.profile,
+                    onSubjectClick = { subjectId ->
+                        navController.navigate(SubjectDetailRoute(subjectId))
+                    },
                     onSignOut = authSessionViewModel::signOut,
                 )
             }
@@ -120,6 +125,9 @@ fun SawalNavHost(
             if (active != null && active.role == UserRole.FACULTY) {
                 FacultyHomeScreen(
                     profile = active.profile,
+                    onSubjectClick = { subjectId ->
+                        navController.navigate(SubjectDetailRoute(subjectId))
+                    },
                     onSignOut = authSessionViewModel::signOut,
                 )
             }
@@ -129,7 +137,21 @@ fun SawalNavHost(
             if (active != null && active.role == UserRole.ADMIN) {
                 AdminHomeRouteScreen(
                     adminProfile = active.profile,
+                    onSubjectClick = { subjectId ->
+                        navController.navigate(SubjectDetailRoute(subjectId))
+                    },
                     onSignOut = authSessionViewModel::signOut,
+                )
+            }
+        }
+        composable<SubjectDetailRoute> { backStackEntry ->
+            val active = sessionUiState.authState as? AuthState.Active
+            if (active != null) {
+                val route = backStackEntry.toRoute<SubjectDetailRoute>()
+                SubjectDetailRouteScreen(
+                    subjectId = route.subjectId,
+                    profile = active.profile,
+                    onBack = { navController.popBackStack() },
                 )
             }
         }

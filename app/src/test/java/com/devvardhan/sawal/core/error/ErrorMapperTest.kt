@@ -102,6 +102,26 @@ class ErrorMapperTest {
             UiText.Resource(R.string.error_answers_locked),
             ErrorMapper.mapHttpError(403, "Answers are not available until the live quiz ends"),
         )
+        assertEquals(
+            UiText.Resource(R.string.error_duplicate_subject),
+            ErrorMapper.mapHttpError(409, "subjects_branch_sem_name_active_uidx"),
+        )
+        assertEquals(
+            UiText.Resource(R.string.error_duplicate_unit),
+            ErrorMapper.mapHttpError(409, "units_subject_name_lower_uidx"),
+        )
+        assertEquals(
+            UiText.Resource(R.string.error_year_semester_mismatch),
+            ErrorMapper.mapHttpError(400, "subjects_year_matches_semester_chk"),
+        )
+        assertEquals(
+            UiText.Resource(R.string.error_merge_same_subject),
+            ErrorMapper.mapHttpError(400, "Cannot merge a subject into itself"),
+        )
+        assertEquals(
+            UiText.Resource(R.string.error_forbidden),
+            ErrorMapper.mapHttpError(403, "new row violates row-level security policy"),
+        )
     }
 
     @Test

@@ -25,3 +25,29 @@ data class ReviewFacultyRequest(
     val userId: String,
     val approve: Boolean,
 )
+
+@Serializable
+data class CreateSubjectRequest(
+    val branch: String,
+    val year: Int,
+    val semester: Int,
+    val name: String,
+    @SerialName("created_by")
+    val createdBy: String,
+)
+
+@Serializable
+data class CreateUnitRequest(
+    @SerialName("subject_id")
+    val subjectId: String,
+    val name: String,
+    val position: Int,
+)
+
+@Serializable
+data class MergeSubjectsRequest(
+    @SerialName("source_id")
+    val sourceId: String,
+    @SerialName("target_id")
+    val targetId: String,
+)

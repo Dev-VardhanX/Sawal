@@ -7,6 +7,7 @@ import com.devvardhan.sawal.core.util.UiText
 import com.devvardhan.sawal.domain.model.AuthSession
 import com.devvardhan.sawal.domain.model.AuthState
 import com.devvardhan.sawal.domain.repository.AuthRepository
+import com.devvardhan.sawal.domain.repository.LocalCacheCleaner
 import com.devvardhan.sawal.domain.repository.ProfileRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -30,6 +31,7 @@ data class AuthSessionUiState(
 class AuthSessionViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val profileRepository: ProfileRepository,
+    private val localCacheCleaner: LocalCacheCleaner,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AuthSessionUiState())
@@ -55,6 +57,7 @@ class AuthSessionViewModel @Inject constructor(
                         currentUserId = null
                         profileJob?.cancel()
                         profileRepository.clearCachedProfile()
+                        localCacheCleaner.clearAll()
                         _uiState.value = AuthSessionUiState(authState = AuthState.SignedOut)
                     }
                     is AuthSession.SignedIn -> {

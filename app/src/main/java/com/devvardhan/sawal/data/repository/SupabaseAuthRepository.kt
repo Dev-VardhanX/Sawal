@@ -5,6 +5,7 @@ import com.devvardhan.sawal.core.di.DispatcherProvider
 import com.devvardhan.sawal.domain.model.AuthSession
 import com.devvardhan.sawal.domain.model.SignUpOutcome
 import com.devvardhan.sawal.domain.repository.AuthRepository
+import com.devvardhan.sawal.domain.repository.LocalCacheCleaner
 import dagger.Lazy
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
@@ -23,6 +24,7 @@ class SupabaseAuthRepository @Inject constructor(
     private val supabaseClient: Lazy<SupabaseClient>,
     private val backendConfig: BackendConfig,
     private val dispatchers: DispatcherProvider,
+    private val localCacheCleaner: LocalCacheCleaner,
 ) : AuthRepository {
 
     override val sessionState: Flow<AuthSession>
@@ -75,6 +77,7 @@ class SupabaseAuthRepository @Inject constructor(
     }
 
     override suspend fun signOut() {
+        localCacheCleaner.clearAll()
         if (!backendConfig.isConfigured) return
         withContext(dispatchers.io) {
             supabaseClient.get().auth.signOut()
