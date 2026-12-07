@@ -18,9 +18,6 @@ import java.util.Locale
 
 object QuizResultsPdfRenderer {
 
-    private val generatedDateFormatter =
-        DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm", Locale.getDefault())
-
     fun writePdf(
         context: Context,
         summary: QuizResultsSummary,
@@ -28,6 +25,8 @@ object QuizResultsPdfRenderer {
         outputStream: OutputStream,
     ) {
         val nowMs = System.currentTimeMillis()
+        val generatedDateFormatter =
+            DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm", Locale.getDefault())
         val generatedDate = Instant.ofEpochMilli(nowMs)
             .atZone(ZoneId.systemDefault())
             .format(generatedDateFormatter)

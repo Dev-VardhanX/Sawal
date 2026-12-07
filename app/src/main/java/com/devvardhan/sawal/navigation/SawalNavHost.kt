@@ -57,6 +57,8 @@ import com.devvardhan.sawal.feature.quiz.OpenQuizResultRouteScreen
 import com.devvardhan.sawal.feature.quiz.QuizBuilderRouteScreen
 import com.devvardhan.sawal.feature.quiz.StudentQuizDetailRouteScreen
 import com.devvardhan.sawal.feature.results.QuizResultsRouteScreen
+import com.devvardhan.sawal.feature.settings.PrivacyDataRouteScreen
+import com.devvardhan.sawal.feature.settings.SettingsRouteScreen
 import com.devvardhan.sawal.feature.subjects.SubjectDetailRouteScreen
 
 @Composable
@@ -140,7 +142,9 @@ fun SawalNavHost(
                     onHistoryClick = {
                         navController.navigate(AttemptHistoryRoute)
                     },
-                    onSignOut = authSessionViewModel::signOut,
+                    onSettingsClick = {
+                        navController.navigate(SettingsRoute)
+                    },
                 )
             }
         }
@@ -152,7 +156,9 @@ fun SawalNavHost(
                     onSubjectClick = { subjectId ->
                         navController.navigate(SubjectDetailRoute(subjectId))
                     },
-                    onSignOut = authSessionViewModel::signOut,
+                    onSettingsClick = {
+                        navController.navigate(SettingsRoute)
+                    },
                 )
             }
         }
@@ -164,7 +170,27 @@ fun SawalNavHost(
                     onSubjectClick = { subjectId ->
                         navController.navigate(SubjectDetailRoute(subjectId))
                     },
+                    onSettingsClick = {
+                        navController.navigate(SettingsRoute)
+                    },
+                )
+            }
+        }
+        composable<SettingsRoute> {
+            val active = sessionUiState.authState as? AuthState.Active
+            if (active != null) {
+                SettingsRouteScreen(
+                    profile = active.profile,
+                    onBack = { navController.popBackStack() },
+                    onOpenPrivacy = { navController.navigate(PrivacyDataRoute) },
                     onSignOut = authSessionViewModel::signOut,
+                )
+            }
+        }
+        composable<PrivacyDataRoute> {
+            if (sessionUiState.authState is AuthState.Active) {
+                PrivacyDataRouteScreen(
+                    onBack = { navController.popBackStack() },
                 )
             }
         }

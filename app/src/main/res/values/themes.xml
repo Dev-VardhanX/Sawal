@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
     <style name="Theme.Sawal" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.Sawal.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/sawal_splash_light</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/Theme.Sawal</item>
+    </style>
 </resources>

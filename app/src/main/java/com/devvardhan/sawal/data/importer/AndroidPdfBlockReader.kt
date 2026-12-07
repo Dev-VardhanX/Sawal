@@ -6,6 +6,8 @@ import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import androidx.core.graphics.createBitmap
+import androidx.core.net.toUri
 import com.devvardhan.sawal.core.di.DispatcherProvider
 import com.devvardhan.sawal.domain.importer.DocumentReadResult
 import com.devvardhan.sawal.domain.importer.ImportBlock
@@ -31,7 +33,7 @@ class AndroidPdfBlockReader @Inject constructor(
 ) {
 
     suspend fun read(uriString: String): DocumentReadResult = withContext(dispatchers.io) {
-        val uri = Uri.parse(uriString)
+        val uri = uriString.toUri()
         val tempFile = copyToBoundedTempPdf(uri)
         try {
             extractFromPdfFile(tempFile)
@@ -123,7 +125,7 @@ class AndroidPdfBlockReader @Inject constructor(
         val scale = minOf(2f, MAX_RENDER_WIDTH_PX.toFloat() / page.width.coerceAtLeast(1))
         val widthPx = (page.width * scale).toInt().coerceAtLeast(1)
         val heightPx = (page.height * scale).toInt().coerceAtLeast(1)
-        val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(widthPx, heightPx)
         bitmap.eraseColor(Color.WHITE)
         return try {
             page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)

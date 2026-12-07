@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -64,6 +65,7 @@ fun OpenQuizResultRouteScreen(
 
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     var activeShareInput by remember { mutableStateOf<ShareCardInput?>(null) }
@@ -94,7 +96,7 @@ fun OpenQuizResultRouteScreen(
     val shareModel = shareInput?.let {
         ShareCardRules.buildModel(
             input = it.copy(showMyName = showMyName),
-            appTitle = context.getString(R.string.app_name),
+            appTitle = resources.getString(R.string.app_name),
         )
     }
     if (shareModel != null) {
@@ -121,10 +123,10 @@ fun OpenQuizResultRouteScreen(
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
                         shareLauncher.launch(
-                            Intent.createChooser(intent, context.getString(R.string.action_share_result)),
+                            Intent.createChooser(intent, resources.getString(R.string.action_share_result)),
                         )
                     } else {
-                        snackbarHostState.showSnackbar(context.getString(R.string.share_card_failed_error))
+                        snackbarHostState.showSnackbar(resources.getString(R.string.share_card_failed_error))
                     }
                 }
             },

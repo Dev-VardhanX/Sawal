@@ -2,6 +2,9 @@ package com.devvardhan.sawal.data.repository
 
 import com.devvardhan.sawal.core.di.BackendConfig
 import com.devvardhan.sawal.core.di.DispatcherProvider
+import com.devvardhan.sawal.core.error.ErrorReporter
+import com.devvardhan.sawal.core.error.NoOpErrorReporter
+import com.devvardhan.sawal.core.error.reportedCall
 import com.devvardhan.sawal.domain.auth.CredentialStateManager
 import com.devvardhan.sawal.domain.model.AuthSession
 import com.devvardhan.sawal.domain.model.SignUpOutcome
@@ -36,6 +39,7 @@ class SupabaseAuthRepository @Inject constructor(
     private val dispatchers: DispatcherProvider,
     private val localCacheCleaner: LocalCacheCleaner,
     private val credentialStateManager: CredentialStateManager,
+    private val errorReporter: ErrorReporter = NoOpErrorReporter,
 ) : AuthRepository {
 
     private val _suggestedDisplayName = MutableStateFlow<String?>(null)
@@ -74,10 +78,12 @@ class SupabaseAuthRepository @Inject constructor(
     override suspend fun signIn(email: String, password: String) {
         requireConfigured()
         _suggestedDisplayName.value = null
-        withContext(dispatchers.io) {
-            supabaseClient.get().auth.signInWith(Email) {
-                this.email = email.trim()
-                this.password = password
+        reportedCall("auth.signIn", errorReporter) {
+            withContext(dispatchers.io) {
+                supabaseClient.get().auth.signInWith(Email) {
+                    this.email = email.trim()
+                    this.password = password
+                }
             }
         }
     }
@@ -85,16 +91,18 @@ class SupabaseAuthRepository @Inject constructor(
     override suspend fun signUp(email: String, password: String): SignUpOutcome {
         requireConfigured()
         _suggestedDisplayName.value = null
-        return withContext(dispatchers.io) {
-            val auth = supabaseClient.get().auth
-            auth.signUpWith(Email) {
-                this.email = email.trim()
-                this.password = password
-            }
-            if (auth.currentSessionOrNull() != null) {
-                SignUpOutcome.SIGNED_IN
-            } else {
-                SignUpOutcome.CHECK_EMAIL
+        return reportedCall("auth.signUp", errorReporter) {
+            withContext(dispatchers.io) {
+                val auth = supabaseClient.get().auth
+                auth.signUpWith(Email) {
+                    this.email = email.trim()
+                    this.password = password
+                }
+                if (auth.currentSessionOrNull() != null) {
+                    SignUpOutcome.SIGNED_IN
+                } else {
+                    SignUpOutcome.CHECK_EMAIL
+                }
             }
         }
     }
@@ -106,16 +114,18 @@ class SupabaseAuthRepository @Inject constructor(
     ) {
         requireConfigured()
         val normalizedName = displayName?.trim()?.takeIf { it.isNotEmpty() }
-        withContext(dispatchers.io) {
-            supabaseClient.get().auth.signInWith(IDToken) {
-                this.idToken = idToken
-                this.provider = Google
-                this.nonce = rawNonce
+        reportedCall("auth.signInWithGoogle", errorReporter) {
+            withContext(dispatchers.io) {
+                supabaseClient.get().auth.signInWith(IDToken) {
+                    this.idToken = idToken
+                    this.provider = Google
+                    this.nonce = rawNonce
+                }
+                val metadataName = extractDisplayName(
+                    supabaseClient.get().auth.currentUserOrNull()?.userMetadata,
+                )
+                _suggestedDisplayName.value = normalizedName ?: metadataName
             }
-            val metadataName = extractDisplayName(
-                supabaseClient.get().auth.currentUserOrNull()?.userMetadata,
-            )
-            _suggestedDisplayName.value = normalizedName ?: metadataName
         }
     }
 

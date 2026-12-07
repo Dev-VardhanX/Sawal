@@ -117,11 +117,15 @@ Order inside every step: database first, then data layer, then UI, then tests.
 - Implemented behind `QuestionExtractor` + `RuleBasedQuestionExtractor` with neutral `ImportBlock` readers (`TextBlockReader`, pure-Kotlin `DocxBlockReader` with `w:numPr`, run styling, tables & skipped-image count, `AndroidPdfBlockReader` with `PdfBox-Android` + `PdfRenderer` fallback, and bundled ML Kit Latin + Devanagari `AndroidMlKitOcrReader`), pure-Kotlin `QuestionImportParser` (numbered/Q/Hindi headers, inline & multi-line options, inline/end/marker/style answers, `lock_option_order` auto-detection, file/bank duplicates, issue flags, 10 MB / 200k chars / 50 PDF pages / 10 OCR pages / 6 photos / 200 questions limits), `UnitQuestionsScreen` Import sheet (`OpenDocument` + Photo Picker, zero storage permission), `FormatGuideScreen` + `docs/teacher-format-guide.md`, `ImportPasteScreen`, and `ImportPreviewScreen`/`ViewModel` (inline editing, `"Needs attention only"`, `SavedStateHandle` + draft cache persistence, max-4 parallel `create_question` saves with partial-failure retry & zero duplicate guarantee).
 - Verified by `QuestionImportFixturesTest` (12 fixtures under `app/src/test/resources/import/`) and `ImportPreviewViewModelTest` (`.\gradlew.bat assembleDebug` + `.\gradlew.bat testDebugUnitTest`); emulator end-to-end check pending sufficient free disk space on `C:` to boot an AVD.
 
-**S12. Polish and pilot**
-- Create: attempt history, weak topics, empty and error states, strings cleanup,
-  security review of all RLS policies and functions, APK build.
-- Done when: a pilot with a few faculty and about 10 students runs one live quiz
-  and one open quiz without data problems; the developer has a list of fixes.
+**S12a. Release readiness (complete)**
+- Implemented:
+  - **Settings & Privacy:** `SettingsScreen`, `PrivacyDataScreen`, `SettingsViewModel`, and `FeedbackIntentBuilder` reachable from Student, Faculty, and Admin Home screens (`SettingsRoute`, `PrivacyDataRoute`), displaying read-only profile identity fields, `Sign out`, app version, privacy disclosures, and `SUPPORT_EMAIL`-gated `mailto:` feedback (app & Android version only).
+  - **Build types, R8 & branding:** Separate debug vs release Gradle configuration (`app/build.gradle.kts` — release never reads `local.properties` and fails fast naming missing `SAWAL_PROD_*` / `SAWAL_KEYSTORE_*` properties), `SAWAL_VERSION_CODE` / `SAWAL_VERSION_NAME`, R8 minification & resource shrinking (`app/proguard-rules.pro`), original Sawal vector adaptive launcher icon (`ic_launcher_background.xml` / `ic_launcher_foreground.xml`), `core-splashscreen` `Theme.Sawal.Starting` light/night themes + `installSplashScreen()`.
+  - **Crashlytics & quality:** Conditional Google Services & Crashlytics plugins (`google-services.json` presence check), release-only collection (`!BuildConfig.DEBUG`) behind `ErrorReporter` (`NoOpErrorReporter` in debug/tests, `CrashlyticsErrorReporter` in release) wired across all 7 repository boundaries via `reportedCall` + `ErrorReportingFilter`, opaque `userId`/`role`/`app_version` context in `AuthSessionViewModel`, 0 lint errors, `.imePadding()` on forms, removed template `ExampleUnitTest` and `TODO`, and added `ErrorReporterTest` & `SettingsAndFeedbackTest`.
+  - **Security review & regression checklist:** [SECURITY_REVIEW.md](SECURITY_REVIEW.md), `20261206000016_security_hardening.sql`, `supabase/tests/database/12_security_baseline.test.sql` (289/289 pgTAP assertions pass), and [regression-checklist.md](regression-checklist.md) executed on `perf_avd` against local Docker Supabase across Admin, Faculty, and Student flows (including Dark Mode + 200% font scale).
+
+**S12b. Production project, final QA & pilot (next)**
+- Create hosted prod Supabase & Firebase projects, configure Google Cloud OAuth prod SHA-1 & Web Client ID, run hosted migration dry-run/push & `supabase test db --remote`, assemble signed prod release APK/AAB with `SAWAL_PROD_*` + `SAWAL_KEYSTORE_*` properties, execute full live/open pilot with faculty + ~10 students, and collect pilot fix list.
 
 ## Part C: after v1 (do not build unless asked)
 

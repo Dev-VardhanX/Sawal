@@ -261,6 +261,7 @@ app/src/main/java/<package>/
     leaderboard/ live leaderboard
     faculty/     subjects and units, question form, quiz builder
     importer/    paste, format guide, preview & batch save UI
+    settings/    Settings screen (read-only profile, Privacy & data, feedback mailto, version, sign out)
     admin/       faculty approvals, remove content, roles, fix profiles
   navigation/  role-based nav graph
 ```
@@ -268,7 +269,7 @@ app/src/main/java/<package>/
 Screens (v1): Sign-in, Role choice, Student profile, Faculty pending, Home,
 Browse, Open quiz, Live quiz lobby and player, Result, Review, Leaderboard,
 Faculty home, Subject and unit editor, Question form, Quiz builder, Quiz results,
-Import paste, Format guide, Import preview,
+Import paste, Format guide, Import preview, Settings, Privacy and data,
 Admin approvals, Admin manage users.
 
 ## 10. Caching (speed only)
@@ -296,8 +297,15 @@ Admin approvals, Admin manage users.
 - **First login (same server-enforced routing for both Google and email):** Postgres trigger `handle_new_user()` creates `role='student', status='incomplete'`, so new Google users land on Role choice (`Student` vs `Faculty`) -> onboarding form (`complete_profile` or `request_faculty`). The name field is prefilled from Google display name (`full_name`/`name`) when available and remains editable; `role` and `status` are never taken from the Google account.
 - The first admin is set manually in the Supabase dashboard.
 
-## 13. Out of scope for v1
+## 13. Release readiness, telemetry, and security baseline
+
+- **Build separation & keys:** `debug` reads Supabase and Google Web Client ID from Gradle project properties with `local.properties` fallback. `release` never reads `local.properties` and fails fast during task graph setup unless all 7 release Gradle properties (`SAWAL_PROD_SUPABASE_URL`, `SAWAL_PROD_SUPABASE_ANON_KEY`, `SAWAL_PROD_GOOGLE_WEB_CLIENT_ID`, `SAWAL_KEYSTORE_PATH`, `SAWAL_KEYSTORE_ALIAS`, `SAWAL_KEYSTORE_PASSWORD`, `SAWAL_KEY_PASSWORD`) are supplied. Release enables R8 minification (`isMinifyEnabled = true`) and resource shrinking (`isShrinkResources = true`) using `app/proguard-rules.pro`.
+- **Telemetry & logging:** Firebase plugins (`com.google.gms.google-services`, `com.google.firebase.crashlytics`) apply conditionally when `app/google-services.json` exists. Crashlytics collection runs in release builds only (`!BuildConfig.DEBUG`) behind `ErrorReporter` (`NoOpErrorReporter` in debug/tests, `CrashlyticsErrorReporter` in release) and attaches only opaque Supabase `userId`, `role`, and `app_version` — never PII or quiz contents. Expected validation, connectivity, cancellation, and 4xx client errors are filtered out via `ErrorReportingFilter`.
+- **Settings & privacy:** `SettingsScreen` (reachable from Student, Faculty, and Admin homes) shows read-only profile identity fields, app version, `PrivacyDataScreen`, optional `Send feedback` `mailto:` intent gated on `BuildConfig.SUPPORT_EMAIL` (app and Android versions only), and Sign out.
+- **Database baseline:** Documented in [SECURITY_REVIEW.md](SECURITY_REVIEW.md); `20261206000016_security_hardening.sql` revokes `EXECUTE` on `public.set_updated_at()` from `public, anon, authenticated` and locks default function grants, verified by `12_security_baseline.test.sql`.
+
+## 14. Out of scope for v1
 
 AI question generation, push notifications, offline mode, same-time
 (Kahoot-style) live mode, negative marking, previous-year paper quizzes,
-leaderboard Realtime, public share links, Hindi UI, dark-mode polish.
+leaderboard Realtime, public share links, Hindi UI.

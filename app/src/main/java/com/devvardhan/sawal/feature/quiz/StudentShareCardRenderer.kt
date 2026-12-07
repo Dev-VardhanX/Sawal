@@ -13,6 +13,8 @@ import android.net.Uri
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withTranslation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -65,7 +67,7 @@ object StudentShareCardRenderer {
     }
 
     fun renderBitmap(model: ShareCardModel): Bitmap {
-        val bitmap = Bitmap.createBitmap(CARD_WIDTH_PX, CARD_HEIGHT_PX, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(CARD_WIDTH_PX, CARD_HEIGHT_PX)
         val canvas = Canvas(bitmap)
 
         // Background gradient
@@ -228,10 +230,9 @@ object StudentShareCardRenderer {
             .setAlignment(Layout.Alignment.ALIGN_NORMAL)
             .setMaxLines(3)
             .build()
-        canvas.save()
-        canvas.translate(x, y)
-        layout.draw(canvas)
-        canvas.restore()
+        canvas.withTranslation(x, y) {
+            layout.draw(this)
+        }
     }
 }
 

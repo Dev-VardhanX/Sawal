@@ -3,15 +3,20 @@ package com.devvardhan.sawal.feature.home
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import com.devvardhan.sawal.R
 import com.devvardhan.sawal.domain.model.UserProfile
 import com.devvardhan.sawal.feature.subjects.SubjectsRouteContent
@@ -22,7 +27,7 @@ fun StudentHomeScreen(
     onSubjectClick: (String) -> Unit,
     onQuizClick: (String) -> Unit,
     onHistoryClick: () -> Unit,
-    onSignOut: () -> Unit,
+    onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     SubjectsHomeScaffold(
@@ -33,7 +38,7 @@ fun StudentHomeScreen(
         onSubjectClick = onSubjectClick,
         onQuizClick = onQuizClick,
         onHistoryClick = onHistoryClick,
-        onSignOut = onSignOut,
+        onSettingsClick = onSettingsClick,
         modifier = modifier,
     )
 }
@@ -42,7 +47,7 @@ fun StudentHomeScreen(
 fun FacultyHomeScreen(
     profile: UserProfile,
     onSubjectClick: (String) -> Unit,
-    onSignOut: () -> Unit,
+    onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     SubjectsHomeScaffold(
@@ -53,7 +58,7 @@ fun FacultyHomeScreen(
         onSubjectClick = onSubjectClick,
         onQuizClick = {},
         onHistoryClick = null,
-        onSignOut = onSignOut,
+        onSettingsClick = onSettingsClick,
         modifier = modifier,
     )
 }
@@ -68,7 +73,7 @@ private fun SubjectsHomeScaffold(
     onSubjectClick: (String) -> Unit,
     onQuizClick: (String) -> Unit,
     onHistoryClick: (() -> Unit)?,
-    onSignOut: () -> Unit,
+    onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -77,22 +82,34 @@ private fun SubjectsHomeScaffold(
             TopAppBar(
                 title = {
                     Column {
-                        Text(text = title)
+                        Text(
+                            text = title,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                         Text(
                             text = stringResource(R.string.home_signed_in_user_format, userName, roleLabel),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 },
                 actions = {
                     if (onHistoryClick != null) {
-                        TextButton(onClick = onHistoryClick) {
-                            Text(text = stringResource(R.string.action_history))
+                        IconButton(onClick = onHistoryClick) {
+                            Icon(
+                                imageVector = Icons.Default.History,
+                                contentDescription = stringResource(R.string.action_history),
+                            )
                         }
                     }
-                    TextButton(onClick = onSignOut) {
-                        Text(text = stringResource(R.string.action_sign_out))
+                    IconButton(onClick = onSettingsClick) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = stringResource(R.string.action_settings),
+                        )
                     }
                 },
             )

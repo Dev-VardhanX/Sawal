@@ -2,6 +2,9 @@ package com.devvardhan.sawal.data.repository
 
 import com.devvardhan.sawal.core.di.BackendConfig
 import com.devvardhan.sawal.core.di.DispatcherProvider
+import com.devvardhan.sawal.core.error.ErrorReporter
+import com.devvardhan.sawal.core.error.NoOpErrorReporter
+import com.devvardhan.sawal.core.error.reportedCall
 import com.devvardhan.sawal.data.remote.dto.CompleteProfileRequest
 import com.devvardhan.sawal.data.remote.dto.ProfileDto
 import com.devvardhan.sawal.data.remote.dto.RequestFacultyRequest
@@ -27,6 +30,7 @@ class SupabaseProfileRepository @Inject constructor(
     private val supabaseClient: Lazy<SupabaseClient>,
     private val backendConfig: BackendConfig,
     private val dispatchers: DispatcherProvider,
+    private val errorReporter: ErrorReporter = NoOpErrorReporter,
 ) : ProfileRepository {
 
     private val _currentProfile = MutableStateFlow<UserProfile?>(null)
@@ -34,16 +38,18 @@ class SupabaseProfileRepository @Inject constructor(
 
     override suspend fun fetchMyProfile(userId: String): UserProfile {
         check(backendConfig.isConfigured) { "Backend is not configured" }
-        return withContext(dispatchers.io) {
-            val profile = supabaseClient.get().postgrest
-                .from("profiles")
-                .select {
-                    filter { eq("id", userId) }
-                }
-                .decodeSingle<ProfileDto>()
-                .toDomain()
-            _currentProfile.value = profile
-            profile
+        return reportedCall("profile.fetchMyProfile", errorReporter) {
+            withContext(dispatchers.io) {
+                val profile = supabaseClient.get().postgrest
+                    .from("profiles")
+                    .select {
+                        filter { eq("id", userId) }
+                    }
+                    .decodeSingle<ProfileDto>()
+                    .toDomain()
+                _currentProfile.value = profile
+                profile
+            }
         }
     }
 
@@ -55,25 +61,27 @@ class SupabaseProfileRepository @Inject constructor(
         collegeRoll: String,
     ): UserProfile {
         check(backendConfig.isConfigured) { "Backend is not configured" }
-        return withContext(dispatchers.io) {
-            val params = rpcJson.encodeToJsonElement(
-                CompleteProfileRequest(
-                    name = name.trim(),
-                    branch = branch.trim(),
-                    year = year,
-                    section = section.trim(),
-                    collegeRoll = collegeRoll.trim(),
-                ),
-            ).jsonObject
-            val profile = supabaseClient.get().postgrest
-                .rpc(
-                    function = "complete_profile",
-                    parameters = params,
-                )
-                .decodeAs<ProfileDto>()
-                .toDomain()
-            _currentProfile.value = profile
-            profile
+        return reportedCall("profile.completeProfile", errorReporter) {
+            withContext(dispatchers.io) {
+                val params = rpcJson.encodeToJsonElement(
+                    CompleteProfileRequest(
+                        name = name.trim(),
+                        branch = branch.trim(),
+                        year = year,
+                        section = section.trim(),
+                        collegeRoll = collegeRoll.trim(),
+                    ),
+                ).jsonObject
+                val profile = supabaseClient.get().postgrest
+                    .rpc(
+                        function = "complete_profile",
+                        parameters = params,
+                    )
+                    .decodeAs<ProfileDto>()
+                    .toDomain()
+                _currentProfile.value = profile
+                profile
+            }
         }
     }
 
@@ -82,40 +90,44 @@ class SupabaseProfileRepository @Inject constructor(
         department: String?,
     ): UserProfile {
         check(backendConfig.isConfigured) { "Backend is not configured" }
-        return withContext(dispatchers.io) {
-            val normalizedDepartment = department?.trim()?.takeIf { it.isNotEmpty() }
-            val params = rpcJson.encodeToJsonElement(
-                RequestFacultyRequest(
-                    name = name.trim(),
-                    department = normalizedDepartment,
-                ),
-            ).jsonObject
-            val profile = supabaseClient.get().postgrest
-                .rpc(
-                    function = "request_faculty",
-                    parameters = params,
-                )
-                .decodeAs<ProfileDto>()
-                .toDomain()
-            _currentProfile.value = profile
-            profile
+        return reportedCall("profile.requestFaculty", errorReporter) {
+            withContext(dispatchers.io) {
+                val normalizedDepartment = department?.trim()?.takeIf { it.isNotEmpty() }
+                val params = rpcJson.encodeToJsonElement(
+                    RequestFacultyRequest(
+                        name = name.trim(),
+                        department = normalizedDepartment,
+                    ),
+                ).jsonObject
+                val profile = supabaseClient.get().postgrest
+                    .rpc(
+                        function = "request_faculty",
+                        parameters = params,
+                    )
+                    .decodeAs<ProfileDto>()
+                    .toDomain()
+                _currentProfile.value = profile
+                profile
+            }
         }
     }
 
     override suspend fun listPendingFaculty(): List<UserProfile> {
         check(backendConfig.isConfigured) { "Backend is not configured" }
-        return withContext(dispatchers.io) {
-            supabaseClient.get().postgrest
-                .from("profiles")
-                .select {
-                    filter {
-                        eq("role", "faculty")
-                        eq("status", "pending")
+        return reportedCall("profile.listPendingFaculty", errorReporter) {
+            withContext(dispatchers.io) {
+                supabaseClient.get().postgrest
+                    .from("profiles")
+                    .select {
+                        filter {
+                            eq("role", "faculty")
+                            eq("status", "pending")
+                        }
+                        order("created_at", Order.ASCENDING)
                     }
-                    order("created_at", Order.ASCENDING)
-                }
-                .decodeList<ProfileDto>()
-                .map { it.toDomain() }
+                    .decodeList<ProfileDto>()
+                    .map { it.toDomain() }
+            }
         }
     }
 
@@ -124,20 +136,22 @@ class SupabaseProfileRepository @Inject constructor(
         approve: Boolean,
     ): UserProfile {
         check(backendConfig.isConfigured) { "Backend is not configured" }
-        return withContext(dispatchers.io) {
-            val params = rpcJson.encodeToJsonElement(
-                ReviewFacultyRequest(
-                    userId = userId,
-                    approve = approve,
-                ),
-            ).jsonObject
-            supabaseClient.get().postgrest
-                .rpc(
-                    function = "review_faculty",
-                    parameters = params,
-                )
-                .decodeAs<ProfileDto>()
-                .toDomain()
+        return reportedCall("profile.reviewFaculty", errorReporter) {
+            withContext(dispatchers.io) {
+                val params = rpcJson.encodeToJsonElement(
+                    ReviewFacultyRequest(
+                        userId = userId,
+                        approve = approve,
+                    ),
+                ).jsonObject
+                supabaseClient.get().postgrest
+                    .rpc(
+                        function = "review_faculty",
+                        parameters = params,
+                    )
+                    .decodeAs<ProfileDto>()
+                    .toDomain()
+            }
         }
     }
 

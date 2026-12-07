@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.net.Uri
+import androidx.core.net.toUri
 import androidx.exifinterface.media.ExifInterface
 import com.devvardhan.sawal.core.di.DispatcherProvider
 import com.devvardhan.sawal.domain.importer.DocumentReadResult
@@ -52,7 +53,7 @@ class AndroidMlKitOcrReader @Inject constructor(
 
         val blocks = mutableListOf<ImportBlock>()
         for (rawUri in boundedUris) {
-            val lines = recognizePhotoUri(Uri.parse(rawUri))
+            val lines = recognizePhotoUri(rawUri.toUri())
             for (line in lines) {
                 blocks += ImportBlock.Paragraph(text = line)
             }
