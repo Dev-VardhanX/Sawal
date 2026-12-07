@@ -2,6 +2,9 @@ package com.devvardhan.sawal.data.repository
 
 import com.devvardhan.sawal.core.di.BackendConfig
 import com.devvardhan.sawal.core.di.DispatcherProvider
+import com.devvardhan.sawal.core.error.ErrorReporter
+import com.devvardhan.sawal.core.error.NoOpErrorReporter
+import com.devvardhan.sawal.core.error.reportedCall
 import com.devvardhan.sawal.core.time.ServerClock
 import com.devvardhan.sawal.data.local.dao.AttemptHistoryDao
 import com.devvardhan.sawal.data.remote.dto.AttemptHistoryDto
@@ -57,6 +60,7 @@ class SupabaseAttemptRepository @Inject constructor(
     private val serverClock: ServerClock,
     private val backendConfig: BackendConfig,
     private val dispatchers: DispatcherProvider,
+    private val errorReporter: ErrorReporter = NoOpErrorReporter,
 ) : AttemptRepository {
 
     override fun observeHistory(quizId: String?): Flow<List<AttemptHistoryItem>> {
@@ -72,64 +76,72 @@ class SupabaseAttemptRepository @Inject constructor(
 
     override suspend fun refreshHistory(quizId: String?) {
         check(backendConfig.isConfigured) { "Backend is not configured" }
-        withContext(dispatchers.io) {
-            val payload = rpcJson.encodeToJsonElement(
-                ListMyAttemptsRequest(quizId = quizId),
-            ).jsonObject
+        reportedCall("attempt.refreshHistory", errorReporter) {
+            withContext(dispatchers.io) {
+                val payload = rpcJson.encodeToJsonElement(
+                    ListMyAttemptsRequest(quizId = quizId),
+                ).jsonObject
 
-            val remote = supabaseClient.get().postgrest
-                .rpc(function = "list_my_attempts", parameters = payload)
-                .decodeAs<List<AttemptHistoryDto>>()
+                val remote = supabaseClient.get().postgrest
+                    .rpc(function = "list_my_attempts", parameters = payload)
+                    .decodeAs<List<AttemptHistoryDto>>()
 
-            val entities = remote.map { it.toEntity() }
-            if (quizId == null) {
-                historyDao.replaceAll(entities)
-            } else {
-                historyDao.replaceForQuiz(quizId, entities)
+                val entities = remote.map { it.toEntity() }
+                if (quizId == null) {
+                    historyDao.replaceAll(entities)
+                } else {
+                    historyDao.replaceForQuiz(quizId, entities)
+                }
             }
         }
     }
 
     override suspend fun getServerTime(): String {
         check(backendConfig.isConfigured) { "Backend is not configured" }
-        return withContext(dispatchers.io) {
-            val iso = supabaseClient.get().postgrest
-                .rpc(function = "get_server_time")
-                .decodeAs<String>()
-            serverClock.updateFromServerIso(iso)
-            iso
+        return reportedCall("attempt.getServerTime", errorReporter) {
+            withContext(dispatchers.io) {
+                val iso = supabaseClient.get().postgrest
+                    .rpc(function = "get_server_time")
+                    .decodeAs<String>()
+                serverClock.updateFromServerIso(iso)
+                iso
+            }
         }
     }
 
     override suspend fun start(quizId: String): AttemptSession {
         check(backendConfig.isConfigured) { "Backend is not configured" }
-        return withContext(dispatchers.io) {
-            val payload = rpcJson.encodeToJsonElement(
-                StartAttemptRequest(quizId = quizId),
-            ).jsonObject
+        return reportedCall("attempt.start", errorReporter) {
+            withContext(dispatchers.io) {
+                val payload = rpcJson.encodeToJsonElement(
+                    StartAttemptRequest(quizId = quizId),
+                ).jsonObject
 
-            val session = supabaseClient.get().postgrest
-                .rpc(function = "start_attempt", parameters = payload)
-                .decodeAs<AttemptSessionDto>()
-                .toDomain()
-            serverClock.updateFromServerIso(session.attempt.serverNow)
-            session
+                val session = supabaseClient.get().postgrest
+                    .rpc(function = "start_attempt", parameters = payload)
+                    .decodeAs<AttemptSessionDto>()
+                    .toDomain()
+                serverClock.updateFromServerIso(session.attempt.serverNow)
+                session
+            }
         }
     }
 
     override suspend fun showQuestion(attemptId: String, position: Int): ShowQuestionResult {
         check(backendConfig.isConfigured) { "Backend is not configured" }
-        return withContext(dispatchers.io) {
-            val payload = rpcJson.encodeToJsonElement(
-                ShowQuestionRequest(attemptId = attemptId, position = position),
-            ).jsonObject
+        return reportedCall("attempt.showQuestion", errorReporter) {
+            withContext(dispatchers.io) {
+                val payload = rpcJson.encodeToJsonElement(
+                    ShowQuestionRequest(attemptId = attemptId, position = position),
+                ).jsonObject
 
-            val result = supabaseClient.get().postgrest
-                .rpc(function = "show_question", parameters = payload)
-                .decodeAs<ShowQuestionDto>()
-                .toDomain()
-            serverClock.updateFromServerIso(result.serverNow)
-            result
+                val result = supabaseClient.get().postgrest
+                    .rpc(function = "show_question", parameters = payload)
+                    .decodeAs<ShowQuestionDto>()
+                    .toDomain()
+                serverClock.updateFromServerIso(result.serverNow)
+                result
+            }
         }
     }
 
@@ -139,31 +151,35 @@ class SupabaseAttemptRepository @Inject constructor(
         selectedOptionIds: List<String>,
     ) {
         check(backendConfig.isConfigured) { "Backend is not configured" }
-        withContext(dispatchers.io) {
-            val payload = rpcJson.encodeToJsonElement(
-                SaveAnswerRequest(
-                    attemptId = attemptId,
-                    questionId = questionId,
-                    selectedOptionIds = selectedOptionIds,
-                ),
-            ).jsonObject
+        reportedCall("attempt.saveAnswer", errorReporter) {
+            withContext(dispatchers.io) {
+                val payload = rpcJson.encodeToJsonElement(
+                    SaveAnswerRequest(
+                        attemptId = attemptId,
+                        questionId = questionId,
+                        selectedOptionIds = selectedOptionIds,
+                    ),
+                ).jsonObject
 
-            supabaseClient.get().postgrest
-                .rpc(function = "save_answer", parameters = payload)
+                supabaseClient.get().postgrest
+                    .rpc(function = "save_answer", parameters = payload)
+            }
         }
     }
 
     override suspend fun logViolation(attemptId: String): LogViolationResult {
         check(backendConfig.isConfigured) { "Backend is not configured" }
-        return withContext(dispatchers.io) {
-            val payload = rpcJson.encodeToJsonElement(
-                LogViolationRequest(attemptId = attemptId),
-            ).jsonObject
+        return reportedCall("attempt.logViolation", errorReporter) {
+            withContext(dispatchers.io) {
+                val payload = rpcJson.encodeToJsonElement(
+                    LogViolationRequest(attemptId = attemptId),
+                ).jsonObject
 
-            supabaseClient.get().postgrest
-                .rpc(function = "log_violation", parameters = payload)
-                .decodeAs<LogViolationDto>()
-                .toDomain()
+                supabaseClient.get().postgrest
+                    .rpc(function = "log_violation", parameters = payload)
+                    .decodeAs<LogViolationDto>()
+                    .toDomain()
+            }
         }
     }
 
@@ -173,97 +189,107 @@ class SupabaseAttemptRepository @Inject constructor(
         optionId: String,
     ): CheckAnswerResult {
         check(backendConfig.isConfigured) { "Backend is not configured" }
-        return withContext(dispatchers.io) {
-            val payload = rpcJson.encodeToJsonElement(
-                CheckAnswerRequest(
-                    attemptId = attemptId,
-                    questionId = questionId,
-                    optionId = optionId,
-                ),
-            ).jsonObject
+        return reportedCall("attempt.checkAnswer", errorReporter) {
+            withContext(dispatchers.io) {
+                val payload = rpcJson.encodeToJsonElement(
+                    CheckAnswerRequest(
+                        attemptId = attemptId,
+                        questionId = questionId,
+                        optionId = optionId,
+                    ),
+                ).jsonObject
 
-            supabaseClient.get().postgrest
-                .rpc(function = "check_answer", parameters = payload)
-                .decodeAs<CheckAnswerDto>()
-                .toDomain()
+                supabaseClient.get().postgrest
+                    .rpc(function = "check_answer", parameters = payload)
+                    .decodeAs<CheckAnswerDto>()
+                    .toDomain()
+            }
         }
     }
 
     override suspend fun submit(attemptId: String, forfeit: Boolean): SubmitAttemptResult {
         check(backendConfig.isConfigured) { "Backend is not configured" }
-        return withContext(dispatchers.io) {
-            val payload = rpcJson.encodeToJsonElement(
-                SubmitAttemptRequest(attemptId = attemptId, forfeit = forfeit),
-            ).jsonObject
+        return reportedCall("attempt.submit", errorReporter) {
+            withContext(dispatchers.io) {
+                val payload = rpcJson.encodeToJsonElement(
+                    SubmitAttemptRequest(attemptId = attemptId, forfeit = forfeit),
+                ).jsonObject
 
-            val result = supabaseClient.get().postgrest
-                .rpc(function = "submit_attempt", parameters = payload)
-                .decodeAs<SubmitAttemptDto>()
-                .toDomain()
+                val result = supabaseClient.get().postgrest
+                    .rpc(function = "submit_attempt", parameters = payload)
+                    .decodeAs<SubmitAttemptDto>()
+                    .toDomain()
 
-            runCatching { refreshHistory(quizId = result.quizId) }
-            result
+                runCatching { refreshHistory(quizId = result.quizId) }
+                result
+            }
         }
     }
 
     override suspend fun review(attemptId: String): AttemptReview {
         check(backendConfig.isConfigured) { "Backend is not configured" }
-        return withContext(dispatchers.io) {
-            val payload = rpcJson.encodeToJsonElement(
-                GetAttemptReviewRequest(attemptId = attemptId),
-            ).jsonObject
+        return reportedCall("attempt.review", errorReporter) {
+            withContext(dispatchers.io) {
+                val payload = rpcJson.encodeToJsonElement(
+                    GetAttemptReviewRequest(attemptId = attemptId),
+                ).jsonObject
 
-            supabaseClient.get().postgrest
-                .rpc(function = "get_attempt_review", parameters = payload)
-                .decodeAs<AttemptReviewDto>()
-                .toDomain()
+                supabaseClient.get().postgrest
+                    .rpc(function = "get_attempt_review", parameters = payload)
+                    .decodeAs<AttemptReviewDto>()
+                    .toDomain()
+            }
         }
     }
 
     override suspend fun getLeaderboard(quizId: String): List<LeaderboardEntry> {
         check(backendConfig.isConfigured) { "Backend is not configured" }
-        return withContext(dispatchers.io) {
-            val payload = rpcJson.encodeToJsonElement(
-                GetLeaderboardRequest(quizId = quizId),
-            ).jsonObject
+        return reportedCall("attempt.getLeaderboard", errorReporter) {
+            withContext(dispatchers.io) {
+                val payload = rpcJson.encodeToJsonElement(
+                    GetLeaderboardRequest(quizId = quizId),
+                ).jsonObject
 
-            supabaseClient.get().postgrest
-                .rpc(function = "get_leaderboard", parameters = payload)
-                .decodeList<LeaderboardEntryDto>()
-                .map { it.toDomain() }
+                supabaseClient.get().postgrest
+                    .rpc(function = "get_leaderboard", parameters = payload)
+                    .decodeList<LeaderboardEntryDto>()
+                    .map { it.toDomain() }
+            }
         }
     }
 
     override suspend fun getQuizResultsAnalytics(quizId: String): QuizResultsAnalytics {
         check(backendConfig.isConfigured) { "Backend is not configured" }
-        return withContext(dispatchers.io) {
-            coroutineScope {
-                val payload = rpcJson.encodeToJsonElement(
-                    GetQuizResultsRequest(quizId = quizId),
-                ).jsonObject
-                val postgrest = supabaseClient.get().postgrest
+        return reportedCall("attempt.getQuizResultsAnalytics", errorReporter) {
+            withContext(dispatchers.io) {
+                coroutineScope {
+                    val payload = rpcJson.encodeToJsonElement(
+                        GetQuizResultsRequest(quizId = quizId),
+                    ).jsonObject
+                    val postgrest = supabaseClient.get().postgrest
 
-                val summaryDeferred = async {
-                    postgrest.rpc(function = "get_quiz_summary", parameters = payload)
-                        .decodeAs<QuizResultsSummaryDto>()
-                        .toDomain()
-                }
-                val rowsDeferred = async {
-                    postgrest.rpc(function = "get_quiz_results", parameters = payload)
-                        .decodeList<QuizResultRowDto>()
-                        .map { it.toDomain() }
-                }
-                val statsDeferred = async {
-                    postgrest.rpc(function = "get_question_stats", parameters = payload)
-                        .decodeAs<List<QuestionStatDto>>()
-                        .map { it.toDomain() }
-                }
+                    val summaryDeferred = async {
+                        postgrest.rpc(function = "get_quiz_summary", parameters = payload)
+                            .decodeAs<QuizResultsSummaryDto>()
+                            .toDomain()
+                    }
+                    val rowsDeferred = async {
+                        postgrest.rpc(function = "get_quiz_results", parameters = payload)
+                            .decodeList<QuizResultRowDto>()
+                            .map { it.toDomain() }
+                    }
+                    val statsDeferred = async {
+                        postgrest.rpc(function = "get_question_stats", parameters = payload)
+                            .decodeAs<List<QuestionStatDto>>()
+                            .map { it.toDomain() }
+                    }
 
-                QuizResultsAnalytics(
-                    summary = summaryDeferred.await(),
-                    attempts = rowsDeferred.await(),
-                    questionStats = statsDeferred.await(),
-                )
+                    QuizResultsAnalytics(
+                        summary = summaryDeferred.await(),
+                        attempts = rowsDeferred.await(),
+                        questionStats = statsDeferred.await(),
+                    )
+                }
             }
         }
     }

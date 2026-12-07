@@ -10,12 +10,6 @@ import java.util.Locale
 
 object CountdownFormatter {
 
-    private val dateTimeFormatter: DateTimeFormatter =
-        DateTimeFormatter.ofPattern("dd MMM, HH:mm", Locale.getDefault())
-
-    private val timeOnlyFormatter: DateTimeFormatter =
-        DateTimeFormatter.ofPattern("HH:mm:ss", Locale.getDefault())
-
     fun formatCountdownMillis(remainingMillis: Long): String {
         val totalSeconds = (remainingMillis.coerceAtLeast(0L) + 999L) / 1_000L
         return formatDurationSeconds(totalSeconds)
@@ -37,14 +31,14 @@ object CountdownFormatter {
         val ldt = Instant.ofEpochMilli(epochMillis)
             .atZone(ZoneId.systemDefault())
             .toLocalDateTime()
-        return ldt.format(dateTimeFormatter)
+        return ldt.format(DateTimeFormatter.ofPattern("dd MMM, HH:mm", Locale.getDefault()))
     }
 
     fun formatLocalTime(epochMillis: Long): String {
         val ldt = Instant.ofEpochMilli(epochMillis)
             .atZone(ZoneId.systemDefault())
             .toLocalTime()
-        return ldt.format(timeOnlyFormatter)
+        return ldt.format(DateTimeFormatter.ofPattern("HH:mm:ss", Locale.getDefault()))
     }
 
     fun toLocalDate(epochMillis: Long): LocalDate =

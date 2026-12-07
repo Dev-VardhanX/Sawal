@@ -4,7 +4,8 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
-import android.net.Uri
+import androidx.core.graphics.scale
+import androidx.core.net.toUri
 import androidx.exifinterface.media.ExifInterface
 import com.devvardhan.sawal.core.di.DispatcherProvider
 import com.devvardhan.sawal.domain.image.CompressedImage
@@ -28,7 +29,7 @@ class AndroidImageCompressor @Inject constructor(
 ) : ImageCompressor {
 
     override suspend fun compress(uri: String): CompressedImage = withContext(dispatchers.default) {
-        val parsedUri = Uri.parse(uri)
+        val parsedUri = uri.toUri()
         val resolver = context.contentResolver
 
         val resolvedMime = resolver.getType(parsedUri)
@@ -101,7 +102,7 @@ class AndroidImageCompressor @Inject constructor(
                     ) {
                         cachedResize!!
                     } else {
-                        val resized = Bitmap.createScaledBitmap(workingBitmap, targetW, targetH, true)
+                        val resized = workingBitmap.scale(targetW, targetH)
                         if (cachedResize != null && cachedResize !== workingBitmap) {
                             cachedResize!!.recycle()
                         }
@@ -130,7 +131,7 @@ class AndroidImageCompressor @Inject constructor(
 
     private fun scaleToFit(bitmap: Bitmap, targetWidth: Int, targetHeight: Int): Bitmap {
         if (bitmap.width == targetWidth && bitmap.height == targetHeight) return bitmap
-        return Bitmap.createScaledBitmap(bitmap, targetWidth, targetHeight, true)
+        return bitmap.scale(targetWidth, targetHeight)
     }
 
     private fun applyExifOrientation(bitmap: Bitmap, orientation: Int): Bitmap {

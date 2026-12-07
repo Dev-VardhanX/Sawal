@@ -54,7 +54,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -97,6 +99,7 @@ fun QuizResultsRouteScreen(
 
     val state by viewModel.screenState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
 
     val createDocumentLauncher = rememberLauncherForActivityResult(
@@ -163,7 +166,7 @@ fun QuizResultsRouteScreen(
                         putExtra(Intent.EXTRA_STREAM, shareUri)
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
-                    shareLauncher.launch(Intent.createChooser(intent, context.getString(R.string.results_share_pdf)))
+                    shareLauncher.launch(Intent.createChooser(intent, resources.getString(R.string.results_share_pdf)))
                 } else {
                     viewModel.showActionError(UiText.Resource(R.string.results_pdf_failed_error))
                 }
@@ -376,8 +379,9 @@ private fun QuizResultsContent(
 @Composable
 private fun SummaryCardsBlock(summary: QuizResultsSummary) {
     val avgDisplay = if (summary.averageScore != null && summary.averagePercentage != null) {
+        val currentLocale = LocalConfiguration.current.locales.get(0) ?: Locale.US
         String.format(
-            Locale.getDefault(),
+            currentLocale,
             "%.1f (%d%%)",
             summary.averageScore,
             PercentageRounding.fromDouble(summary.averagePercentage),

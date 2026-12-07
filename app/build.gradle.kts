@@ -10,6 +10,11 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+if (file("google-services.json").exists()) {
+    apply(plugin = libs.plugins.google.services.get().pluginId)
+    apply(plugin = libs.plugins.firebase.crashlytics.get().pluginId)
+}
+
 val localPropertiesText = providers
     .fileContents(rootProject.layout.projectDirectory.file("local.properties"))
     .asText
@@ -48,6 +53,81 @@ val googleWebClientId = (
         ?: ""
     ).escapeBuildConfigString()
 
+val appVersionCode = providers.gradleProperty("SAWAL_VERSION_CODE").orNull
+    ?.trim()
+    ?.toIntOrNull()
+    ?: 1
+val appVersionName = providers.gradleProperty("SAWAL_VERSION_NAME").orNull
+    ?.trim()
+    ?.takeIf { it.isNotEmpty() }
+    ?: "1.0"
+val supportEmail = (
+    providers.gradleProperty("SUPPORT_EMAIL").orNull?.trim()
+        ?: providers.gradleProperty("SAWAL_SUPPORT_EMAIL").orNull?.trim()
+        ?: ""
+    ).escapeBuildConfigString()
+
+// Release builds MUST receive explicit Gradle project properties and never read local.properties.
+val prodSupabaseUrl = providers.gradleProperty("SAWAL_PROD_SUPABASE_URL").orNull?.trim().orEmpty()
+val prodSupabaseAnonKey = providers.gradleProperty("SAWAL_PROD_SUPABASE_ANON_KEY").orNull?.trim().orEmpty()
+val prodGoogleWebClientId = providers.gradleProperty("SAWAL_PROD_GOOGLE_WEB_CLIENT_ID").orNull?.trim().orEmpty()
+val prodKeystorePath = providers.gradleProperty("SAWAL_KEYSTORE_PATH").orNull?.trim().orEmpty()
+val prodKeystoreAlias = providers.gradleProperty("SAWAL_KEYSTORE_ALIAS").orNull?.trim().orEmpty()
+val prodKeystorePassword = providers.gradleProperty("SAWAL_KEYSTORE_PASSWORD").orNull?.trim().orEmpty()
+val prodKeyPassword = providers.gradleProperty("SAWAL_KEY_PASSWORD").orNull?.trim().orEmpty()
+
+val requiredReleaseProps = listOf(
+    "SAWAL_PROD_SUPABASE_URL" to prodSupabaseUrl,
+    "SAWAL_PROD_SUPABASE_ANON_KEY" to prodSupabaseAnonKey,
+    "SAWAL_PROD_GOOGLE_WEB_CLIENT_ID" to prodGoogleWebClientId,
+    "SAWAL_KEYSTORE_PATH" to prodKeystorePath,
+    "SAWAL_KEYSTORE_ALIAS" to prodKeystoreAlias,
+    "SAWAL_KEYSTORE_PASSWORD" to prodKeystorePassword,
+    "SAWAL_KEY_PASSWORD" to prodKeyPassword,
+)
+val missingReleaseProps = requiredReleaseProps
+    .filter { (_, value) -> value.isEmpty() }
+    .map { (name, _) -> name }
+val hasReleaseSigningProps = listOf(
+    prodKeystorePath,
+    prodKeystoreAlias,
+    prodKeystorePassword,
+    prodKeyPassword,
+).all { it.isNotEmpty() }
+
+val resolvedKeystoreFile = prodKeystorePath.takeIf { it.isNotEmpty() }?.let { raw ->
+    val candidate = File(raw)
+    if (candidate.isAbsolute) candidate else rootProject.layout.projectDirectory.file(raw).asFile
+}
+
+gradle.taskGraph.whenReady {
+    val executingReleaseBuild = allTasks.any { task ->
+        task.project == project &&
+            task.name.contains("Release") &&
+            (
+                task.name.startsWith("assemble") ||
+                    task.name.startsWith("bundle") ||
+                    task.name.startsWith("package") ||
+                    task.name.startsWith("minify") ||
+                    task.name.startsWith("sign") ||
+                    task.name.startsWith("lintVital")
+                )
+    }
+    if (executingReleaseBuild) {
+        if (missingReleaseProps.isNotEmpty()) {
+            throw GradleException(
+                "Release build aborted. Missing required Gradle properties: " +
+                    missingReleaseProps.joinToString(", "),
+            )
+        }
+        if (resolvedKeystoreFile == null || !resolvedKeystoreFile.exists()) {
+            throw GradleException(
+                "Release build aborted. Keystore file specified by SAWAL_KEYSTORE_PATH was not found.",
+            )
+        }
+    }
+}
+
 android {
     namespace = "com.devvardhan.sawal"
     compileSdk {
@@ -58,21 +138,40 @@ android {
         applicationId = "com.devvardhan.sawal"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseAnonKey\"")
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
+        buildConfigField("String", "SUPPORT_EMAIL", "\"${supportEmail}\"")
+    }
+
+    signingConfigs {
+        if (hasReleaseSigningProps && resolvedKeystoreFile != null) {
+            create("release") {
+                storeFile = resolvedKeystoreFile
+                storePassword = prodKeystorePassword
+                keyAlias = prodKeystoreAlias
+                keyPassword = prodKeyPassword
+            }
+        }
     }
 
     buildTypes {
         release {
-            optimization {
-                enable = false
-            }
+            signingConfigs.findByName("release")?.let { signingConfig = it }
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+            buildConfigField("String", "SUPABASE_URL", "\"${prodSupabaseUrl.escapeBuildConfigString()}\"")
+            buildConfigField("String", "SUPABASE_ANON_KEY", "\"${prodSupabaseAnonKey.escapeBuildConfigString()}\"")
+            buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${prodGoogleWebClientId.escapeBuildConfigString()}\"")
         }
     }
     compileOptions {
@@ -107,6 +206,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
@@ -139,6 +239,8 @@ dependencies {
     implementation(libs.pdfbox.android)
     implementation(libs.mlkit.text.recognition)
     implementation(libs.mlkit.text.recognition.devanagari)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.crashlytics)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

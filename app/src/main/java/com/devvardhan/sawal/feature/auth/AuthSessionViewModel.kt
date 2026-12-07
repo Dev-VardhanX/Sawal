@@ -2,7 +2,10 @@ package com.devvardhan.sawal.feature.auth
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.devvardhan.sawal.core.di.BackendConfig
 import com.devvardhan.sawal.core.error.ErrorMapper
+import com.devvardhan.sawal.core.error.ErrorReporter
+import com.devvardhan.sawal.core.error.NoOpErrorReporter
 import com.devvardhan.sawal.core.util.UiText
 import com.devvardhan.sawal.domain.model.AuthSession
 import com.devvardhan.sawal.domain.model.AuthState
@@ -32,6 +35,8 @@ class AuthSessionViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val profileRepository: ProfileRepository,
     private val localCacheCleaner: LocalCacheCleaner,
+    private val backendConfig: BackendConfig = BackendConfig("", ""),
+    private val errorReporter: ErrorReporter = NoOpErrorReporter,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AuthSessionUiState())
@@ -59,11 +64,21 @@ class AuthSessionViewModel @Inject constructor(
                         profileJob?.cancel()
                         profileRepository.clearCachedProfile()
                         localCacheCleaner.clearAll()
+                        errorReporter.setUserContext(
+                            userId = null,
+                            role = null,
+                            appVersion = backendConfig.appVersionName,
+                        )
                         _uiState.value = AuthSessionUiState(authState = AuthState.SignedOut)
                     }
                     is AuthSession.SignedIn -> {
                         val previousUserId = currentUserId
                         currentUserId = session.userId
+                        errorReporter.setUserContext(
+                            userId = session.userId,
+                            role = profileRepository.currentProfile.value?.role?.name?.lowercase(),
+                            appVersion = backendConfig.appVersionName,
+                        )
                         if (previousUserId != session.userId || profileRepository.currentProfile.value == null) {
                             _uiState.value = AuthSessionUiState(authState = AuthState.Loading)
                             loadProfile(session.userId)
@@ -78,6 +93,11 @@ class AuthSessionViewModel @Inject constructor(
         viewModelScope.launch {
             profileRepository.currentProfile.collect { profile ->
                 if (profile != null && currentUserId == profile.id) {
+                    errorReporter.setUserContext(
+                        userId = profile.id,
+                        role = profile.role.name.lowercase(),
+                        appVersion = backendConfig.appVersionName,
+                    )
                     _uiState.update {
                         it.copy(
                             authState = AuthState.fromProfile(profile),
@@ -123,6 +143,11 @@ class AuthSessionViewModel @Inject constructor(
         profileJob = viewModelScope.launch {
             try {
                 val profile = profileRepository.fetchMyProfile(userId)
+                errorReporter.setUserContext(
+                    userId = profile.id,
+                    role = profile.role.name.lowercase(),
+                    appVersion = backendConfig.appVersionName,
+                )
                 _uiState.value = AuthSessionUiState(authState = AuthState.fromProfile(profile))
             } catch (e: CancellationException) {
                 throw e

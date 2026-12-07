@@ -1,7 +1,7 @@
 package com.devvardhan.sawal.data.importer
 
 import android.content.Context
-import android.net.Uri
+import androidx.core.net.toUri
 import com.devvardhan.sawal.core.di.DispatcherProvider
 import com.devvardhan.sawal.domain.importer.DocxBlockReader
 import com.devvardhan.sawal.domain.importer.DocumentReadResult
@@ -34,7 +34,7 @@ class AndroidImportSourceReader @Inject constructor(
 
     override suspend fun readDocx(uriString: String): DocumentReadResult =
         withContext(dispatchers.io) {
-            val uri = Uri.parse(uriString)
+            val uri = uriString.toUri()
             val resolver = context.contentResolver
             val sizeBytes = resolver.openAssetFileDescriptor(uri, "r")?.use { it.length }
             try {

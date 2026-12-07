@@ -82,8 +82,8 @@ fun SubjectDetailRouteScreen(
     onCreateQuiz: () -> Unit,
     onEditQuiz: (String) -> Unit,
     onOpenStudentQuiz: (String) -> Unit,
-    onOpenQuizResults: (String) -> Unit = {},
     modifier: Modifier = Modifier,
+    onOpenQuizResults: (String) -> Unit = {},
     viewModel: SubjectDetailViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(subjectId, profile.id, profile.role) {
@@ -166,7 +166,6 @@ fun SubjectDetailScreen(
     onCreateQuiz: () -> Unit,
     onEditQuiz: (String) -> Unit,
     onOpenStudentQuiz: (String) -> Unit,
-    onOpenQuizResults: (String) -> Unit = {},
     onPublishQuiz: (QuizSummary) -> Unit,
     onArchiveQuiz: (QuizSummary) -> Unit,
     onOpenDeleteQuiz: (QuizSummary) -> Unit,
@@ -196,6 +195,7 @@ fun SubjectDetailScreen(
     onDismissMergeConfirm: () -> Unit,
     onConfirmMerge: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenQuizResults: (String) -> Unit = {},
 ) {
     val model = (state.contentState as? UiState.Content)?.data
 

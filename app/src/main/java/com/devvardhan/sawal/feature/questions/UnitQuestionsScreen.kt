@@ -57,6 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -87,6 +88,7 @@ fun UnitQuestionsRouteScreen(
     onBack: () -> Unit,
     onAddQuestion: () -> Unit,
     onEditQuestion: (String) -> Unit,
+    modifier: Modifier = Modifier,
     onImportPaste: () -> Unit = {},
     onImportDocx: (String) -> Unit = {},
     onImportPdf: (String) -> Unit = {},
@@ -94,7 +96,6 @@ fun UnitQuestionsRouteScreen(
     onOpenFormatGuide: () -> Unit = {},
     importAddedCount: Int? = null,
     onImportNoticeShown: () -> Unit = {},
-    modifier: Modifier = Modifier,
     viewModel: UnitQuestionsViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(subjectId, unitId, profile.id, profile.role) {
@@ -111,6 +112,7 @@ fun UnitQuestionsRouteScreen(
     }
 
     val context = LocalContext.current
+    val resources = LocalResources.current
     val snackbarHostState = remember { SnackbarHostState() }
     var showImportSheet by rememberSaveable { mutableStateOf(false) }
 
@@ -118,9 +120,9 @@ fun UnitQuestionsRouteScreen(
         if (importAddedCount != null && importAddedCount > 0) {
             viewModel.refresh()
             val msg = if (importAddedCount == 1) {
-                context.getString(R.string.import_added_one_success)
+                resources.getString(R.string.import_added_one_success)
             } else {
-                context.getString(R.string.import_added_success_format, importAddedCount)
+                resources.getString(R.string.import_added_success_format, importAddedCount)
             }
             snackbarHostState.showSnackbar(msg)
             onImportNoticeShown()

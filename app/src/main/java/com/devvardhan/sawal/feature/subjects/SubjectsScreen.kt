@@ -111,7 +111,6 @@ fun SubjectsBrowserContent(
     onSelectBranch: (String?) -> Unit,
     onToggleShowArchived: (Boolean) -> Unit,
     onSubjectClick: (String) -> Unit,
-    onQuizClick: (String) -> Unit = {},
     onOpenCreateDialog: () -> Unit,
     onCloseCreateDialog: () -> Unit,
     onCreateSemesterChange: (Int) -> Unit,
@@ -121,6 +120,7 @@ fun SubjectsBrowserContent(
     onCreateNameChange: (String) -> Unit,
     onSubmitCreateSubject: () -> Unit,
     modifier: Modifier = Modifier,
+    onQuizClick: (String) -> Unit = {},
 ) {
     val contentModel = (state.listState as? UiState.Content)?.data
 

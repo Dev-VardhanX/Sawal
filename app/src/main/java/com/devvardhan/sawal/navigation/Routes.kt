@@ -114,3 +114,9 @@ data class AttemptReviewRoute(val attemptId: String) : AppRoute
 
 @Serializable
 data object AttemptHistoryRoute : AppRoute
+
+@Serializable
+data object SettingsRoute : AppRoute
+
+@Serializable
+data object PrivacyDataRoute : AppRoute

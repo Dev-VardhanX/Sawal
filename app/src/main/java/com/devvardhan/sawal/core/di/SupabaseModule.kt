@@ -29,6 +29,9 @@ object SupabaseModule {
         supabaseUrl = BuildConfig.SUPABASE_URL,
         supabaseAnonKey = BuildConfig.SUPABASE_ANON_KEY,
         googleWebClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID,
+        supportEmail = BuildConfig.SUPPORT_EMAIL,
+        appVersionName = BuildConfig.VERSION_NAME,
+        appVersionCode = BuildConfig.VERSION_CODE,
     )
 
     @Provides
