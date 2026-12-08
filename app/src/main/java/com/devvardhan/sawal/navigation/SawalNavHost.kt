@@ -13,6 +13,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -69,12 +72,18 @@ fun SawalNavHost(
 ) {
     val sessionUiState by authSessionViewModel.uiState.collectAsStateWithLifecycle()
     val targetRoute = resolveDestination(sessionUiState.authState)
+    var lastRoutedKey by rememberSaveable {
+        mutableStateOf<String?>(AuthRouter.destinationKey(LoadingRoute))
+    }
 
-    // AuthState is the single authority for top-level routing and clears the back stack on change.
+    // AuthState is the single authority for top-level routing, clearing the back stack only on real destination change.
     LaunchedEffect(targetRoute) {
-        navController.navigate(targetRoute) {
-            popUpTo(navController.graph.id) { inclusive = true }
-            launchSingleTop = true
+        if (AuthRouter.shouldNavigate(lastRoutedKey, targetRoute)) {
+            lastRoutedKey = AuthRouter.destinationKey(targetRoute)
+            navController.navigate(targetRoute) {
+                popUpTo(navController.graph.id) { inclusive = true }
+                launchSingleTop = true
+            }
         }
     }
 

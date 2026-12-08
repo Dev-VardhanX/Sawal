@@ -305,4 +305,35 @@ class LiveQuizPlayerViewModelTest {
             android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
         assertEquals(expected, LiveWindowSecurityPolicy.REQUIRED_LIVE_WINDOW_FLAGS)
     }
+
+    @Test
+    fun `configuration change does not log violation, restart timers, or re-call showQuestion`() = runTest {
+        val fakeTime = FakeTimeSource(baseMs)
+        val repo = FakeAttemptRepository().apply {
+            nowClockProvider = { fakeTime.nowMillis }
+            nextStartSession = liveSession()
+        }
+        val vm = LiveQuizPlayerViewModel(SavedStateHandle(), repo, fakeTime, ServerClock(fakeTime))
+        vm.configure("qz-live-1")
+
+        assertEquals(1, repo.startCalls.size)
+        assertEquals(1, repo.showQuestionCalls.size)
+
+        fakeTime.advanceByMillis(10_000L)
+        vm.onClockTick()
+        val beforeRecreation = (vm.screenState.value.contentState as UiState.Content).data
+
+        // Simulate Activity teardown/recreation (dark mode, font scale, rotation).
+        vm.onFocusLost(isChangingConfigurations = true)
+        vm.configure("qz-live-1")
+        vm.onClockTick()
+
+        val afterRecreation = (vm.screenState.value.contentState as UiState.Content).data
+        assertEquals(0, repo.logViolationCalls.size)
+        assertEquals(null, vm.screenState.value.warningBannerViolations)
+        assertEquals(1, repo.startCalls.size)
+        assertEquals(1, repo.showQuestionCalls.size)
+        assertEquals(beforeRecreation.totalRemainingMs, afterRecreation.totalRemainingMs)
+        assertEquals(beforeRecreation.questionRemainingMs, afterRecreation.questionRemainingMs)
+    }
 }

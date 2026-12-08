@@ -128,6 +128,15 @@ gradle.taskGraph.whenReady {
     }
 }
 
+val releaseAbis = (
+    providers.gradleProperty("SAWAL_RELEASE_ABIS").orNull
+        ?.split(',')
+        ?.map { it.trim() }
+        ?.filter { it.isNotEmpty() }
+        ?.takeIf { it.isNotEmpty() }
+        ?: listOf("arm64-v8a", "armeabi-v7a")
+    )
+
 android {
     namespace = "com.devvardhan.sawal"
     compileSdk {
@@ -165,6 +174,9 @@ android {
             signingConfigs.findByName("release")?.let { signingConfig = it }
             isMinifyEnabled = true
             isShrinkResources = true
+            ndk {
+                abiFilters += releaseAbis
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

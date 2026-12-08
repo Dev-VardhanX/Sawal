@@ -1,5 +1,6 @@
 package com.devvardhan.sawal.feature.results
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.devvardhan.sawal.core.error.ErrorMapper
@@ -59,6 +60,7 @@ data class QuizResultsScreenState(
 @HiltViewModel
 class QuizResultsViewModel @Inject constructor(
     private val attemptRepository: AttemptRepository,
+    private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
 
     private data class FilterState(
@@ -99,7 +101,14 @@ class QuizResultsViewModel @Inject constructor(
         if (quizIdFlow.value == quizId) return
         quizIdFlow.value = quizId
         analyticsFlow.value = null
-        filterState.value = FilterState()
+        val sameSavedQuiz = savedStateHandle.get<String>(KEY_QUIZ_ID) == quizId
+        filterState.value = if (sameSavedQuiz) {
+            restoreFilters()
+        } else {
+            savedStateHandle[KEY_QUIZ_ID] = quizId
+            clearSavedFilters()
+            FilterState()
+        }
         refresh(initialLoad = true)
     }
 
@@ -158,19 +167,35 @@ class QuizResultsViewModel @Inject constructor(
     }
 
     fun selectTab(tab: QuizResultsTab) {
-        filterState.update { it.copy(selectedTab = tab) }
+        filterState.update {
+            val next = it.copy(selectedTab = tab)
+            persistFilters(next)
+            next
+        }
     }
 
     fun onSearchQueryChange(query: String) {
-        filterState.update { it.copy(searchQuery = query) }
+        filterState.update {
+            val next = it.copy(searchQuery = query)
+            persistFilters(next)
+            next
+        }
     }
 
     fun selectSort(sort: QuizResultsSort) {
-        filterState.update { it.copy(sort = sort) }
+        filterState.update {
+            val next = it.copy(sort = sort)
+            persistFilters(next)
+            next
+        }
     }
 
     fun toggleFlaggedOnly() {
-        filterState.update { it.copy(flaggedOnly = !it.flaggedOnly) }
+        filterState.update {
+            val next = it.copy(flaggedOnly = !it.flaggedOnly)
+            persistFilters(next)
+            next
+        }
     }
 
     fun setExportingPdf(exporting: Boolean) {
@@ -240,6 +265,12 @@ class QuizResultsViewModel @Inject constructor(
     }
 
     companion object {
+        private const val KEY_QUIZ_ID = "qr_quiz_id"
+        private const val KEY_TAB = "qr_tab"
+        private const val KEY_QUERY = "qr_query"
+        private const val KEY_SORT = "qr_sort"
+        private const val KEY_FLAGGED = "qr_flagged"
+
         fun filterAndSortAttempts(
             attempts: List<QuizResultRow>,
             tab: QuizResultsTab,
@@ -296,5 +327,31 @@ class QuizResultsViewModel @Inject constructor(
 
             return afterFlag.sortedWith(comparator)
         }
+    }
+
+    private fun persistFilters(filters: FilterState) {
+        savedStateHandle[KEY_TAB] = filters.selectedTab?.name
+        savedStateHandle[KEY_QUERY] = filters.searchQuery
+        savedStateHandle[KEY_SORT] = filters.sort.name
+        savedStateHandle[KEY_FLAGGED] = filters.flaggedOnly
+    }
+
+    private fun restoreFilters(): FilterState {
+        val tabName = savedStateHandle.get<String>(KEY_TAB)
+        val sortName = savedStateHandle.get<String>(KEY_SORT)
+        return FilterState(
+            selectedTab = tabName?.let { n -> QuizResultsTab.entries.firstOrNull { it.name == n } },
+            searchQuery = savedStateHandle.get<String>(KEY_QUERY).orEmpty(),
+            sort = sortName?.let { n -> QuizResultsSort.entries.firstOrNull { it.name == n } }
+                ?: QuizResultsSort.RANK,
+            flaggedOnly = savedStateHandle.get<Boolean>(KEY_FLAGGED) ?: false,
+        )
+    }
+
+    private fun clearSavedFilters() {
+        savedStateHandle.remove<String>(KEY_TAB)
+        savedStateHandle.remove<String>(KEY_QUERY)
+        savedStateHandle.remove<String>(KEY_SORT)
+        savedStateHandle.remove<Boolean>(KEY_FLAGGED)
     }
 }
