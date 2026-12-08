@@ -100,7 +100,7 @@ object QuizResultsPdfRenderer {
                                 accentPaint,
                             )
                             val textX = QuizResultsPdfLayout.MARGIN_LEFT_PT + 14f
-                            canvas.drawText("Sawal.  ${el.quizTitle}", textX, el.yPt + 16f, titlePaint)
+                            canvas.drawText("Sawal  ${el.quizTitle}", textX, el.yPt + 16f, titlePaint)
                             if (el.subtitle.isNotBlank()) {
                                 canvas.drawText(el.subtitle, textX, el.yPt + 36f, subPaint)
                             }

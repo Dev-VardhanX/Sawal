@@ -444,15 +444,9 @@ fun SawalWordmark(
     modifier: Modifier = Modifier,
     fontSizeScale: Float = 1f,
 ) {
-    val neo = SawalTheme.neo
     val baseStyle = MaterialTheme.typography.headlineSmall
     Text(
-        text = buildAnnotatedString {
-            append("Sawal")
-            withStyle(SpanStyle(color = neo.lime)) {
-                append(".")
-            }
-        },
+        text = "Sawal",
         style = baseStyle.copy(
             fontWeight = FontWeight.Bold,
             fontSize = baseStyle.fontSize * fontSizeScale,

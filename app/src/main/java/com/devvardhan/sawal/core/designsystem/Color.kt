@@ -5,10 +5,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-// Sampled from docs/design-reference/quiz-style.png + WCAG AA (>=4.5:1 text, >=3:1 border) adjustments.
-val NeoLightBackground = Color(0xFFF9FBFC)
+// Sampled from docs/design-reference/quiz-style.png + permanent cream grid from res/splash/splash.gif.
+val NeoLightBackground = Color(0xFFFFF8E7)
+val NeoGridLine = Color(0xFFE7DEC7)
 val NeoLightSurface = Color(0xFFFFFFFF)
-val NeoLightSurfaceVariant = Color(0xFFEEF2F6)
+val NeoLightSurfaceVariant = Color(0xFFF5EEDB)
 val NeoInk = Color(0xFF0A0A0C)
 val NeoLightMutedInk = Color(0xFF424752)
 val NeoLightBorder = Color(0xFF0A0A0C)
@@ -83,6 +84,7 @@ data class SawalNeoTokens(
     val primaryButtonContent: Color,
     val codeBackground: Color,
     val codeText: Color,
+    val gridLine: Color = NeoGridLine,
     val borderWidth: Dp = 2.5.dp,
     val shadowOffset: Dp = 4.dp,
 )

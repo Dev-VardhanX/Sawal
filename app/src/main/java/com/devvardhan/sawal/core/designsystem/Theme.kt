@@ -129,9 +129,12 @@ fun SawalTheme(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
-    val semanticColors = if (darkTheme) DarkSemanticColors else LightSemanticColors
-    val neoTokens = if (darkTheme) DarkNeoTokens else LightNeoTokens
+    // Permanent unified cream-grid theme (light/dark system toggle does not invert surfaces).
+    @Suppress("UNUSED_VARIABLE")
+    val ignoredDark = darkTheme
+    val colorScheme = LightColorScheme
+    val semanticColors = LightSemanticColors
+    val neoTokens = LightNeoTokens
     val motionPolicy = remember(userAnimationsEnabled, systemScale) {
         MotionPolicy(
             userAnimationsEnabled = userAnimationsEnabled,
