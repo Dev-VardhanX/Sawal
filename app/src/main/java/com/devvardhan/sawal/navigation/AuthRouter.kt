@@ -19,3 +19,31 @@ fun resolveDestination(authState: AuthState): AppRoute = when (authState) {
         UserRole.ADMIN -> AdminHomeRoute
     }
 }
+
+/**
+ * Ensures top-level auth routing only navigates when the destination actually changes,
+ * preserving sub-screen back stacks across Activity recreation and process death.
+ */
+object AuthRouter {
+    fun destinationKey(route: AppRoute): String = when (route) {
+        LoadingRoute -> "loading"
+        SignInRoute -> "signin"
+        RoleChoiceRoute -> "role_choice"
+        PendingRoute -> "pending"
+        RejectedRoute -> "rejected"
+        StudentHomeRoute -> "student_home"
+        FacultyHomeRoute -> "faculty_home"
+        AdminHomeRoute -> "admin_home"
+        else -> route::class.qualifiedName ?: route.toString()
+    }
+
+    fun shouldNavigate(
+        lastRoutedKey: String?,
+        nextRoute: AppRoute,
+    ): Boolean {
+        if (lastRoutedKey != null && nextRoute == LoadingRoute) {
+            return false
+        }
+        return lastRoutedKey != destinationKey(nextRoute)
+    }
+}

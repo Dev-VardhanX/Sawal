@@ -1,5 +1,6 @@
 package com.devvardhan.sawal.feature.questions
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.devvardhan.sawal.R
@@ -25,6 +26,9 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
 import java.util.UUID
 import javax.inject.Inject
 
@@ -83,7 +87,17 @@ class QuestionFormViewModel @Inject constructor(
     private val unitRepository: UnitRepository,
     private val imageCompressor: ImageCompressor,
     private val imageStorage: QuestionImageStorage,
+    private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
+
+    @Serializable
+    private data class SavedOptionDraft(
+        val key: String,
+        val existingId: String? = null,
+        val body: String = "",
+        val imageKind: String = "none",
+        val imageValue: String = "",
+    )
 
     private var configured = false
     private val _uiState = MutableStateFlow(QuestionFormUiState())
@@ -95,6 +109,14 @@ class QuestionFormViewModel @Inject constructor(
     fun configure(subjectId: String, unitId: String, questionId: String?) {
         if (configured) return
         configured = true
+        val draftScope = "$subjectId|$unitId|${questionId.orEmpty()}"
+        val savedScope: String? = savedStateHandle[KEY_DRAFT_SCOPE]
+        if (savedScope == draftScope && savedStateHandle.get<Boolean>(KEY_HAS_DRAFT) == true) {
+            restoreDraftFromSavedState(subjectId, unitId, questionId)
+            loadUnits(subjectId)
+            return
+        }
+        savedStateHandle[KEY_DRAFT_SCOPE] = draftScope
         _uiState.update {
             it.copy(
                 subjectId = subjectId,
@@ -170,17 +192,17 @@ class QuestionFormViewModel @Inject constructor(
     }
 
     fun onUnitSelected(unitId: String?) {
-        _uiState.update { it.copy(selectedUnitId = unitId, errorMessage = null) }
+        updateDraftState { it.copy(selectedUnitId = unitId, errorMessage = null) }
     }
 
     fun onBodyChange(value: String) {
-        _uiState.update {
+        updateDraftState {
             it.copy(body = value, errorMessage = null, validationErrors = emptyList())
         }
     }
 
     fun onQuestionImagePicked(uriString: String) {
-        _uiState.update {
+        updateDraftState {
             it.copy(
                 questionImage = ImageSelection.Local(uriString),
                 errorMessage = null,
@@ -190,14 +212,14 @@ class QuestionFormViewModel @Inject constructor(
     }
 
     fun onRemoveQuestionImage() {
-        _uiState.update {
+        updateDraftState {
             it.copy(questionImage = ImageSelection.None, errorMessage = null, validationErrors = emptyList())
         }
     }
 
     fun onOptionBodyChange(index: Int, value: String) {
-        _uiState.update { state ->
-            if (index !in state.options.indices) return@update state
+        updateDraftState { state ->
+            if (index !in state.options.indices) return@updateDraftState state
             val updated = state.options.mapIndexed { i, opt ->
                 if (i == index) opt.copy(body = value) else opt
             }
@@ -206,8 +228,8 @@ class QuestionFormViewModel @Inject constructor(
     }
 
     fun onOptionImagePicked(index: Int, uriString: String) {
-        _uiState.update { state ->
-            if (index !in state.options.indices) return@update state
+        updateDraftState { state ->
+            if (index !in state.options.indices) return@updateDraftState state
             val updated = state.options.mapIndexed { i, opt ->
                 if (i == index) opt.copy(image = ImageSelection.Local(uriString)) else opt
             }
@@ -216,8 +238,8 @@ class QuestionFormViewModel @Inject constructor(
     }
 
     fun onRemoveOptionImage(index: Int) {
-        _uiState.update { state ->
-            if (index !in state.options.indices) return@update state
+        updateDraftState { state ->
+            if (index !in state.options.indices) return@updateDraftState state
             val updated = state.options.mapIndexed { i, opt ->
                 if (i == index) opt.copy(image = ImageSelection.None) else opt
             }
@@ -226,15 +248,15 @@ class QuestionFormViewModel @Inject constructor(
     }
 
     fun onSelectCorrectIndex(index: Int) {
-        _uiState.update { state ->
-            if (index !in state.options.indices) return@update state
+        updateDraftState { state ->
+            if (index !in state.options.indices) return@updateDraftState state
             state.copy(correctIndex = index, errorMessage = null, validationErrors = emptyList())
         }
     }
 
     fun onAddOption() {
-        _uiState.update { state ->
-            if (state.options.size >= QuestionRules.MAX_OPTIONS) return@update state
+        updateDraftState { state ->
+            if (state.options.size >= QuestionRules.MAX_OPTIONS) return@updateDraftState state
             state.copy(
                 options = state.options + OptionDraft(),
                 errorMessage = null,
@@ -244,9 +266,9 @@ class QuestionFormViewModel @Inject constructor(
     }
 
     fun onRemoveOption(index: Int) {
-        _uiState.update { state ->
+        updateDraftState { state ->
             if (state.options.size <= QuestionRules.MIN_OPTIONS || index !in state.options.indices) {
-                return@update state
+                return@updateDraftState state
             }
             val updated = state.options.filterIndexed { i, _ -> i != index }
             val nextCorrect = when (val prev = state.correctIndex) {
@@ -264,20 +286,20 @@ class QuestionFormViewModel @Inject constructor(
     }
 
     fun onExplanationChange(value: String) {
-        _uiState.update {
+        updateDraftState {
             it.copy(explanation = value, errorMessage = null, validationErrors = emptyList())
         }
     }
 
     fun onTimeLimitChange(value: String) {
         val digitsOnly = value.filter { it.isDigit() }
-        _uiState.update {
+        updateDraftState {
             it.copy(timeLimitInput = digitsOnly, errorMessage = null, validationErrors = emptyList())
         }
     }
 
     fun onLockOptionOrderChange(locked: Boolean) {
-        _uiState.update { it.copy(lockOptionOrder = locked) }
+        updateDraftState { it.copy(lockOptionOrder = locked) }
     }
 
     /**
@@ -383,6 +405,7 @@ class QuestionFormViewModel @Inject constructor(
                 }
 
                 if (addAnother) {
+                    clearSavedDraft()
                     _uiState.update { state ->
                         state.copy(
                             isSaving = false,
@@ -400,6 +423,7 @@ class QuestionFormViewModel @Inject constructor(
                         )
                     }
                 } else {
+                    clearSavedDraft()
                     _uiState.update { it.copy(isSaving = false) }
                     _events.send(QuestionFormEvent.NavigateBackWithRefresh)
                 }
@@ -424,5 +448,121 @@ class QuestionFormViewModel @Inject constructor(
         withContext(NonCancellable) {
             runCatching { imageStorage.deleteImages(paths) }
         }
+    }
+
+    private inline fun updateDraftState(transform: (QuestionFormUiState) -> QuestionFormUiState) {
+        _uiState.update { prev ->
+            val next = transform(prev)
+            persistDraftToSavedState(next)
+            next
+        }
+    }
+
+    private fun persistDraftToSavedState(state: QuestionFormUiState) {
+        savedStateHandle[KEY_HAS_DRAFT] = true
+        savedStateHandle[KEY_SELECTED_UNIT] = state.selectedUnitId
+        savedStateHandle[KEY_EDITING_ID] = state.editingQuestionId
+        savedStateHandle[KEY_BODY] = state.body
+        savedStateHandle[KEY_EXPLANATION] = state.explanation
+        savedStateHandle[KEY_TIME_LIMIT] = state.timeLimitInput
+        savedStateHandle[KEY_LOCK_ORDER] = state.lockOptionOrder
+        savedStateHandle[KEY_CORRECT_INDEX] = state.correctIndex ?: -1
+        val (qKind, qVal) = encodeImageSelection(state.questionImage)
+        savedStateHandle[KEY_Q_IMAGE_KIND] = qKind
+        savedStateHandle[KEY_Q_IMAGE_VAL] = qVal
+        val encodedOptions = draftJson.encodeToString(
+            ListSerializer(SavedOptionDraft.serializer()),
+            state.options.map { opt ->
+                val (kind, value) = encodeImageSelection(opt.image)
+                SavedOptionDraft(
+                    key = opt.key,
+                    existingId = opt.existingId,
+                    body = opt.body,
+                    imageKind = kind,
+                    imageValue = value,
+                )
+            },
+        )
+        savedStateHandle[KEY_OPTIONS_JSON] = encodedOptions
+    }
+
+    private fun restoreDraftFromSavedState(
+        subjectId: String,
+        unitId: String,
+        questionId: String?,
+    ) {
+        val decodedOptions = savedStateHandle.get<String>(KEY_OPTIONS_JSON)?.let { raw ->
+            runCatching {
+                draftJson.decodeFromString(ListSerializer(SavedOptionDraft.serializer()), raw)
+                    .map { s ->
+                        OptionDraft(
+                            key = s.key,
+                            existingId = s.existingId,
+                            body = s.body,
+                            image = decodeImageSelection(s.imageKind, s.imageValue),
+                        )
+                    }
+            }.getOrNull()
+        }?.takeIf { it.isNotEmpty() } ?: defaultOptionDrafts()
+
+        val savedCorrect = savedStateHandle.get<Int>(KEY_CORRECT_INDEX)?.takeIf { it in decodedOptions.indices }
+        val qImage = decodeImageSelection(
+            savedStateHandle.get<String>(KEY_Q_IMAGE_KIND),
+            savedStateHandle.get<String>(KEY_Q_IMAGE_VAL),
+        )
+        _uiState.update {
+            it.copy(
+                subjectId = subjectId,
+                selectedUnitId = savedStateHandle.get<String?>(KEY_SELECTED_UNIT) ?: unitId,
+                editingQuestionId = savedStateHandle.get<String?>(KEY_EDITING_ID) ?: questionId,
+                body = savedStateHandle.get<String>(KEY_BODY).orEmpty(),
+                questionImage = qImage,
+                options = decodedOptions,
+                correctIndex = savedCorrect,
+                explanation = savedStateHandle.get<String>(KEY_EXPLANATION).orEmpty(),
+                timeLimitInput = savedStateHandle.get<String>(KEY_TIME_LIMIT).orEmpty(),
+                lockOptionOrder = savedStateHandle.get<Boolean>(KEY_LOCK_ORDER) ?: false,
+            )
+        }
+    }
+
+    private fun clearSavedDraft() {
+        savedStateHandle[KEY_HAS_DRAFT] = false
+        savedStateHandle.remove<String>(KEY_BODY)
+        savedStateHandle.remove<String>(KEY_EXPLANATION)
+        savedStateHandle.remove<String>(KEY_TIME_LIMIT)
+        savedStateHandle.remove<Boolean>(KEY_LOCK_ORDER)
+        savedStateHandle.remove<Int>(KEY_CORRECT_INDEX)
+        savedStateHandle.remove<String>(KEY_OPTIONS_JSON)
+        savedStateHandle.remove<String>(KEY_Q_IMAGE_KIND)
+        savedStateHandle.remove<String>(KEY_Q_IMAGE_VAL)
+    }
+
+    private fun encodeImageSelection(sel: ImageSelection): Pair<String, String> = when (sel) {
+        ImageSelection.None -> "none" to ""
+        is ImageSelection.Remote -> "remote" to sel.path
+        is ImageSelection.Local -> "local" to sel.uriString
+    }
+
+    private fun decodeImageSelection(kind: String?, value: String?): ImageSelection = when (kind) {
+        "remote" -> if (!value.isNullOrBlank()) ImageSelection.Remote(value) else ImageSelection.None
+        "local" -> if (!value.isNullOrBlank()) ImageSelection.Local(value) else ImageSelection.None
+        else -> ImageSelection.None
+    }
+
+    private companion object {
+        val draftJson = Json { ignoreUnknownKeys = true }
+        const val KEY_DRAFT_SCOPE = "qf_scope"
+        const val KEY_HAS_DRAFT = "qf_has_draft"
+        const val KEY_SELECTED_UNIT = "qf_unit"
+        const val KEY_EDITING_ID = "qf_editing_id"
+        const val KEY_BODY = "qf_body"
+        const val KEY_EXPLANATION = "qf_explanation"
+        const val KEY_TIME_LIMIT = "qf_time_limit"
+        const val KEY_LOCK_ORDER = "qf_lock_order"
+        const val KEY_CORRECT_INDEX = "qf_correct_idx"
+        const val KEY_OPTIONS_JSON = "qf_options_json"
+        const val KEY_Q_IMAGE_KIND = "qf_q_img_kind"
+        const val KEY_Q_IMAGE_VAL = "qf_q_img_val"
     }
 }

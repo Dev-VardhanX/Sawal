@@ -90,8 +90,15 @@ Run all role checks on an Android emulator or device pointed **only** at the loc
 
 ---
 
-## 5. Accessibility, Dark Mode & Release Security
+## 5. Accessibility, Dark Mode, Recreation Survival & Release Security
 
+- [ ] App stays locked in portrait orientation (`screenOrientation="portrait"`).
+- [ ] Toggling Dark Mode or changing `font_scale` (1.0 -> 1.3 / 2.0) preserves the current route and state without returning to Home on:
+  - [ ] Question Form (typed question body, options, explanation remain intact).
+  - [ ] Open Quiz Player mid-question (same question & selected option remain).
+  - [ ] Live Quiz Player mid-question (same question & selected option remain, timers continue without restart, `show_question` is not re-called, and 0 focus-loss violations are logged).
+  - [ ] Faculty Quiz Results screen (same screen and selected tab/filters remain).
+  - [ ] Import Preview screen (parsed/edited cards remain).
 - [ ] At 200% system font scale, Home, Sign-In, Settings, Quiz Builder, Player, and Results screens scroll without clipped text or overlapping buttons.
 - [ ] Dark theme (`DarkColorScheme`) maintains readable contrast on cards, inputs, charts, and chips.
 - [ ] `.\gradlew.bat lint assembleDebug testDebugUnitTest` passes with 0 lint errors and 0 unit test failures.

@@ -404,7 +404,8 @@ class LiveQuizPlayerViewModel @Inject constructor(
         }
     }
 
-    fun onFocusLost() {
+    fun onFocusLost(isChangingConfigurations: Boolean = false) {
+        if (isChangingConfigurations) return
         val s = session ?: return
         val state = _screenState.value
         if (hasFinished || state.isSubmitting || state.showLeaveDialog) return

@@ -139,7 +139,9 @@ fun LiveQuizPlayerRouteScreen(
                 val imeVisible = ViewCompat.getRootWindowInsets(view)
                     ?.isVisible(WindowInsetsCompat.Type.ime()) == true
                 if (!imeVisible) {
-                    viewModel.onFocusLost()
+                    viewModel.onFocusLost(
+                        isChangingConfigurations = activity?.isChangingConfigurations == true,
+                    )
                 }
             }
         }
@@ -150,7 +152,9 @@ fun LiveQuizPlayerRouteScreen(
     }
 
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
-        viewModel.onFocusLost()
+        viewModel.onFocusLost(
+            isChangingConfigurations = activity?.isChangingConfigurations == true,
+        )
     }
 
     LaunchedEffect(activity?.isInMultiWindowMode) {
