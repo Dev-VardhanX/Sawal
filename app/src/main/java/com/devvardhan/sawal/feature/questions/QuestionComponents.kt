@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -27,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.devvardhan.sawal.BuildConfig
 import com.devvardhan.sawal.R
+import com.devvardhan.sawal.core.designsystem.SawalCard
 import com.devvardhan.sawal.core.util.StorageUrlBuilder
 
 /**
@@ -77,14 +76,10 @@ fun QuestionStudentPreviewCard(
     val cleanBody = body.trim()
     val hasContent = cleanBody.isNotEmpty() || questionImage !is ImageSelection.None
 
-    Card(
+    SawalCard(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -196,6 +191,5 @@ fun QuestionStudentPreviewCard(
                     }
                 }
             }
-        }
     }
 }

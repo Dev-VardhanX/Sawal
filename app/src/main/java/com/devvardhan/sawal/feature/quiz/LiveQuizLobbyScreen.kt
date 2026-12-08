@@ -9,19 +9,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,9 +22,14 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devvardhan.sawal.R
+import com.devvardhan.sawal.core.designsystem.PrimaryButton
+import com.devvardhan.sawal.core.designsystem.SawalCard
+import com.devvardhan.sawal.core.designsystem.SawalScaffold
+import com.devvardhan.sawal.core.designsystem.SawalSpacing
 import com.devvardhan.sawal.core.designsystem.SawalTheme
+import com.devvardhan.sawal.core.designsystem.SawalTopBar
+import com.devvardhan.sawal.core.designsystem.UiStateContent
 import com.devvardhan.sawal.core.ui.UiState
-import com.devvardhan.sawal.core.ui.UiStateContent
 import com.devvardhan.sawal.domain.model.QuizDisplayState
 import com.devvardhan.sawal.domain.model.QuizKind
 import com.devvardhan.sawal.domain.model.QuizStatus
@@ -72,7 +67,6 @@ fun LiveQuizLobbyRouteScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LiveQuizLobbyScreen(
     state: StudentQuizDetailScreenState,
@@ -81,19 +75,12 @@ fun LiveQuizLobbyScreen(
     onStartClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Scaffold(
+    SawalScaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.live_lobby_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_navigate_back),
-                        )
-                    }
-                },
+            SawalTopBar(
+                title = stringResource(R.string.live_lobby_title),
+                onBack = onBack,
             )
         },
     ) { innerPadding ->
@@ -126,14 +113,11 @@ fun LiveQuizLobbyScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
 
-                Card(
+                SawalCard(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    ),
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
                 ) {
                     Column(
-                        modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         LobbyRuleItem(text = stringResource(R.string.live_lobby_rule_fullscreen))
@@ -173,15 +157,13 @@ fun LiveQuizLobbyScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(SawalSpacing.sm))
 
-                Button(
+                PrimaryButton(
+                    text = stringResource(R.string.action_start_live_quiz),
                     onClick = onStartClick,
                     enabled = canStart,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.action_start_live_quiz))
-                }
+                )
             }
         }
     }

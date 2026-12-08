@@ -19,6 +19,9 @@ interface QuizDao {
     )
     fun observeAllPublishedLive(): Flow<List<QuizEntity>>
 
+    @Query("SELECT * FROM quizzes ORDER BY updated_at DESC, title ASC")
+    fun observeAllQuizzes(): Flow<List<QuizEntity>>
+
     @Query("SELECT * FROM quizzes WHERE id = :quizId LIMIT 1")
     fun observeQuizById(quizId: String): Flow<QuizEntity?>
 
@@ -45,6 +48,14 @@ interface QuizDao {
     @Transaction
     suspend fun replacePublishedLive(quizzes: List<QuizEntity>) {
         deleteAllPublishedLive()
+        if (quizzes.isNotEmpty()) {
+            insertAll(quizzes)
+        }
+    }
+
+    @Transaction
+    suspend fun replaceAll(quizzes: List<QuizEntity>) {
+        deleteAll()
         if (quizzes.isNotEmpty()) {
             insertAll(quizzes)
         }

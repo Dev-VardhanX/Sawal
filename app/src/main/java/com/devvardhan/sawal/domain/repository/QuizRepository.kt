@@ -11,11 +11,15 @@ interface QuizRepository {
 
     fun observePublishedLiveQuizzes(): Flow<List<QuizSummary>>
 
+    fun observeAllQuizzes(): Flow<List<QuizSummary>>
+
     fun observeQuiz(quizId: String): Flow<QuizSummary?>
 
     suspend fun refreshQuizzes(subjectId: String)
 
     suspend fun refreshPublishedLiveQuizzes()
+
+    suspend fun refreshAllQuizzes()
 
     suspend fun getQuizForEdit(quizId: String): QuizEditDetail
 

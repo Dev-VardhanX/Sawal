@@ -25,3 +25,6 @@ secrets.*
 
 # Local teacher files for import testing (never commit)
 local-samples/
+
+# Emulator visual review screenshots
+docs/ui-review/

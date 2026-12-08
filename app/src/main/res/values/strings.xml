@@ -96,6 +96,7 @@
     <string name="action_cancel">Cancel</string>
     <string name="action_delete">Delete</string>
     <string name="cd_navigate_back">Back</string>
+    <string name="cd_more_options">More options</string>
     <string name="subject_meta_format">%1$s · Sem %2$d (Year %3$d)</string>
     <string name="action_rename_subject">Rename</string>
     <string name="action_archive_subject">Archive</string>
@@ -601,4 +602,48 @@
     <string name="privacy_deletion_heading">How to ask for deletion</string>
     <string name="privacy_deletion_body_default">To request updates or deletion of your account and quiz records, please contact your college Sawal administrator.</string>
     <string name="privacy_deletion_body_support">To request updates or deletion of your account and quiz records, contact your college Sawal administrator or email %1$s.</string>
+
+    <!-- Navigation tabs & Profile (Step 13) -->
+    <string name="tab_home">Home</string>
+    <string name="tab_browse">Browse</string>
+    <string name="tab_history">History</string>
+    <string name="tab_profile">Profile</string>
+    <string name="tab_subjects">Subjects</string>
+    <string name="tab_approvals">Approvals</string>
+    <string name="profile_title">Profile</string>
+    <string name="profile_sign_out_confirm_title">Sign out?</string>
+    <string name="profile_sign_out_confirm_message">You will need to sign in again to access your quizzes and subjects.</string>
+    <string name="quizzes_tab_title">Quizzes</string>
+    <string name="quizzes_tab_empty_title">All quizzes</string>
+    <string name="quizzes_tab_empty_message">Open a subject to create or manage quizzes.</string>
+
+    <!-- Onboarding & Auth redesign (Step 13 Phase 3) -->
+    <string name="onboarding_setup_title">Set up your profile</string>
+    <string name="onboarding_branch_other">Other</string>
+    <string name="onboarding_branch_custom_label">Enter your branch</string>
+    <string name="onboarding_continue">Continue</string>
+    <string name="onboarding_im_faculty">I\'m a faculty member</string>
+    <string name="pending_check_status">Check status</string>
+
+    <!-- Home & Quizzes tabs (Step 13 Phase 4) -->
+    <string name="student_home_greeting_format">Hi, %1$s</string>
+    <string name="student_home_continue">Continue</string>
+    <string name="student_home_recent_results">Recent results</string>
+    <string name="student_home_empty_title">Nothing scheduled right now</string>
+    <string name="student_home_empty_message">Browse your subjects to practice open quizzes or check back when a live quiz is scheduled.</string>
+    <string name="student_home_browse_subjects">Browse subjects</string>
+    <string name="faculty_home_title">Home</string>
+    <string name="faculty_home_subjects_stat">Subjects</string>
+    <string name="faculty_home_quizzes_stat">Quizzes</string>
+    <string name="faculty_home_live_stat">Live now</string>
+    <string name="faculty_home_recent_quizzes">Recent quizzes</string>
+    <string name="faculty_home_open_subjects">Open subjects</string>
+    <string name="quizzes_filter_all">All</string>
+    <string name="quizzes_filter_live">Live</string>
+    <string name="quizzes_filter_open">Open</string>
+    <string name="quizzes_filter_draft">Draft</string>
+    <string name="quizzes_filter_ended">Ended</string>
+    <string name="quizzes_tab_empty_filtered">No quizzes match this filter.</string>
+    <string name="admin_reject_confirm_title">Reject faculty request?</string>
+    <string name="admin_reject_confirm_message">This applicant will see a rejected status and will not gain faculty access.</string>
 </resources>

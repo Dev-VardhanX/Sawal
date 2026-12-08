@@ -2,24 +2,25 @@ package com.devvardhan.sawal.feature.auth
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -28,11 +29,22 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devvardhan.sawal.R
+import com.devvardhan.sawal.core.designsystem.LoadingState
+import com.devvardhan.sawal.core.designsystem.PrimaryButton
+import com.devvardhan.sawal.core.designsystem.SawalChoiceChips
+import com.devvardhan.sawal.core.designsystem.SawalScaffold
+import com.devvardhan.sawal.core.designsystem.SawalSpacing
+import com.devvardhan.sawal.core.designsystem.SawalTextField
 import com.devvardhan.sawal.core.designsystem.SawalTheme
-import com.devvardhan.sawal.core.ui.LoadingState
+import com.devvardhan.sawal.core.designsystem.SawalTopBar
+import com.devvardhan.sawal.core.designsystem.SawalTopBarAction
+import com.devvardhan.sawal.core.designsystem.SelectField
+import com.devvardhan.sawal.core.designsystem.TertiaryButton
 
 @Composable
 fun StudentProfileRouteScreen(
+    onFacultyClick: () -> Unit,
+    onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: StudentProfileViewModel = hiltViewModel(),
 ) {
@@ -45,6 +57,8 @@ fun StudentProfileRouteScreen(
         onSectionChange = viewModel::onSectionChange,
         onCollegeRollChange = viewModel::onCollegeRollChange,
         onSubmit = viewModel::submit,
+        onFacultyClick = onFacultyClick,
+        onSignOut = onSignOut,
         modifier = modifier,
     )
 }
@@ -58,12 +72,60 @@ fun StudentProfileScreen(
     onSectionChange: (String) -> Unit,
     onCollegeRollChange: (String) -> Unit,
     onSubmit: () -> Unit,
+    onFacultyClick: () -> Unit,
+    onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
+    val otherLabel = stringResource(R.string.onboarding_branch_other)
+    var useCustomBranch by rememberSaveable { mutableStateOf(false) }
+
+    SawalScaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = {
+            SawalTopBar(
+                title = stringResource(R.string.onboarding_setup_title),
+                actions = listOf(
+                    SawalTopBarAction(
+                        label = stringResource(R.string.action_sign_out),
+                        onClick = onSignOut,
+                    ),
+                ),
+            )
+        },
+        bottomBar = {
+            if (!uiState.isSubmitting) {
+                Surface(
+                    tonalElevation = 2.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(
+                                horizontal = SawalSpacing.screenMargin,
+                                vertical = SawalSpacing.md,
+                            ),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        PrimaryButton(
+                            text = stringResource(R.string.onboarding_continue),
+                            onClick = onSubmit,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(modifier = Modifier.height(SawalSpacing.xs))
+                        TertiaryButton(
+                            text = stringResource(R.string.onboarding_im_faculty),
+                            onClick = onFacultyClick,
+                        )
+                    }
+                }
+            }
+        },
+    ) { innerPadding ->
         if (uiState.isSubmitting) {
             LoadingState(modifier = Modifier.padding(innerPadding))
-            return@Scaffold
+            return@SawalScaffold
         }
 
         Column(
@@ -72,80 +134,98 @@ fun StudentProfileScreen(
                 .padding(innerPadding)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
+                .padding(horizontal = SawalSpacing.screenMargin, vertical = SawalSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(SawalSpacing.md),
         ) {
-            Text(
-                text = stringResource(R.string.student_profile_title),
-                style = MaterialTheme.typography.headlineMedium,
-            )
-            Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = stringResource(R.string.student_profile_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(modifier = Modifier.height(20.dp))
 
-            OutlinedTextField(
+            SawalTextField(
                 value = uiState.name,
                 onValueChange = onNameChange,
-                label = { Text(stringResource(R.string.label_full_name)) },
+                label = stringResource(R.string.label_full_name),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(modifier = Modifier.height(12.dp))
 
-            OutlinedTextField(
-                value = uiState.branch,
-                onValueChange = onBranchChange,
-                label = { Text(stringResource(R.string.label_branch)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Text(
-                text = stringResource(R.string.label_year),
-                style = MaterialTheme.typography.labelLarge,
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                (1..4).forEach { yearOption ->
-                    FilterChip(
-                        selected = uiState.year == yearOption,
-                        onClick = { onYearChange(yearOption) },
-                        label = { Text(stringResource(R.string.year_option_format, yearOption)) },
+            if (uiState.availableBranches.isNotEmpty()) {
+                val options = uiState.availableBranches + otherLabel
+                val selectedOption = when {
+                    useCustomBranch -> otherLabel
+                    uiState.branch in uiState.availableBranches -> uiState.branch
+                    uiState.branch.isNotBlank() -> otherLabel
+                    else -> ""
+                }
+                SelectField(
+                    label = stringResource(R.string.label_branch),
+                    selectedLabel = selectedOption,
+                    options = options,
+                    onSelectIndex = { index ->
+                        val picked = options[index]
+                        if (picked == otherLabel) {
+                            useCustomBranch = true
+                            if (uiState.branch in uiState.availableBranches) {
+                                onBranchChange("")
+                            }
+                        } else {
+                            useCustomBranch = false
+                            onBranchChange(picked)
+                        }
+                    },
+                )
+                if (selectedOption == otherLabel) {
+                    SawalTextField(
+                        value = uiState.branch,
+                        onValueChange = onBranchChange,
+                        label = stringResource(R.string.onboarding_branch_custom_label),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                     )
                 }
+            } else {
+                SawalTextField(
+                    value = uiState.branch,
+                    onValueChange = onBranchChange,
+                    label = stringResource(R.string.label_branch),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                )
             }
-            Spacer(modifier = Modifier.height(12.dp))
 
-            OutlinedTextField(
+            Column(verticalArrangement = Arrangement.spacedBy(SawalSpacing.xs)) {
+                Text(
+                    text = stringResource(R.string.label_year),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                val yearOptions = listOf(1, 2, 3, 4)
+                val yearLabels = yearOptions.map { yr -> stringResource(R.string.year_option_format, yr) }
+                SawalChoiceChips(
+                    options = yearLabels,
+                    selectedIndex = yearOptions.indexOf(uiState.year),
+                    onSelect = { idx -> onYearChange(yearOptions[idx]) },
+                )
+            }
+
+            SawalTextField(
                 value = uiState.section,
                 onValueChange = onSectionChange,
-                label = { Text(stringResource(R.string.label_section)) },
+                label = stringResource(R.string.label_section),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(modifier = Modifier.height(12.dp))
 
-            OutlinedTextField(
+            SawalTextField(
                 value = uiState.collegeRoll,
                 onValueChange = onCollegeRollChange,
-                label = { Text(stringResource(R.string.label_college_roll)) },
+                label = stringResource(R.string.label_college_roll),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                modifier = Modifier.fillMaxWidth(),
             )
 
             if (uiState.error != null) {
-                Spacer(modifier = Modifier.height(16.dp))
                 InlineErrorCard(
                     message = uiState.error.asString(),
                     isNoInternet = uiState.isNoInternet,
@@ -153,13 +233,7 @@ fun StudentProfileScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
-            Button(
-                onClick = onSubmit,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(text = stringResource(R.string.action_complete_profile))
-            }
+            Spacer(modifier = Modifier.height(SawalSpacing.md))
         }
     }
 }
@@ -169,13 +243,21 @@ fun StudentProfileScreen(
 private fun StudentProfileScreenPreview() {
     SawalTheme {
         StudentProfileScreen(
-            uiState = StudentProfileUiState(name = "Aarav", branch = "CSE", year = 2, section = "A"),
+            uiState = StudentProfileUiState(
+                name = "Aarav",
+                branch = "CSE",
+                availableBranches = listOf("CSE", "ECE", "ME"),
+                year = 2,
+                section = "A",
+            ),
             onNameChange = {},
             onBranchChange = {},
             onYearChange = {},
             onSectionChange = {},
             onCollegeRollChange = {},
             onSubmit = {},
+            onFacultyClick = {},
+            onSignOut = {},
         )
     }
 }

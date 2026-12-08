@@ -7,18 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,10 +15,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.devvardhan.sawal.R
+import com.devvardhan.sawal.core.designsystem.PrimaryButton
+import com.devvardhan.sawal.core.designsystem.SawalScaffold
+import com.devvardhan.sawal.core.designsystem.SawalSpacing
+import com.devvardhan.sawal.core.designsystem.SawalTextField
 import com.devvardhan.sawal.core.designsystem.SawalTheme
+import com.devvardhan.sawal.core.designsystem.SawalTopBar
+import com.devvardhan.sawal.core.designsystem.SecondaryButton
 import com.devvardhan.sawal.domain.importer.ImportDraftStore
 import com.devvardhan.sawal.domain.importer.ImportLimits
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -68,7 +61,6 @@ fun ImportPasteRouteScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ImportPasteScreen(
     onBack: () -> Unit,
@@ -79,19 +71,12 @@ fun ImportPasteScreen(
     var text by rememberSaveable { mutableStateOf("") }
     var emptyError by rememberSaveable { mutableStateOf(false) }
 
-    Scaffold(
+    SawalScaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.import_paste_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_navigate_back),
-                        )
-                    }
-                },
+            SawalTopBar(
+                title = stringResource(R.string.import_paste_title),
+                onBack = onBack,
             )
         },
     ) { innerPadding ->
@@ -100,24 +85,24 @@ fun ImportPasteScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .imePadding()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = SawalSpacing.screenMargin, vertical = SawalSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(SawalSpacing.md),
         ) {
-            OutlinedTextField(
+            SawalTextField(
                 value = text,
                 onValueChange = { updated ->
                     text = updated.take(ImportLimits.MAX_PASTED_CHARS)
                     emptyError = false
                 },
-                label = { Text(stringResource(R.string.import_paste_hint)) },
+                label = stringResource(R.string.import_paste_hint),
+                singleLine = false,
+                minLines = 6,
+                maxLines = 20,
                 isError = emptyError,
-                supportingText = {
-                    val countText = if (emptyError) {
-                        stringResource(R.string.import_paste_empty_error)
-                    } else {
-                        stringResource(R.string.import_paste_char_limit_format, text.length)
-                    }
-                    Text(countText)
+                supportingText = if (emptyError) {
+                    stringResource(R.string.import_paste_empty_error)
+                } else {
+                    stringResource(R.string.import_paste_char_limit_format, text.length)
                 },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -126,15 +111,15 @@ fun ImportPasteScreen(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(SawalSpacing.sm),
             ) {
-                OutlinedButton(
+                SecondaryButton(
+                    text = stringResource(R.string.import_source_guide),
                     onClick = onOpenFormatGuide,
                     modifier = Modifier.weight(1f),
-                ) {
-                    Text(stringResource(R.string.import_source_guide))
-                }
-                Button(
+                )
+                PrimaryButton(
+                    text = stringResource(R.string.import_parse_button),
                     onClick = {
                         if (text.isBlank()) {
                             emptyError = true
@@ -143,9 +128,7 @@ fun ImportPasteScreen(
                         }
                     },
                     modifier = Modifier.weight(1.4f),
-                ) {
-                    Text(stringResource(R.string.import_parse_button))
-                }
+                )
             }
         }
     }

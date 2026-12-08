@@ -7,6 +7,7 @@ import com.devvardhan.sawal.core.error.ErrorMapper
 import com.devvardhan.sawal.core.util.UiText
 import com.devvardhan.sawal.domain.repository.AuthRepository
 import com.devvardhan.sawal.domain.repository.ProfileRepository
+import com.devvardhan.sawal.domain.repository.SubjectRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,6 +20,7 @@ import javax.inject.Inject
 data class StudentProfileUiState(
     val name: String = "",
     val branch: String = "",
+    val availableBranches: List<String> = emptyList(),
     val year: Int = 1,
     val section: String = "",
     val collegeRoll: String = "",
@@ -31,6 +33,7 @@ data class StudentProfileUiState(
 class StudentProfileViewModel @Inject constructor(
     private val profileRepository: ProfileRepository,
     authRepository: AuthRepository,
+    private val subjectRepository: SubjectRepository,
 ) : ViewModel() {
 
     private var userEditedName = false
@@ -52,6 +55,19 @@ class StudentProfileViewModel @Inject constructor(
                     }
                 }
             }
+        }
+        viewModelScope.launch {
+            subjectRepository.observeSubjects(includeArchived = false).collect { subjects ->
+                val branches = subjects
+                    .map { it.branch.trim() }
+                    .filter { it.isNotEmpty() }
+                    .distinct()
+                    .sorted()
+                _uiState.update { it.copy(availableBranches = branches) }
+            }
+        }
+        viewModelScope.launch {
+            runCatching { subjectRepository.refreshSubjects() }
         }
     }
 
@@ -109,7 +125,6 @@ class StudentProfileViewModel @Inject constructor(
                     section = section,
                     collegeRoll = collegeRoll,
                 )
-                _uiState.update { it.copy(isSubmitting = false) }
             } catch (e: CancellationException) {
                 throw e
             } catch (t: Throwable) {

@@ -20,30 +20,16 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,6 +39,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import com.devvardhan.sawal.core.designsystem.PrimaryButton
+import com.devvardhan.sawal.core.designsystem.SawalCard
+import com.devvardhan.sawal.core.designsystem.SawalFilterChip
+import com.devvardhan.sawal.core.designsystem.SawalScaffold
+import com.devvardhan.sawal.core.designsystem.SawalSnackbarHost
+import com.devvardhan.sawal.core.designsystem.SawalTabRow
+import com.devvardhan.sawal.core.designsystem.SawalTextField
+import com.devvardhan.sawal.core.designsystem.SawalTopBar
+import com.devvardhan.sawal.core.designsystem.SawalTopBarAction
+import com.devvardhan.sawal.core.designsystem.SecondaryButton
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -177,7 +173,6 @@ fun QuizResultsRouteScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuizResultsScreen(
     state: QuizResultsScreenState,
@@ -206,30 +201,21 @@ fun QuizResultsScreen(
     val contentTitle = (state.contentState as? UiState.Content)?.data?.summary?.quizTitle
         ?.takeIf { it.isNotBlank() }
 
-    Scaffold(
+    SawalScaffold(
         modifier = modifier.fillMaxSize(),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { SawalSnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(text = contentTitle ?: stringResource(R.string.results_screen_title))
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_navigate_back),
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(onClick = onRefresh, enabled = !state.isRefreshing) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = stringResource(R.string.action_refresh),
-                        )
-                    }
-                },
+            SawalTopBar(
+                title = contentTitle ?: stringResource(R.string.results_screen_title),
+                onBack = onBack,
+                actions = listOf(
+                    SawalTopBarAction(
+                        label = stringResource(R.string.action_refresh),
+                        icon = Icons.Default.Refresh,
+                        onClick = onRefresh,
+                        enabled = !state.isRefreshing,
+                    ),
+                ),
             )
         },
     ) { innerPadding ->
@@ -316,15 +302,11 @@ private fun QuizResultsContent(
         }
 
         item(key = "tabs") {
-            PrimaryTabRow(selectedTabIndex = tabs.indexOfFirst { it.first == state.selectedTab }.coerceAtLeast(0)) {
-                tabs.forEach { (tab, label) ->
-                    Tab(
-                        selected = state.selectedTab == tab,
-                        onClick = { onSelectTab(tab) },
-                        text = { Text(label, maxLines = 1) },
-                    )
-                }
-            }
+            SawalTabRow(
+                selectedTabIndex = tabs.indexOfFirst { it.first == state.selectedTab }.coerceAtLeast(0),
+                tabs = tabs.map { it.second },
+                onSelectTab = { idx -> onSelectTab(tabs[idx].first) },
+            )
         }
 
         if (state.selectedTab != QuizResultsTab.QUESTIONS) {
@@ -442,20 +424,16 @@ private fun MetricCard(
     modifier: Modifier = Modifier,
     highlightError: Boolean = false,
 ) {
-    Card(
+    SawalCard(
         modifier = modifier,
-        colors = CardDefaults.cardColors(
-            containerColor = if (highlightError) {
-                MaterialTheme.colorScheme.errorContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant
-            },
-        ),
+        containerColor = if (highlightError) {
+            MaterialTheme.colorScheme.errorContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant
+        },
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
@@ -486,14 +464,11 @@ private fun ScoreDistributionCard(buckets: List<ScoreDistributionBucket>) {
     val barColor = MaterialTheme.colorScheme.primary
     val trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
 
-    Card(
+    SawalCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
@@ -570,24 +545,20 @@ private fun ExportPdfBlock(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Button(
+            PrimaryButton(
+                text = stringResource(R.string.results_download_pdf),
+                leadingIcon = Icons.Default.Download,
                 onClick = onDownloadPdf,
                 enabled = !isExporting,
                 modifier = Modifier.weight(1f),
-            ) {
-                Icon(Icons.Default.Download, contentDescription = null)
-                Spacer(modifier = Modifier.padding(horizontal = 4.dp))
-                Text(stringResource(R.string.results_download_pdf))
-            }
-            OutlinedButton(
+            )
+            SecondaryButton(
+                text = stringResource(R.string.results_share_pdf),
+                leadingIcon = Icons.Default.Share,
                 onClick = onSharePdf,
                 enabled = !isExporting,
                 modifier = Modifier.weight(1f),
-            ) {
-                Icon(Icons.Default.Share, contentDescription = null)
-                Spacer(modifier = Modifier.padding(horizontal = 4.dp))
-                Text(stringResource(R.string.results_share_pdf))
-            }
+            )
         }
         Text(
             text = stringResource(R.string.results_privacy_note),
@@ -615,13 +586,12 @@ private fun AttemptFiltersBlock(
     )
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
+        SawalTextField(
             value = searchQuery,
             onValueChange = onSearchQueryChange,
-            label = { Text(stringResource(R.string.results_search_hint)) },
+            label = stringResource(R.string.results_search_hint),
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
         )
         Row(
             modifier = Modifier
@@ -630,16 +600,16 @@ private fun AttemptFiltersBlock(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            FilterChip(
+            SawalFilterChip(
                 selected = flaggedOnly,
                 onClick = onToggleFlaggedOnly,
-                label = { Text(stringResource(R.string.results_filter_flagged_only)) },
+                label = stringResource(R.string.results_filter_flagged_only),
             )
             sortItems.forEach { (itemSort, label) ->
-                FilterChip(
+                SawalFilterChip(
                     selected = sort == itemSort,
                     onClick = { onSelectSort(itemSort) },
-                    label = { Text(label) },
+                    label = label,
                 )
             }
         }
@@ -657,14 +627,11 @@ private fun AttemptResultRowCard(row: QuizResultRow) {
         AttemptStatus.IN_PROGRESS -> stringResource(R.string.attempt_status_in_progress)
     }
 
-    Card(
+    SawalCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-        ),
+        containerColor = MaterialTheme.colorScheme.surfaceVariant,
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(
@@ -800,18 +767,15 @@ private fun AttemptResultRowCard(row: QuizResultRow) {
 private fun QuestionStatCard(item: QuestionStatItem) {
     val isLowAccuracy = item.totalSubmitted > 0 && item.percentCorrect < 30
 
-    Card(
+    SawalCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isLowAccuracy) {
-                MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f)
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant
-            },
-        ),
+        containerColor = if (isLowAccuracy) {
+            MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f)
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant
+        },
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(

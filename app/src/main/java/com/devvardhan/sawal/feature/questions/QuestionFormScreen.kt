@@ -23,33 +23,19 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Image
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -63,7 +49,16 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devvardhan.sawal.R
+import com.devvardhan.sawal.core.designsystem.PrimaryButton
+import com.devvardhan.sawal.core.designsystem.SawalCard
+import com.devvardhan.sawal.core.designsystem.SawalScaffold
+import com.devvardhan.sawal.core.designsystem.SawalSpacing
+import com.devvardhan.sawal.core.designsystem.SawalTextField
 import com.devvardhan.sawal.core.designsystem.SawalTheme
+import com.devvardhan.sawal.core.designsystem.SawalTopBar
+import com.devvardhan.sawal.core.designsystem.SecondaryButton
+import com.devvardhan.sawal.core.designsystem.SelectField
+import com.devvardhan.sawal.core.designsystem.TertiaryButton
 import com.devvardhan.sawal.core.ui.ErrorState
 import com.devvardhan.sawal.core.ui.LoadingState
 import com.devvardhan.sawal.domain.model.SubjectUnit
@@ -139,7 +134,6 @@ fun QuestionFormRouteScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuestionFormScreen(
     state: QuestionFormUiState,
@@ -163,29 +157,18 @@ fun QuestionFormScreen(
     onDuplicate: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Scaffold(
+    SawalScaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(
-                            if (state.isEditing) {
-                                R.string.question_form_title_edit
-                            } else {
-                                R.string.question_form_title_create
-                            },
-                        ),
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack, enabled = !state.isSaving) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_navigate_back),
-                        )
-                    }
-                },
+            SawalTopBar(
+                title = stringResource(
+                    if (state.isEditing) {
+                        R.string.question_form_title_edit
+                    } else {
+                        R.string.question_form_title_create
+                    },
+                ),
+                onBack = { if (!state.isSaving) onBack() },
             )
         },
     ) { innerPadding ->
@@ -245,7 +228,6 @@ fun QuestionFormScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun QuestionFormBody(
     state: QuestionFormUiState,
@@ -313,15 +295,15 @@ private fun QuestionFormBody(
             )
         }
 
-        OutlinedTextField(
+        SawalTextField(
             value = state.body,
             onValueChange = onBodyChange,
-            label = { Text(stringResource(R.string.label_question_text)) },
+            label = stringResource(R.string.label_question_text),
             isError = hasQuestionBodyError,
+            singleLine = false,
             minLines = 3,
             maxLines = 6,
             enabled = !state.isSaving,
-            modifier = Modifier.fillMaxWidth(),
         )
 
         QuestionImagePickerBlock(
@@ -345,13 +327,10 @@ private fun QuestionFormBody(
             val optionError = state.validationErrors.any { it.optionIndex == index }
             val radioCd = stringResource(R.string.cd_mark_option_correct, letter)
 
-            Card(
+            SawalCard(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                ),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             ) {
-                Column(modifier = Modifier.padding(12.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -362,11 +341,11 @@ private fun QuestionFormBody(
                             enabled = !state.isSaving,
                             modifier = Modifier.semantics { contentDescription = radioCd },
                         )
-                        OutlinedTextField(
+                        SawalTextField(
                             value = option.body,
                             onValueChange = { onOptionBodyChange(index, it) },
-                            label = { Text(stringResource(R.string.option_label_format, letter)) },
-                            placeholder = { Text(stringResource(R.string.label_option_text_hint)) },
+                            label = stringResource(R.string.option_label_format, letter),
+                            placeholder = stringResource(R.string.label_option_text_hint),
                             isError = optionError,
                             singleLine = false,
                             maxLines = 3,
@@ -396,72 +375,63 @@ private fun QuestionFormBody(
                         Spacer(modifier = Modifier.height(6.dp))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = { onPickOptionImage(index) }, enabled = !state.isSaving) {
-                            Icon(imageVector = Icons.Default.Image, contentDescription = null)
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = stringResource(
-                                    if (option.image is ImageSelection.None) {
-                                        R.string.action_pick_image
-                                    } else {
-                                        R.string.action_change_image
-                                    },
-                                ),
+                        TertiaryButton(
+                            text = stringResource(
+                                if (option.image is ImageSelection.None) {
+                                    R.string.action_pick_image
+                                } else {
+                                    R.string.action_change_image
+                                },
+                            ),
+                            onClick = { onPickOptionImage(index) },
+                            enabled = !state.isSaving,
+                        )
+                        if (option.image !is ImageSelection.None) {
+                            TertiaryButton(
+                                text = stringResource(R.string.action_remove_image),
+                                onClick = { onRemoveOptionImage(index) },
+                                enabled = !state.isSaving,
                             )
                         }
-                        if (option.image !is ImageSelection.None) {
-                            TextButton(onClick = { onRemoveOptionImage(index) }, enabled = !state.isSaving) {
-                                Text(text = stringResource(R.string.action_remove_image))
-                            }
-                        }
                     }
-                }
             }
         }
 
         if (state.options.size < QuestionRules.MAX_OPTIONS) {
-            OutlinedButton(
+            SecondaryButton(
+                text = stringResource(R.string.action_add_option),
+                leadingIcon = Icons.Default.Add,
                 onClick = onAddOption,
                 enabled = !state.isSaving,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(imageVector = Icons.Default.Add, contentDescription = null)
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(text = stringResource(R.string.action_add_option))
-            }
+            )
         }
 
         HorizontalDivider()
 
-        OutlinedTextField(
+        SawalTextField(
             value = state.explanation,
             onValueChange = onExplanationChange,
-            label = { Text(stringResource(R.string.label_explanation_optional)) },
+            label = stringResource(R.string.label_explanation_optional),
             isError = hasExplanationError,
+            singleLine = false,
             minLines = 2,
             maxLines = 4,
             enabled = !state.isSaving,
-            supportingText = {
-                Text(
-                    text = stringResource(
-                        R.string.char_counter_format,
-                        state.explanation.trim().length,
-                        QuestionRules.MAX_EXPLANATION_LENGTH,
-                    ),
-                )
-            },
-            modifier = Modifier.fillMaxWidth(),
+            supportingText = stringResource(
+                R.string.char_counter_format,
+                state.explanation.trim().length,
+                QuestionRules.MAX_EXPLANATION_LENGTH,
+            ),
         )
 
-        OutlinedTextField(
+        SawalTextField(
             value = state.timeLimitInput,
             onValueChange = onTimeLimitChange,
-            label = { Text(stringResource(R.string.label_time_limit_optional)) },
+            label = stringResource(R.string.label_time_limit_optional),
             isError = hasTimeLimitError,
             singleLine = true,
             enabled = !state.isSaving,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth(),
         )
 
         Row(
@@ -498,41 +468,35 @@ private fun QuestionFormBody(
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(SawalSpacing.sm),
         ) {
-            Button(
+            PrimaryButton(
+                text = stringResource(R.string.action_save),
                 onClick = onSave,
                 enabled = !state.isSaving,
                 modifier = Modifier.weight(1f),
-            ) {
-                Text(text = stringResource(R.string.action_save))
-            }
-            OutlinedButton(
+            )
+            SecondaryButton(
+                text = stringResource(R.string.action_save_and_add_next),
                 onClick = onSaveAndAddNext,
                 enabled = !state.isSaving,
                 modifier = Modifier.weight(1f),
-            ) {
-                Text(text = stringResource(R.string.action_save_and_add_next))
-            }
+            )
         }
 
         if (state.isEditing) {
-            OutlinedButton(
+            SecondaryButton(
+                text = stringResource(R.string.action_duplicate),
+                leadingIcon = Icons.Default.ContentCopy,
                 onClick = onDuplicate,
                 enabled = !state.isSaving,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(imageVector = Icons.Default.ContentCopy, contentDescription = null)
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(text = stringResource(R.string.action_duplicate))
-            }
+            )
         }
 
         Spacer(modifier = Modifier.height(24.dp))
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun UnitSelectorDropdown(
     units: List<SubjectUnit>,
@@ -540,40 +504,16 @@ private fun UnitSelectorDropdown(
     enabled: Boolean,
     onSelect: (String?) -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
     val selectedName = units.firstOrNull { it.id == selectedUnitId }?.name
         ?: stringResource(R.string.unit_unassigned)
 
-    ExposedDropdownMenuBox(
-        expanded = expanded,
-        onExpandedChange = { if (enabled) expanded = !expanded },
-    ) {
-        OutlinedTextField(
-            value = selectedName,
-            onValueChange = {},
-            readOnly = true,
-            enabled = enabled,
-            label = { Text(stringResource(R.string.label_unit)) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
-        )
-        ExposedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-        ) {
-            units.forEach { unit ->
-                DropdownMenuItem(
-                    text = { Text(unit.name) },
-                    onClick = {
-                        expanded = false
-                        onSelect(unit.id)
-                    },
-                )
-            }
-        }
-    }
+    SelectField(
+        label = stringResource(R.string.label_unit),
+        selectedLabel = selectedName,
+        options = units.map { it.name },
+        onSelectIndex = { idx -> onSelect(units.getOrNull(idx)?.id) },
+        enabled = enabled,
+    )
 }
 
 @Composable
@@ -601,23 +541,25 @@ private fun QuestionImagePickerBlock(
         }
         Spacer(modifier = Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onPickImage, enabled = enabled) {
-                Icon(imageVector = Icons.Default.Image, contentDescription = null)
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = stringResource(
-                        if (image is ImageSelection.None) {
-                            R.string.action_pick_image
-                        } else {
-                            R.string.action_change_image
-                        },
-                    ),
-                )
-            }
+            SecondaryButton(
+                text = stringResource(
+                    if (image is ImageSelection.None) {
+                        R.string.action_pick_image
+                    } else {
+                        R.string.action_change_image
+                    },
+                ),
+                leadingIcon = Icons.Default.Image,
+                onClick = onPickImage,
+                enabled = enabled,
+                modifier = Modifier,
+            )
             if (image !is ImageSelection.None) {
-                TextButton(onClick = onRemoveImage, enabled = enabled) {
-                    Text(text = stringResource(R.string.action_remove_image))
-                }
+                TertiaryButton(
+                    text = stringResource(R.string.action_remove_image),
+                    onClick = onRemoveImage,
+                    enabled = enabled,
+                )
             }
         }
     }

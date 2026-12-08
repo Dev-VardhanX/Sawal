@@ -13,20 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -34,12 +24,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.devvardhan.sawal.R
+import com.devvardhan.sawal.core.designsystem.PrimaryButton
+import com.devvardhan.sawal.core.designsystem.SawalCard
+import com.devvardhan.sawal.core.designsystem.SawalScaffold
+import com.devvardhan.sawal.core.designsystem.SawalSnackbarHost
+import com.devvardhan.sawal.core.designsystem.SawalSpacing
 import com.devvardhan.sawal.core.designsystem.SawalTheme
+import com.devvardhan.sawal.core.designsystem.SawalTopBar
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FormatGuideScreen(
     onBack: () -> Unit,
@@ -51,20 +45,13 @@ fun FormatGuideScreen(
     val sampleText = stringResource(R.string.format_guide_sample_text)
     val copiedNotice = stringResource(R.string.format_guide_copied_notice)
 
-    Scaffold(
+    SawalScaffold(
         modifier = modifier.fillMaxSize(),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { SawalSnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.format_guide_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_navigate_back),
-                        )
-                    }
-                },
+            SawalTopBar(
+                title = stringResource(R.string.format_guide_title),
+                onBack = onBack,
             )
         },
     ) { innerPadding ->
@@ -73,42 +60,34 @@ fun FormatGuideScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = SawalSpacing.screenMargin, vertical = SawalSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(SawalSpacing.md),
         ) {
             Text(
                 text = stringResource(R.string.format_guide_sample_heading),
                 style = MaterialTheme.typography.titleMedium,
             )
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                ),
+            SawalCard(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
                     text = sampleText,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(12.dp),
                 )
             }
-            Button(
+            PrimaryButton(
+                text = stringResource(R.string.format_guide_copy_sample),
+                leadingIcon = Icons.Default.ContentCopy,
                 onClick = {
                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     clipboard.setPrimaryClip(ClipData.newPlainText("Sawal MCQ Sample", sampleText))
                     scope.launch { snackbarHostState.showSnackbar(copiedNotice) }
                 },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(imageVector = Icons.Default.ContentCopy, contentDescription = null)
-                Text(
-                    text = stringResource(R.string.format_guide_copy_sample),
-                    modifier = Modifier.padding(start = 8.dp),
-                )
-            }
+            )
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(SawalSpacing.xs))
             Text(
                 text = stringResource(R.string.format_guide_tips_heading),
                 style = MaterialTheme.typography.titleMedium,

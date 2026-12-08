@@ -13,20 +13,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,10 +30,14 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devvardhan.sawal.R
+import com.devvardhan.sawal.core.designsystem.EmptyState
+import com.devvardhan.sawal.core.designsystem.SawalCard
+import com.devvardhan.sawal.core.designsystem.SawalScaffold
+import com.devvardhan.sawal.core.designsystem.SawalSwitchRow
 import com.devvardhan.sawal.core.designsystem.SawalTheme
-import com.devvardhan.sawal.core.ui.EmptyState
+import com.devvardhan.sawal.core.designsystem.SawalTopBar
+import com.devvardhan.sawal.core.designsystem.UiStateContent
 import com.devvardhan.sawal.core.ui.UiState
-import com.devvardhan.sawal.core.ui.UiStateContent
 import com.devvardhan.sawal.domain.model.AttemptOption
 import com.devvardhan.sawal.domain.model.AttemptReviewHeader
 import com.devvardhan.sawal.domain.model.AttemptStatus
@@ -71,7 +67,6 @@ fun AttemptReviewRouteScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AttemptReviewScreen(
     state: UiState<AttemptReviewUiModel>,
@@ -82,30 +77,13 @@ fun AttemptReviewScreen(
 ) {
     val content = (state as? UiState.Content)?.data
 
-    Scaffold(
+    SawalScaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(text = stringResource(R.string.review_screen_title))
-                        if (content != null) {
-                            Text(
-                                text = content.attempt.quizTitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_navigate_back),
-                        )
-                    }
-                },
+            SawalTopBar(
+                title = stringResource(R.string.review_screen_title),
+                subtitle = content?.attempt?.quizTitle,
+                onBack = onBack,
             )
         },
     ) { innerPadding ->
@@ -121,22 +99,12 @@ fun AttemptReviewScreen(
                     .fillMaxSize()
                     .padding(horizontal = 16.dp),
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = stringResource(R.string.review_show_all_toggle),
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                    Switch(
-                        checked = model.showAll,
-                        onCheckedChange = onToggleShowAll,
-                    )
-                }
+                SawalSwitchRow(
+                    title = stringResource(R.string.review_show_all_toggle),
+                    checked = model.showAll,
+                    onCheckedChange = onToggleShowAll,
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
 
                 val visible = model.visibleQuestions
                 if (visible.isEmpty()) {
@@ -186,14 +154,11 @@ private fun ReviewQuestionCard(question: ReviewQuestion) {
         else -> MaterialTheme.colorScheme.onErrorContainer
     }
 
-    Card(
+    SawalCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-        ),
+        containerColor = MaterialTheme.colorScheme.surfaceVariant,
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(

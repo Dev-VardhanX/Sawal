@@ -8,6 +8,9 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 
 private val LightColorScheme = lightColorScheme(
@@ -15,14 +18,14 @@ private val LightColorScheme = lightColorScheme(
     onPrimary = OnIndigoPrimary,
     primaryContainer = IndigoPrimaryContainer,
     onPrimaryContainer = OnIndigoPrimaryContainer,
-    secondary = TealSecondary,
-    onSecondary = OnTealSecondary,
-    secondaryContainer = TealSecondaryContainer,
-    onSecondaryContainer = OnTealSecondaryContainer,
-    tertiary = AmberTertiary,
-    onTertiary = OnAmberTertiary,
-    tertiaryContainer = AmberTertiaryContainer,
-    onTertiaryContainer = OnAmberTertiaryContainer,
+    secondary = SlateSecondary,
+    onSecondary = OnSlateSecondary,
+    secondaryContainer = SlateSecondaryContainer,
+    onSecondaryContainer = OnSlateSecondaryContainer,
+    tertiary = TealTertiary,
+    onTertiary = OnTealTertiary,
+    tertiaryContainer = TealTertiaryContainer,
+    onTertiaryContainer = OnTealTertiaryContainer,
     background = LightBackground,
     onBackground = LightOnBackground,
     surface = LightSurface,
@@ -30,8 +33,11 @@ private val LightColorScheme = lightColorScheme(
     surfaceVariant = LightSurfaceVariant,
     onSurfaceVariant = LightOnSurfaceVariant,
     outline = LightOutline,
+    outlineVariant = LightOutlineVariant,
     error = LightError,
     onError = LightOnError,
+    errorContainer = LightErrorContainer,
+    onErrorContainer = LightOnErrorContainer,
 )
 
 private val DarkColorScheme = darkColorScheme(
@@ -39,14 +45,14 @@ private val DarkColorScheme = darkColorScheme(
     onPrimary = DarkOnIndigoPrimary,
     primaryContainer = DarkIndigoPrimaryContainer,
     onPrimaryContainer = DarkOnIndigoPrimaryContainer,
-    secondary = DarkTealSecondary,
-    onSecondary = DarkOnTealSecondary,
-    secondaryContainer = DarkTealSecondaryContainer,
-    onSecondaryContainer = DarkOnTealSecondaryContainer,
-    tertiary = DarkAmberTertiary,
-    onTertiary = DarkOnAmberTertiary,
-    tertiaryContainer = DarkAmberTertiaryContainer,
-    onTertiaryContainer = DarkOnAmberTertiaryContainer,
+    secondary = DarkSlateSecondary,
+    onSecondary = DarkOnSlateSecondary,
+    secondaryContainer = DarkSlateSecondaryContainer,
+    onSecondaryContainer = DarkOnSlateSecondaryContainer,
+    tertiary = DarkTealTertiary,
+    onTertiary = DarkOnTealTertiary,
+    tertiaryContainer = DarkTealTertiaryContainer,
+    onTertiaryContainer = DarkOnTealTertiaryContainer,
     background = DarkBackground,
     onBackground = DarkOnBackground,
     surface = DarkSurface,
@@ -54,9 +60,21 @@ private val DarkColorScheme = darkColorScheme(
     surfaceVariant = DarkSurfaceVariant,
     onSurfaceVariant = DarkOnSurfaceVariant,
     outline = DarkOutline,
+    outlineVariant = DarkOutlineVariant,
     error = DarkError,
     onError = DarkOnError,
+    errorContainer = DarkErrorContainer,
+    onErrorContainer = DarkOnErrorContainer,
 )
+
+private val LocalSawalSemanticColors = staticCompositionLocalOf { LightSemanticColors }
+
+object SawalTheme {
+    val semanticColors: SawalSemanticColors
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalSawalSemanticColors.current
+}
 
 @Composable
 fun SawalTheme(
@@ -72,12 +90,14 @@ fun SawalTheme(
         darkTheme -> DarkColorScheme
         else -> LightColorScheme
     }
+    val semanticColors = if (darkTheme) DarkSemanticColors else LightSemanticColors
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = SawalTypography,
-        shapes = SawalShapes,
-        content = content,
-    )
+    CompositionLocalProvider(LocalSawalSemanticColors provides semanticColors) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = SawalTypography,
+            shapes = SawalShapes,
+            content = content,
+        )
+    }
 }
-

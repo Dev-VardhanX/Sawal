@@ -6,6 +6,7 @@ import com.devvardhan.sawal.core.util.UiText
 import com.devvardhan.sawal.domain.model.AccountStatus
 import com.devvardhan.sawal.fake.FakeAuthRepository
 import com.devvardhan.sawal.fake.FakeProfileRepository
+import com.devvardhan.sawal.fake.FakeSubjectRepository
 import com.devvardhan.sawal.testutil.MainDispatcherRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -20,7 +21,7 @@ class StudentProfileViewModelTest {
     @Test
     fun `validates required fields and year range before calling repository`() {
         val repo = FakeProfileRepository()
-        val vm = StudentProfileViewModel(repo, FakeAuthRepository())
+        val vm = StudentProfileViewModel(repo, FakeAuthRepository(), FakeSubjectRepository())
 
         vm.submit()
         assertEquals(UiText.Resource(R.string.error_name_required), vm.uiState.value.error)
@@ -39,7 +40,7 @@ class StudentProfileViewModelTest {
     @Test
     fun `trims inputs and updates cached profile on success`() {
         val repo = FakeProfileRepository()
-        val vm = StudentProfileViewModel(repo, FakeAuthRepository())
+        val vm = StudentProfileViewModel(repo, FakeAuthRepository(), FakeSubjectRepository())
 
         vm.onNameChange("  Aarav Kumar  ")
         vm.onBranchChange("  CSE  ")
@@ -61,7 +62,7 @@ class StudentProfileViewModelTest {
                 message = "College roll number is already registered",
             )
         }
-        val vm = StudentProfileViewModel(repo, FakeAuthRepository())
+        val vm = StudentProfileViewModel(repo, FakeAuthRepository(), FakeSubjectRepository())
 
         vm.onNameChange("Aarav")
         vm.onBranchChange("CSE")
@@ -79,7 +80,7 @@ class StudentProfileViewModelTest {
         val authRepo = FakeAuthRepository().apply {
             suggestedDisplayName.value = "  Meera Nair  "
         }
-        val vm = StudentProfileViewModel(profileRepo, authRepo)
+        val vm = StudentProfileViewModel(profileRepo, authRepo, FakeSubjectRepository())
 
         assertEquals("Meera Nair", vm.uiState.value.name)
 

@@ -56,6 +56,11 @@ class SupabaseQuizRepository @Inject constructor(
             .map { list -> list.map { it.toDomain() } }
             .flowOn(dispatchers.io)
 
+    override fun observeAllQuizzes(): Flow<List<QuizSummary>> =
+        quizDao.observeAllQuizzes()
+            .map { list -> list.map { it.toDomain() } }
+            .flowOn(dispatchers.io)
+
     override fun observeQuiz(quizId: String): Flow<QuizSummary?> =
         quizDao.observeQuizById(quizId)
             .map { it?.toDomain() }
@@ -110,6 +115,38 @@ class SupabaseQuizRepository @Inject constructor(
                     }
                     .decodeList<QuizDto>()
                 quizDao.replacePublishedLive(remote.map { it.toEntity() })
+            }
+        }
+    }
+
+    override suspend fun refreshAllQuizzes() {
+        check(backendConfig.isConfigured) { "Backend is not configured" }
+        reportedCall("quiz.refreshAll", errorReporter) {
+            withContext(dispatchers.io) {
+                val remote = supabaseClient.get().postgrest
+                    .from("quizzes")
+                    .select(columns = QUIZ_LIST_COLUMNS) {
+                        order("updated_at", Order.DESCENDING)
+                    }
+                    .decodeList<QuizDto>()
+                val quizIdsWithAttempts: Set<String> = if (remote.isEmpty()) {
+                    emptySet()
+                } else {
+                    val ids = remote.map { it.id }
+                    runCatching {
+                        supabaseClient.get().postgrest
+                            .from("quiz_attempts")
+                            .select(columns = Columns.list("quiz_id")) {
+                                filter { isIn("quiz_id", ids) }
+                            }
+                            .decodeList<AttemptQuizIdOnlyDto>()
+                            .map { it.quizId }
+                            .toSet()
+                    }.getOrDefault(emptySet())
+                }
+                quizDao.replaceAll(
+                    remote.map { dto -> dto.toEntity(hasAttempts = dto.id in quizIdsWithAttempts) },
+                )
             }
         }
     }

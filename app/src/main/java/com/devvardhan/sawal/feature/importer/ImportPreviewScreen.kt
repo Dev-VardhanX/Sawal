@@ -14,32 +14,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,6 +40,16 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.devvardhan.sawal.core.designsystem.ConfirmDialog
+import com.devvardhan.sawal.core.designsystem.PrimaryButton
+import com.devvardhan.sawal.core.designsystem.SawalCard
+import com.devvardhan.sawal.core.designsystem.SawalFilterChip
+import com.devvardhan.sawal.core.designsystem.SawalScaffold
+import com.devvardhan.sawal.core.designsystem.SawalSpacing
+import com.devvardhan.sawal.core.designsystem.SawalTextField
+import com.devvardhan.sawal.core.designsystem.SawalTopBar
+import com.devvardhan.sawal.core.designsystem.SecondaryButton
+import com.devvardhan.sawal.core.designsystem.TertiaryButton
 import com.devvardhan.sawal.R
 import com.devvardhan.sawal.core.designsystem.SawalTheme
 import com.devvardhan.sawal.core.ui.EmptyState
@@ -124,7 +121,6 @@ fun ImportPreviewRouteScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ImportPreviewScreen(
     state: ImportPreviewScreenState,
@@ -148,19 +144,12 @@ fun ImportPreviewScreen(
 ) {
     val content = (state.contentState as? UiState.Content)?.data
 
-    Scaffold(
+    SawalScaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.import_preview_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack, enabled = !state.isSaving) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_navigate_back),
-                        )
-                    }
-                },
+            SawalTopBar(
+                title = stringResource(R.string.import_preview_title),
+                onBack = { if (!state.isSaving) onBack() },
             )
         },
         bottomBar = {
@@ -244,20 +233,13 @@ fun ImportPreviewScreen(
     }
 
     if (state.showDiscardConfirm) {
-        AlertDialog(
-            onDismissRequest = onDismissDiscardConfirm,
-            title = { Text(stringResource(R.string.import_discard_title)) },
-            text = { Text(stringResource(R.string.import_discard_message)) },
-            confirmButton = {
-                Button(onClick = onConfirmDiscard) {
-                    Text(stringResource(R.string.import_discard_confirm))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onDismissDiscardConfirm) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
+        ConfirmDialog(
+            title = stringResource(R.string.import_discard_title),
+            message = stringResource(R.string.import_discard_message),
+            confirmLabel = stringResource(R.string.import_discard_confirm),
+            onConfirm = onConfirmDiscard,
+            onDismiss = onDismissDiscardConfirm,
+            isDestructive = true,
         )
     }
 }
@@ -286,14 +268,11 @@ private fun ImportPreviewContentList(
     ) {
         item(key = "summary-header") {
             Spacer(modifier = Modifier.height(6.dp))
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                ),
+            SawalCard(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
-                    modifier = Modifier.padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
@@ -339,11 +318,11 @@ private fun ImportPreviewContentList(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                FilterChip(
+                SawalFilterChip(
                     selected = content.needsAttentionOnly,
                     onClick = onToggleNeedsAttentionOnly,
                     enabled = !isSaving,
-                    label = { Text(stringResource(R.string.import_filter_needs_attention)) },
+                    label = stringResource(R.string.import_filter_needs_attention),
                 )
             }
         }
@@ -402,18 +381,15 @@ private fun ImportQuestionCard(
 ) {
     var showSourceText by remember(draft.draftId) { mutableStateOf(false) }
 
-    Card(
+    SawalCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = if (draft.saveErrorMessage != null) {
-                MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f)
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-            },
-        ),
+        containerColor = if (draft.saveErrorMessage != null) {
+            MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f)
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+        },
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(
@@ -503,17 +479,16 @@ private fun ImportQuestionCard(
             }
 
             if (draft.sourceText.isNotBlank()) {
-                TextButton(onClick = { showSourceText = !showSourceText }) {
-                    Text(
-                        text = stringResource(
-                            if (showSourceText) {
-                                R.string.import_source_text_toggle_hide
-                            } else {
-                                R.string.import_source_text_toggle_show
-                            },
-                        ),
-                    )
-                }
+                TertiaryButton(
+                    text = stringResource(
+                        if (showSourceText) {
+                            R.string.import_source_text_toggle_hide
+                        } else {
+                            R.string.import_source_text_toggle_show
+                        },
+                    ),
+                    onClick = { showSourceText = !showSourceText },
+                )
                 if (showSourceText) {
                     Surface(
                         color = MaterialTheme.colorScheme.surface,
@@ -530,12 +505,12 @@ private fun ImportQuestionCard(
                 }
             }
 
-            OutlinedTextField(
+            SawalTextField(
                 value = draft.body,
                 onValueChange = onUpdateBody,
                 enabled = enabled,
-                label = { Text(stringResource(R.string.label_question_text)) },
-                modifier = Modifier.fillMaxWidth(),
+                label = stringResource(R.string.label_question_text),
+                singleLine = false,
             )
 
             draft.options.forEachIndexed { optIdx, optText ->
@@ -550,13 +525,12 @@ private fun ImportQuestionCard(
                         onClick = { onSelectCorrectOption(optIdx) },
                         enabled = enabled,
                     )
-                    OutlinedTextField(
+                    SawalTextField(
                         value = optText,
                         onValueChange = { onUpdateOption(optIdx, it) },
                         enabled = enabled,
-                        label = {
-                            Text(stringResource(R.string.import_option_label_format, optionLetter))
-                        },
+                        label = stringResource(R.string.import_option_label_format, optionLetter),
+                        singleLine = false,
                         modifier = Modifier.weight(1f),
                     )
                     if (draft.options.size > 2 || optIdx >= 2) {
@@ -574,21 +548,19 @@ private fun ImportQuestionCard(
             }
 
             if (draft.options.size < 4) {
-                TextButton(onClick = onAddOption, enabled = enabled) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = null,
-                    )
-                    Text(stringResource(R.string.import_add_option))
-                }
+                TertiaryButton(
+                    text = stringResource(R.string.import_add_option),
+                    onClick = onAddOption,
+                    enabled = enabled,
+                )
             }
 
-            OutlinedTextField(
+            SawalTextField(
                 value = draft.explanation,
                 onValueChange = onUpdateExplanation,
                 enabled = enabled,
-                label = { Text(stringResource(R.string.label_explanation_optional)) },
-                modifier = Modifier.fillMaxWidth(),
+                label = stringResource(R.string.label_explanation_optional),
+                singleLine = false,
             )
 
             Row(
@@ -642,28 +614,28 @@ private fun ImportBottomActionBar(
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f),
                 )
-                OutlinedButton(onClick = onStopSaving) {
-                    Text(stringResource(R.string.import_stop_saving))
-                }
+                SecondaryButton(
+                    text = stringResource(R.string.import_stop_saving),
+                    onClick = onStopSaving,
+                    modifier = Modifier,
+                )
             } else {
-                OutlinedButton(
+                SecondaryButton(
+                    text = stringResource(R.string.action_cancel),
                     onClick = onCancel,
                     modifier = Modifier.weight(1f),
-                ) {
-                    Text(stringResource(R.string.action_cancel))
+                )
+                val label = when {
+                    hasPartialFailure -> stringResource(R.string.import_retry_failed_format, includedReadyCount)
+                    includedReadyCount == 1 -> stringResource(R.string.import_add_one_question)
+                    else -> stringResource(R.string.import_add_questions_format, includedReadyCount)
                 }
-                Button(
+                PrimaryButton(
+                    text = label,
                     onClick = onSaveIncluded,
                     enabled = includedReadyCount > 0,
                     modifier = Modifier.weight(1.6f),
-                ) {
-                    val label = when {
-                        hasPartialFailure -> stringResource(R.string.import_retry_failed_format, includedReadyCount)
-                        includedReadyCount == 1 -> stringResource(R.string.import_add_one_question)
-                        else -> stringResource(R.string.import_add_questions_format, includedReadyCount)
-                    }
-                    Text(label)
-                }
+                )
             }
         }
     }

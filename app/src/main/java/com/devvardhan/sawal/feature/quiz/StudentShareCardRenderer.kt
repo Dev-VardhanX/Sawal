@@ -17,23 +17,20 @@ import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withTranslation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.devvardhan.sawal.R
+import com.devvardhan.sawal.core.designsystem.PrimaryButton
+import com.devvardhan.sawal.core.designsystem.SawalCard
+import com.devvardhan.sawal.core.designsystem.SawalDialog
+import com.devvardhan.sawal.core.designsystem.SawalSpacing
+import com.devvardhan.sawal.core.designsystem.SawalSwitchRow
+import com.devvardhan.sawal.core.designsystem.TertiaryButton
 import com.devvardhan.sawal.core.util.ExportFileStore
 import com.devvardhan.sawal.domain.model.ShareCardModel
 import java.io.FileOutputStream
@@ -245,89 +242,75 @@ fun ShareResultDialog(
     onConfirmShare: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.share_card_dialog_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    ),
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(
-                            text = model.subjectName.ifBlank { model.appTitle },
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                        Text(
-                            text = model.quizTitle,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                        Text(
-                            text = "${stringResource(R.string.result_score_format, model.score, model.total)} · ${
-                                stringResource(R.string.result_percentage_format, model.percentage)
-                            }",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                        if (!model.rankLabel.isNullOrBlank()) {
-                            Text(
-                                text = stringResource(R.string.share_card_rank_format, model.rankLabel),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            )
-                        }
-                        if (!model.displayName.isNullOrBlank()) {
-                            Text(
-                                text = model.displayName,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            )
-                        }
-                    }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.share_card_show_name_toggle),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    Switch(
-                        checked = showMyName,
-                        onCheckedChange = onToggleShowMyName,
-                        enabled = !isGenerating,
-                    )
-                }
-            }
-        },
+    SawalDialog(
+        title = stringResource(R.string.share_card_dialog_title),
+        onDismiss = onDismiss,
         confirmButton = {
-            Button(
+            PrimaryButton(
+                text = stringResource(
+                    if (isGenerating) R.string.share_card_generating else R.string.share_card_share_button,
+                ),
                 onClick = onConfirmShare,
                 enabled = !isGenerating,
-            ) {
-                Text(
-                    stringResource(
-                        if (isGenerating) R.string.share_card_generating else R.string.share_card_share_button,
-                    ),
-                )
-            }
+                modifier = Modifier,
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !isGenerating) {
-                Text(stringResource(R.string.action_cancel))
-            }
+            TertiaryButton(
+                text = stringResource(R.string.action_cancel),
+                onClick = onDismiss,
+                enabled = !isGenerating,
+            )
         },
-    )
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(SawalSpacing.md)) {
+            SawalCard(
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = model.subjectName.ifBlank { model.appTitle },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                    Text(
+                        text = model.quizTitle,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                    Text(
+                        text = "${stringResource(R.string.result_score_format, model.score, model.total)} · ${
+                            stringResource(R.string.result_percentage_format, model.percentage)
+                        }",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                    if (!model.rankLabel.isNullOrBlank()) {
+                        Text(
+                            text = stringResource(R.string.share_card_rank_format, model.rankLabel),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                    }
+                    if (!model.displayName.isNullOrBlank()) {
+                        Text(
+                            text = model.displayName,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                    }
+                }
+            }
+            SawalSwitchRow(
+                title = stringResource(R.string.share_card_show_name_toggle),
+                checked = showMyName,
+                onCheckedChange = onToggleShowMyName,
+                enabled = !isGenerating,
+            )
+        }
+    }
 }
