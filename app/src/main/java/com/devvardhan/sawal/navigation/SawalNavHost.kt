@@ -1,6 +1,13 @@
 package com.devvardhan.sawal.navigation
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -33,7 +40,9 @@ import com.devvardhan.sawal.core.designsystem.LoadingState
 import com.devvardhan.sawal.core.designsystem.SawalBottomBar
 import com.devvardhan.sawal.core.designsystem.SawalNavTab
 import com.devvardhan.sawal.core.designsystem.SawalScaffold
+import com.devvardhan.sawal.core.designsystem.SawalTheme
 import com.devvardhan.sawal.core.designsystem.SecondaryButton
+import com.devvardhan.sawal.core.designsystem.motion.MotionTokens
 import com.devvardhan.sawal.core.ui.UiState
 import com.devvardhan.sawal.domain.importer.ImportSourceKind
 import com.devvardhan.sawal.domain.model.AuthState
@@ -164,9 +173,40 @@ fun SawalNavHost(
             }
         },
     ) { outerPadding ->
+        val animEnabled = SawalTheme.motionPolicy.animationsEnabled
         NavHost(
             navController = navController,
             startDestination = LoadingRoute,
+            enterTransition = {
+                if (animEnabled) {
+                    fadeIn(tween(MotionTokens.DURATION_MEDIUM_MS)) +
+                        slideInHorizontally(tween(MotionTokens.DURATION_MEDIUM_MS)) { it / 18 }
+                } else {
+                    EnterTransition.None
+                }
+            },
+            exitTransition = {
+                if (animEnabled) {
+                    fadeOut(tween(MotionTokens.DURATION_FAST_MS))
+                } else {
+                    ExitTransition.None
+                }
+            },
+            popEnterTransition = {
+                if (animEnabled) {
+                    fadeIn(tween(MotionTokens.DURATION_MEDIUM_MS))
+                } else {
+                    EnterTransition.None
+                }
+            },
+            popExitTransition = {
+                if (animEnabled) {
+                    fadeOut(tween(MotionTokens.DURATION_FAST_MS)) +
+                        slideOutHorizontally(tween(MotionTokens.DURATION_FAST_MS)) { it / 18 }
+                } else {
+                    ExitTransition.None
+                }
+            },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(outerPadding)

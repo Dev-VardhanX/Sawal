@@ -2,6 +2,7 @@ package com.devvardhan.sawal.feature.profile
 
 import android.content.Intent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,9 +55,11 @@ import com.devvardhan.sawal.core.designsystem.SawalSnackbarHost
 import com.devvardhan.sawal.core.designsystem.SawalSpacing
 import com.devvardhan.sawal.core.designsystem.SawalTheme
 import com.devvardhan.sawal.core.designsystem.SawalTopBar
+import com.devvardhan.sawal.core.designsystem.SawalSwitchRow
 import com.devvardhan.sawal.core.designsystem.SectionHeader
 import com.devvardhan.sawal.core.designsystem.StatusChip
 import com.devvardhan.sawal.core.designsystem.StatusChipKind
+import com.devvardhan.sawal.core.designsystem.motion.MotionPreferences
 import com.devvardhan.sawal.domain.model.AccountStatus
 import com.devvardhan.sawal.domain.model.UserProfile
 import com.devvardhan.sawal.domain.model.UserRole
@@ -150,7 +153,8 @@ fun ProfileScreen(
                         modifier = Modifier
                             .size(56.dp)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primaryContainer),
+                            .background(MaterialTheme.colorScheme.primaryContainer)
+                            .border(2.dp, SawalTheme.neo.border, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
@@ -293,6 +297,20 @@ fun ProfileScreen(
                         )
                     }
 
+                    HorizontalDivider()
+                    var animationsHapticsEnabled by remember {
+                        mutableStateOf(MotionPreferences.isEnabled(context))
+                    }
+                    SawalSwitchRow(
+                        title = stringResource(R.string.settings_animations_haptics_title),
+                        subtitle = stringResource(R.string.settings_animations_haptics_subtitle),
+                        checked = animationsHapticsEnabled,
+                        onCheckedChange = { enabled ->
+                            animationsHapticsEnabled = enabled
+                            MotionPreferences.setEnabled(context, enabled)
+                        },
+                        modifier = Modifier.padding(horizontal = SawalSpacing.lg, vertical = SawalSpacing.xs),
+                    )
                     HorizontalDivider()
                     ListRow(
                         title = stringResource(R.string.settings_app_version),

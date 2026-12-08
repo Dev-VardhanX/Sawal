@@ -646,4 +646,13 @@
     <string name="quizzes_tab_empty_filtered">No quizzes match this filter.</string>
     <string name="admin_reject_confirm_title">Reject faculty request?</string>
     <string name="admin_reject_confirm_message">This applicant will see a rejected status and will not gain faculty access.</string>
+
+    <!-- Step 14 Neo-Brutalist & Code in Questions -->
+    <string name="settings_animations_haptics_title">Animations and haptics</string>
+    <string name="settings_animations_haptics_subtitle">Motion feedback, spring selection, and touch haptics</string>
+    <string name="action_insert_code">Insert code</string>
+    <string name="cd_leave_quiz">Leave quiz</string>
+    <string name="label_explanation">Explanation</string>
+    <string name="label_live_badge">LIVE</string>
+    <string name="player_question_counter_format">Q %1$d/%2$d</string>
 </resources>

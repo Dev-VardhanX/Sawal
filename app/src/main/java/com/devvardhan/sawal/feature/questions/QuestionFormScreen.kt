@@ -20,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Image
@@ -28,9 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -53,6 +52,8 @@ import com.devvardhan.sawal.core.designsystem.PrimaryButton
 import com.devvardhan.sawal.core.designsystem.SawalCard
 import com.devvardhan.sawal.core.designsystem.SawalScaffold
 import com.devvardhan.sawal.core.designsystem.SawalSpacing
+import com.devvardhan.sawal.core.designsystem.SawalRadioButton
+import com.devvardhan.sawal.core.designsystem.SawalSwitch
 import com.devvardhan.sawal.core.designsystem.SawalTextField
 import com.devvardhan.sawal.core.designsystem.SawalTheme
 import com.devvardhan.sawal.core.designsystem.SawalTopBar
@@ -302,9 +303,27 @@ private fun QuestionFormBody(
             isError = hasQuestionBodyError,
             singleLine = false,
             minLines = 3,
-            maxLines = 6,
+            maxLines = 8,
             enabled = !state.isSaving,
+            modifier = Modifier.fillMaxWidth(),
         )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            SecondaryButton(
+                text = stringResource(R.string.action_insert_code),
+                leadingIcon = Icons.Default.Code,
+                enabled = !state.isSaving,
+                onClick = {
+                    val trimmed = state.body.trimEnd()
+                    val snippet = "```\n\n```"
+                    val updated = if (trimmed.isEmpty()) snippet else "$trimmed\n$snippet"
+                    onBodyChange(updated)
+                },
+            )
+        }
 
         QuestionImagePickerBlock(
             title = stringResource(R.string.label_question_image_section),
@@ -335,7 +354,7 @@ private fun QuestionFormBody(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        RadioButton(
+                        SawalRadioButton(
                             selected = state.correctIndex == index,
                             onClick = { onSelectCorrectIndex(index) },
                             enabled = !state.isSaving,
@@ -450,7 +469,7 @@ private fun QuestionFormBody(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Switch(
+            SawalSwitch(
                 checked = state.lockOptionOrder,
                 onCheckedChange = onLockOptionOrderChange,
                 enabled = !state.isSaving,

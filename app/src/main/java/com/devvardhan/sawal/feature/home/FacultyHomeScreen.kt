@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devvardhan.sawal.R
 import com.devvardhan.sawal.core.designsystem.EmptyState
 import com.devvardhan.sawal.core.designsystem.SawalCard
+import com.devvardhan.sawal.core.designsystem.SawalPullToRefreshBox
 import com.devvardhan.sawal.core.designsystem.SawalScaffold
 import com.devvardhan.sawal.core.designsystem.SawalSpacing
 import com.devvardhan.sawal.core.designsystem.SawalTopBar
@@ -96,15 +97,20 @@ fun FacultyHomeScreen(
                 )
             }
 
-            UiStateContent(
-                state = state.contentState,
-                onRetry = viewModel::refresh,
-                emptyTitle = stringResource(R.string.quizzes_tab_empty_title),
-                emptyMessage = stringResource(R.string.quizzes_tab_empty_message),
+            SawalPullToRefreshBox(
+                isRefreshing = state.isRefreshing,
+                onRefresh = viewModel::refresh,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
-            ) { model ->
+            ) {
+                UiStateContent(
+                    state = state.contentState,
+                    onRetry = viewModel::refresh,
+                    emptyTitle = stringResource(R.string.quizzes_tab_empty_title),
+                    emptyMessage = stringResource(R.string.quizzes_tab_empty_message),
+                    modifier = Modifier.fillMaxSize(),
+                ) { model ->
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
@@ -210,6 +216,7 @@ fun FacultyHomeScreen(
                     }
                 }
             }
+        }
         }
     }
 }

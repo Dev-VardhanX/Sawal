@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.devvardhan.sawal.core.designsystem.ConfirmDialog
 import com.devvardhan.sawal.core.designsystem.EmptyState
+import com.devvardhan.sawal.core.designsystem.FormattedQuestionText
 import com.devvardhan.sawal.core.designsystem.ListRow
 import com.devvardhan.sawal.core.designsystem.PrimaryButton
 import com.devvardhan.sawal.core.designsystem.SawalBottomSheet
@@ -500,10 +501,11 @@ private fun QuestionBankCard(
             }
 
             Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = question.body?.takeIf { it.isNotBlank() }
-                    ?: stringResource(R.string.question_image_only_fallback),
-                style = MaterialTheme.typography.titleMedium,
+            val bodyText = question.body?.takeIf { it.isNotBlank() }
+                ?: stringResource(R.string.question_image_only_fallback)
+            FormattedQuestionText(
+                text = bodyText,
+                textStyle = MaterialTheme.typography.titleMedium,
             )
 
             Spacer(modifier = Modifier.height(6.dp))

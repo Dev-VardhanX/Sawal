@@ -21,8 +21,8 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -31,9 +31,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
@@ -50,9 +50,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import com.devvardhan.sawal.core.designsystem.PrimaryButton
 import com.devvardhan.sawal.core.designsystem.SawalCard
+import com.devvardhan.sawal.core.designsystem.SawalCheckbox
 import com.devvardhan.sawal.core.designsystem.SawalDialog
 import com.devvardhan.sawal.core.designsystem.SawalFilterChip
 import com.devvardhan.sawal.core.designsystem.SawalScaffold
+import com.devvardhan.sawal.core.designsystem.SawalSwitch
 import com.devvardhan.sawal.core.designsystem.SawalTextField
 import com.devvardhan.sawal.core.designsystem.SawalTopBar
 import com.devvardhan.sawal.core.designsystem.SecondaryButton
@@ -386,7 +388,7 @@ private fun QuizBuilderBody(
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.weight(1f),
             )
-            Switch(
+            SawalSwitch(
                 checked = state.shuffleQuestions,
                 onCheckedChange = onShuffleQuestionsChange,
                 enabled = settingsEditable,
@@ -403,7 +405,7 @@ private fun QuizBuilderBody(
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.weight(1f),
             )
-            Switch(
+            SawalSwitch(
                 checked = state.shuffleOptions,
                 onCheckedChange = onShuffleOptionsChange,
                 enabled = settingsEditable,
@@ -793,8 +795,11 @@ private fun BuilderDatePickerDialog(
     val initialUtcMs = initialDate?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli()
     val pickerState = rememberDatePickerState(initialSelectedDateMillis = initialUtcMs)
 
+    val neo = SawalTheme.neo
     DatePickerDialog(
         onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.large,
+        colors = DatePickerDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
         confirmButton = {
             TertiaryButton(
                 text = stringResource(R.string.action_confirm),
@@ -816,7 +821,16 @@ private fun BuilderDatePickerDialog(
             )
         },
     ) {
-        DatePicker(state = pickerState)
+        DatePicker(
+            state = pickerState,
+            colors = DatePickerDefaults.colors(
+                containerColor = MaterialTheme.colorScheme.surface,
+                selectedDayContainerColor = neo.lime,
+                selectedDayContentColor = neo.onLime,
+                todayDateBorderColor = neo.border,
+                todayContentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+        )
     }
 }
 
@@ -852,7 +866,16 @@ private fun BuilderTimePickerDialog(
             )
         },
     ) {
-        TimePicker(state = pickerState)
+        val neo = SawalTheme.neo
+        TimePicker(
+            state = pickerState,
+            colors = TimePickerDefaults.colors(
+                selectorColor = neo.lime,
+                clockDialSelectedContentColor = neo.onLime,
+                timeSelectorSelectedContainerColor = neo.lime,
+                timeSelectorSelectedContentColor = neo.onLime,
+            ),
+        )
     }
 }
 
@@ -977,7 +1000,7 @@ private fun PickerQuestionRow(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Checkbox(
+            SawalCheckbox(
                 checked = isSelected,
                 onCheckedChange = { if (enabled) onToggle() },
                 enabled = enabled,

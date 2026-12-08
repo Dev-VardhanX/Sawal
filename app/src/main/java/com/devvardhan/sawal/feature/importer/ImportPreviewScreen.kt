@@ -16,16 +16,13 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,9 +40,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devvardhan.sawal.core.designsystem.ConfirmDialog
 import com.devvardhan.sawal.core.designsystem.PrimaryButton
 import com.devvardhan.sawal.core.designsystem.SawalCard
+import com.devvardhan.sawal.core.designsystem.SawalCheckbox
 import com.devvardhan.sawal.core.designsystem.SawalFilterChip
+import com.devvardhan.sawal.core.designsystem.SawalRadioButton
 import com.devvardhan.sawal.core.designsystem.SawalScaffold
 import com.devvardhan.sawal.core.designsystem.SawalSpacing
+import com.devvardhan.sawal.core.designsystem.SawalSwitch
 import com.devvardhan.sawal.core.designsystem.SawalTextField
 import com.devvardhan.sawal.core.designsystem.SawalTopBar
 import com.devvardhan.sawal.core.designsystem.SecondaryButton
@@ -398,7 +398,7 @@ private fun ImportQuestionCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(
+                    SawalCheckbox(
                         checked = draft.isIncluded && !draft.hasBlockingIssues,
                         onCheckedChange = { onToggleInclude() },
                         enabled = enabled && !draft.hasBlockingIssues,
@@ -520,7 +520,7 @@ private fun ImportQuestionCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    RadioButton(
+                    SawalRadioButton(
                         selected = draft.correctIndex == optIdx,
                         onClick = { onSelectCorrectOption(optIdx) },
                         enabled = enabled,
@@ -572,7 +572,7 @@ private fun ImportQuestionCard(
                     text = stringResource(R.string.import_lock_option_order),
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                Switch(
+                SawalSwitch(
                     checked = draft.lockOptionOrder,
                     onCheckedChange = onSetLockOptionOrder,
                     enabled = enabled,

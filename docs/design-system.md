@@ -1,49 +1,45 @@
-# Sawal Design System (`core/designsystem`)
+# Sawal Design System (`core/designsystem` & `core/designsystem/motion`)
 
-Sawal uses a calm, modern, academic Material 3 design system defined under `app/src/main/java/com/devvardhan/sawal/core/designsystem/`. All feature screens consume these tokens and components (`DesignSystemUsageTest` enforces zero hardcoded hex colors or un-migrated raw Material buttons/cards/dialogs).
+Sawal uses a **neo-brutalist** Material 3 design system defined under `app/src/main/java/com/devvardhan/sawal/core/designsystem/`, sampled from `docs/design-reference/quiz-style.png`. All feature screens consume these tokens and components (`DesignSystemUsageTest` and `ColorUsageTest` enforce zero hardcoded hex colors outside `core/designsystem` and `feature/quiz/StudentShareCardRenderer.kt` / `feature/results/QuizResultsPdfLayout.kt`, and ban raw Material buttons/cards/dialogs/switches/checkboxes/radios/dropdowns/sliders).
 
-## 1. Color Palette (`Color.kt`)
+## 1. Color Palette (`Color.kt`, `Theme.kt`)
 
-### Brand & Surface Tokens
-- **Primary (Academic Indigo):** `#3949AB` (`IndigoPrimary`) in light mode; `#BAC3FF` (`DarkIndigoPrimary`) in dark mode.
-- **Secondary (Slate):** `#475569` (`SlateSecondary`) in light mode; `#CBD5E1` (`DarkSlateSecondary`) in dark mode.
-- **Tertiary (Teal):** `#0F766E` (`TealTertiary`) in light mode; `#5EEAD4` (`DarkTealTertiary`) in dark mode.
-- **Light Surfaces:** Background `#F8F9FC`, Surface `#FFFFFF`, SurfaceVariant `#E8ECF5`, OnSurface `#161922`, OnSurfaceVariant `#44495A`.
-- **Dark Surfaces (True Dark):** Background `#0B0D12`, Surface `#141821`, SurfaceVariant `#232836`, OnSurface `#ECEEF5`, OnSurfaceVariant `#C2C7D6`.
+### Light & Dark Tokens (`SawalTheme.neo`)
+- **Light Surfaces:** Background `#F9FBFC` (`NeoOffWhite`), Surface `#FFFFFF` (`NeoWhite`), SurfaceVariant `#EEF2F6` (`NeoSurfaceMuted`), Ink / Border / Hard Shadow `#0A0A0C` (`NeoInk`).
+- **Dark Surfaces:** Background `#0E1015` (`NeoDarkBg`), Surface `#171A21` (`NeoDarkSurface`), SurfaceVariant `#222631` (`NeoDarkSurfaceElevated`), Ink `#F3F5F8` (`NeoDarkInk`), Border `#D8DEE8` (`NeoDarkBorder`), Hard Shadow `#000000` (`NeoPureBlack`), Disabled Border `#7E8699` (`NeoDarkDisabledBorder`, >=3.0:1 against `#171A21`).
+- **Lime Accent (`neo.lime`):** `#A3E635` (`NeoLime`) with `#0A0A0C` ink — used for primary selected pills, correct states, success highlights, bottom-bar active pill, launcher icon, and splash screen.
+- **Secondary Purple (`neo.purple`):** `#8A3FFC` (`NeoPurple`) — satisfies >=4.5:1 with white text (`#FFFFFF`) and >=3.0:1 against `#0A0A0C` borders.
+- **Code Block (`neo.codeBackground`):** `#0B0B0D` (`NeoCodeBackground`) with `#F3F4F6` (`NeoCodeInk`) and `#A3E635` (`NeoLime`) inline code accents.
 
 ### Semantic Colors (`SawalTheme.semanticColors`)
-- **Live Accent (Warm Amber — reserved exclusively for Live indicators/pills):** `#F9A825` (`live`) with container `#FEF3C7` / `#5C3D00`.
-- **Success (Green):** Semantic success and container tokens for completed/open/correct states.
-- **Warning (Amber):** Semantic warning and container tokens for pending/flag/attention states.
-- **Error (Red):** `#B3261E` (`LightError`) / `#FFB4AB` (`DarkError`) for destructive actions and validation/network errors.
+- **Live Accent:** `#FBBF24` (`NeoAmber`) with container `#FEF3C7` / `#4A3300`.
+- **Success:** `#A3E635` (`NeoLime`) with `#0A0A0C` on-success.
+- **Warning:** `#FBBF24` (`NeoAmber`).
+- **Danger / Error:** `#D92D20` (`NeoCoralDanger`) in light mode, `#FF6B6B` (`NeoCoralDark`) in dark mode.
 
-## 2. Typography (`Type.kt`)
+## 2. Borders, Hard Shadows & Tactile Press (`NeoModifiers.kt`)
 
-`SawalTypography` scales cleanly with system `font_scale` (verified up to `2.0x`):
-- `displaySmall`: `32sp / 38sp` Bold
-- `headlineMedium`: `26sp / 32sp` SemiBold
-- `headlineSmall`: `22sp / 28sp` SemiBold
-- `titleLarge`: `20sp / 26sp` SemiBold
-- `titleMedium`: `16sp / 22sp` Medium
-- `titleSmall`: `14sp / 20sp` Medium
-- `bodyLarge`: `16sp / 24sp` Normal
+- **Border width:** `2.5.dp` (`SawalNeoTokens.borderWidth`) on cards, option cards, pills, chips, buttons, text fields, dialogs, bottom sheets, top bar bottom edge, and bottom bar top edge.
+- **Hard shadow:** `Modifier.hardShadow(offset = 4.dp, color = neo.shadow, shape = ...)` draws an unblurred solid offset drop shadow behind the element.
+- **Tactile press:** Interactive elements use `rememberNeoPressOffset()` / `neoPressTranslation()` so pressing translates `(x, y)` down-right into the shadow while the shadow shrinks to `0.dp` (disabled when `SawalTheme.motionPolicy.animationsEnabled == false`).
+- **Dashed border:** `Modifier.dashedNeoBorder(...)` for empty/dropzone/unselected placeholders.
 
-## 3. Shapes & Spacing (`Shape.kt`, `Spacing.kt`)
+## 3. Typography (`Type.kt`)
 
-- **Shapes (`SawalShapes`):** `extraSmall = 4dp`, `small = 8dp`, `medium = 12dp` (text fields), `large = 16dp` (cards and dialogs), `extraLarge = 24dp`.
-- **Spacing (`SawalSpacing`):** `xs = 4dp`, `sm = 8dp`, `md = 12dp`, `lg = 16dp`, `xl = 24dp`, `xxl = 32dp`, `screenMargin = 16dp`, `minTouchTarget = 48dp`.
+- **Display / UI Font:** Bundled static **Space Grotesk** (`res/font/space_grotesk_regular.ttf`, `medium`, `bold`; SIL OFL 1.1, documented in `docs/third-party-notices.md`) with clean scaling up to `2.0x` `font_scale`.
+- **Code Font (`SawalCodeTextStyle`):** `FontFamily.Monospace`, `13sp` / `19sp` line-height for fenced and inline code blocks inside questions, options, explanations, and format guides.
 
-## 4. Components
+## 4. Motion Layer (`core/designsystem/motion/`)
 
-- **Layout & Navigation (`SawalNavigationComponents.kt`):**
-  - `SawalScaffold`: Standard screen wrapper with `SawalTopBar`, optional bottom bar, FAB, and `imePadding` / system bar insets.
-  - `SawalTopBar`: Consistent top app bar with back button, title, optional subtitle, and action slots.
-  - `SawalBottomBar`: 4-tab Material 3 `NavigationBar` (`Home`, `Subjects`/`Browse`, `Quizzes`/`History`, `Profile`) with optional numeric badge (used for Admin pending faculty approvals).
-- **Buttons & Cards (`SawalButtonsAndCards.kt`):**
-  - `PrimaryButton`, `SecondaryButton`, `TertiaryButton`, `DestructiveButton` (48dp+ min touch height; pass `Modifier.fillMaxWidth()` for standalone full-width actions).
-  - `SawalCard` (`16dp` corners, `16dp` default content padding, subtle outline border).
-  - `StatusPill` (`Live`, `Open`, `Draft`, `Ended`, `Pending`, etc.), `StatChip`, `SectionHeader`, `ActionRow`.
-- **Inputs & Dialogs (`SawalInputsAndDialogs.kt`):**
-  - `SawalTextField`, `SawalPasswordField`, `SawalDropdownField`, `SawalFilterChipRow`, `ConfirmDialog`.
-- **Screen States (`SawalStates.kt`):**
-  - `LoadingState`, `EmptyState`, `ErrorState`, `UiStateContent`.
+- **`MotionTokens.kt`:** Named springs (`NeoSpringPress`, `NeoSpringReveal`, `NeoSpringPodium`) and durations (`MotionDurations`).
+- **`MotionPolicy.kt`:** `LocalMotionPolicy` / `SawalTheme.motionPolicy` governed by both system `Settings.Global.ANIMATOR_DURATION_SCALE != 0f` and the in-app `"Animations and haptics"` toggle (`SharedPreferences("sawal_motion_prefs")`, key `"animations_and_haptics"`).
+- **`MotionComponents.kt`:** `staggeredFadeUp`, `rememberAnimatedScoreCounter`, `NeoConfettiBurst`, `LivePulsingDot`.
+
+## 5. Components & Branded Outputs
+
+- **Navigation (`SawalNavigationComponents.kt`):** `SawalScaffold`, `SawalTopBar` (with `2.5dp` bottom border), `SawalBottomBar` (with `2.5dp` top border, lime active pill, numeric badge), `SawalTabRow`, `SawalDropdownMenu`.
+- **Buttons & Cards (`SawalButtonsAndCards.kt`):** `PrimaryButton` (optional `showArrow`), `SecondaryButton`, `TertiaryButton`, `DestructiveButton`, `SawalFab`, `SawalCard` (must use opaque `containerColor` so `hardShadow` does not bleed through), `StatusChip`, `SawalWordmark` (`Sawal.`), `TimerPill`, `CounterPill`, `SawalProgressBar`, `SegmentedProgressBar`, `CodeBlock`, `StatTile`, `SawalSnackbarHost`.
+- **Inputs & Dialogs (`SawalInputsAndDialogs.kt`):** `SawalTextField`, `SelectField`, `SawalFilterChip`, `LetterBadge`, `OptionCard`, `SawalSwitch`, `SawalCheckbox`, `SawalRadioButton`, `ConfirmDialog`, `SawalDialog`, `SawalBottomSheet`.
+- **States (`SawalStates.kt`):** `LoadingState` (bouncing neo blocks), `EmptyState`, `ErrorState`, `SawalPullToRefreshBox`.
+- **Code-in-Questions (`CodeFormattedText.kt`):** `CodeMarkdownParser` + `FormattedQuestionText` rendering triple-backtick `CodeBlock`s and single-backtick inline code spans across quiz players, reviews, question bank, question form preview, and import preview.
+- **Branded Exports:** `StudentShareCardRenderer` (`1080x1350` neo share card PNG) and `QuizResultsPdfLayout` (`"Sawal."` + lime accent A4 PDF header).
