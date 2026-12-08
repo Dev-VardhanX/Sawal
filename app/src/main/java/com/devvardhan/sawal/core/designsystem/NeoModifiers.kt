@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
@@ -19,6 +20,39 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.devvardhan.sawal.core.designsystem.motion.MotionTokens
+
+fun Modifier.neoGridBackground(
+    backgroundColor: Color = NeoLightBackground,
+    lineColor: Color = NeoGridLine,
+    cellSize: Dp = 28.dp,
+    strokeWidth: Dp = 1.dp,
+): Modifier = drawBehind {
+    drawRect(color = backgroundColor)
+    val step = cellSize.toPx()
+    if (step > 0f) {
+        val stroke = strokeWidth.toPx()
+        var x = step
+        while (x < size.width) {
+            drawLine(
+                color = lineColor,
+                start = Offset(x, 0f),
+                end = Offset(x, size.height),
+                strokeWidth = stroke,
+            )
+            x += step
+        }
+        var y = step
+        while (y < size.height) {
+            drawLine(
+                color = lineColor,
+                start = Offset(0f, y),
+                end = Offset(size.width, y),
+                strokeWidth = stroke,
+            )
+            y += step
+        }
+    }
+}
 
 fun Modifier.hardShadow(
     offset: Dp = 4.dp,

@@ -97,7 +97,7 @@ object StudentShareCardRenderer {
         canvas.drawRoundRect(cardRect, 40f, 40f, cardPaint)
         canvas.drawRoundRect(cardRect, 40f, 40f, borderPaint)
 
-        // Sawal. wordmark
+        // Sawal wordmark
         val brandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = neoInk
             textSize = 54f
@@ -105,12 +105,6 @@ object StudentShareCardRenderer {
         }
         val brandText = model.appTitle
         canvas.drawText(brandText, 128f, 198f, brandPaint)
-        val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = neoLime
-            textSize = 54f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        canvas.drawText(".", 128f + brandPaint.measureText(brandText), 198f, dotPaint)
 
         // Subject label
         val subjectPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {

@@ -421,16 +421,25 @@ fun SawalScaffold(
     contentWindowInsets: WindowInsets = ScaffoldDefaults.contentWindowInsets,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    Scaffold(
-        modifier = modifier,
-        topBar = topBar,
-        bottomBar = bottomBar,
-        snackbarHost = snackbarHost,
-        floatingActionButton = floatingActionButton,
-        containerColor = containerColor,
-        contentWindowInsets = contentWindowInsets,
-        content = content,
-    )
+    val bgModifier = if (containerColor == MaterialTheme.colorScheme.background) {
+        Modifier.neoGridBackground(
+            backgroundColor = containerColor,
+            lineColor = SawalTheme.neo.gridLine,
+        )
+    } else {
+        Modifier.background(containerColor)
+    }
+    Box(modifier = modifier.then(bgModifier)) {
+        Scaffold(
+            topBar = topBar,
+            bottomBar = bottomBar,
+            snackbarHost = snackbarHost,
+            floatingActionButton = floatingActionButton,
+            containerColor = Color.Transparent,
+            contentWindowInsets = contentWindowInsets,
+            content = content,
+        )
+    }
 }
 
 @Preview(showBackground = true)
