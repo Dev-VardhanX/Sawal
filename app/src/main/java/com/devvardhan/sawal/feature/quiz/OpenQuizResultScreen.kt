@@ -11,17 +11,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,9 +31,15 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devvardhan.sawal.R
+import com.devvardhan.sawal.core.designsystem.PrimaryButton
+import com.devvardhan.sawal.core.designsystem.SawalCard
+import com.devvardhan.sawal.core.designsystem.SawalScaffold
+import com.devvardhan.sawal.core.designsystem.SawalSnackbarHost
 import com.devvardhan.sawal.core.designsystem.SawalTheme
+import com.devvardhan.sawal.core.designsystem.SawalTopBar
+import com.devvardhan.sawal.core.designsystem.SecondaryButton
+import com.devvardhan.sawal.core.designsystem.UiStateContent
 import com.devvardhan.sawal.core.ui.UiState
-import com.devvardhan.sawal.core.ui.UiStateContent
 import com.devvardhan.sawal.core.util.ExportFileStore
 import com.devvardhan.sawal.domain.model.ShareCardInput
 import com.devvardhan.sawal.domain.model.ShareCardRules
@@ -134,7 +132,6 @@ fun OpenQuizResultRouteScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OpenQuizResultScreen(
     state: UiState<OpenQuizResultUiModel>,
@@ -146,13 +143,11 @@ fun OpenQuizResultScreen(
     onShareResult: (ShareCardInput) -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
-    Scaffold(
+    SawalScaffold(
         modifier = modifier.fillMaxSize(),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { SawalSnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.result_screen_title)) },
-            )
+            SawalTopBar(title = stringResource(R.string.result_screen_title))
         },
     ) { innerPadding ->
         UiStateContent(
@@ -173,16 +168,12 @@ fun OpenQuizResultScreen(
                     style = MaterialTheme.typography.headlineSmall,
                 )
 
-                Card(
+                SawalCard(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    ),
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
                 ) {
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(20.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(
@@ -222,37 +213,29 @@ fun OpenQuizResultScreen(
 
                 Spacer(modifier = Modifier.weight(1f))
 
-                Button(
+                PrimaryButton(
+                    text = stringResource(R.string.action_review_mistakes),
                     onClick = onReviewMistakes,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(text = stringResource(R.string.action_review_mistakes))
-                }
+                )
 
                 result.shareCardInput?.let { shareInput ->
-                    OutlinedButton(
+                    SecondaryButton(
+                        text = stringResource(R.string.action_share_result),
                         onClick = { onShareResult(shareInput) },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(text = stringResource(R.string.action_share_result))
-                    }
+                    )
                 }
 
                 if (result.canRetake) {
-                    OutlinedButton(
+                    SecondaryButton(
+                        text = stringResource(R.string.action_retake_quiz),
                         onClick = onRetake,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(text = stringResource(R.string.action_retake_quiz))
-                    }
+                    )
                 }
 
-                OutlinedButton(
+                SecondaryButton(
+                    text = stringResource(R.string.action_done),
                     onClick = onDone,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(text = stringResource(R.string.action_done))
-                }
+                )
             }
         }
     }
@@ -264,16 +247,12 @@ private fun BreakdownCard(
     count: Int,
     modifier: Modifier = Modifier,
 ) {
-    Card(
+    SawalCard(
         modifier = modifier,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-        ),
+        containerColor = MaterialTheme.colorScheme.surfaceVariant,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(

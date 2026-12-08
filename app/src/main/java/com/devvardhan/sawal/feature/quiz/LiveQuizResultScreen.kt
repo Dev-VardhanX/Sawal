@@ -10,19 +10,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,7 +30,14 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devvardhan.sawal.R
+import com.devvardhan.sawal.core.designsystem.PrimaryButton
+import com.devvardhan.sawal.core.designsystem.SawalCard
+import com.devvardhan.sawal.core.designsystem.SawalScaffold
+import com.devvardhan.sawal.core.designsystem.SawalSnackbarHost
 import com.devvardhan.sawal.core.designsystem.SawalTheme
+import com.devvardhan.sawal.core.designsystem.SawalTopBar
+import com.devvardhan.sawal.core.designsystem.SecondaryButton
+import com.devvardhan.sawal.core.designsystem.TertiaryButton
 import com.devvardhan.sawal.core.time.CountdownFormatter
 import com.devvardhan.sawal.core.util.ExportFileStore
 import com.devvardhan.sawal.core.util.PercentageRounding
@@ -154,7 +152,6 @@ fun LiveQuizResultRouteScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LiveQuizResultScreen(
     state: LiveQuizResultUiState,
@@ -174,13 +171,11 @@ fun LiveQuizResultScreen(
         },
     )
 
-    Scaffold(
+    SawalScaffold(
         modifier = modifier.fillMaxSize(),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { SawalSnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.live_result_title)) },
-            )
+            SawalTopBar(title = stringResource(R.string.live_result_title))
         },
     ) { innerPadding ->
         Column(
@@ -224,16 +219,12 @@ fun LiveQuizResultScreen(
 
             if (state.answersUnlocked) {
                 val percent = PercentageRounding.fromRatio(state.score, state.total)
-                Card(
+                SawalCard(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    ),
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
                 ) {
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(20.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(
@@ -249,16 +240,12 @@ fun LiveQuizResultScreen(
                     }
                 }
             } else {
-                Card(
+                SawalCard(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    ),
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
                 ) {
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         if (state.unlockAtFormatted != null) {
@@ -297,37 +284,30 @@ fun LiveQuizResultScreen(
             Spacer(modifier = Modifier.weight(1f))
 
             if (state.answersUnlocked) {
-                Button(
+                PrimaryButton(
+                    text = stringResource(R.string.action_open_review),
                     onClick = onOpenReview,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.action_open_review))
-                }
+                )
                 state.shareCardInput?.let { shareInput ->
-                    OutlinedButton(
+                    SecondaryButton(
+                        text = stringResource(R.string.action_share_result),
                         onClick = { onShareResult(shareInput) },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(stringResource(R.string.action_share_result))
-                    }
+                    )
                 }
             }
 
             if (state.canShowLeaderboard) {
-                OutlinedButton(
+                SecondaryButton(
+                    text = stringResource(R.string.action_view_leaderboard),
                     onClick = onOpenLeaderboard,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.action_view_leaderboard))
-                }
+                )
             }
 
-            TextButton(
+            TertiaryButton(
+                text = stringResource(R.string.action_done),
                 onClick = onDone,
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.action_done))
-            }
+            )
             Spacer(modifier = Modifier.height(8.dp))
         }
     }

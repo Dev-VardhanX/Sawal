@@ -27,26 +27,13 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,6 +50,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.devvardhan.sawal.core.designsystem.ConfirmDialog
+import com.devvardhan.sawal.core.designsystem.EmptyState
+import com.devvardhan.sawal.core.designsystem.ListRow
+import com.devvardhan.sawal.core.designsystem.PrimaryButton
+import com.devvardhan.sawal.core.designsystem.SawalBottomSheet
+import com.devvardhan.sawal.core.designsystem.SawalCard
+import com.devvardhan.sawal.core.designsystem.SawalFab
+import com.devvardhan.sawal.core.designsystem.SawalScaffold
+import com.devvardhan.sawal.core.designsystem.SawalSnackbarHost
+import com.devvardhan.sawal.core.designsystem.SawalSpacing
+import com.devvardhan.sawal.core.designsystem.SawalTopBar
+import com.devvardhan.sawal.core.designsystem.SawalTopBarAction
+import com.devvardhan.sawal.core.designsystem.SecondaryButton
+import com.devvardhan.sawal.core.designsystem.UiStateContent
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -214,7 +215,6 @@ fun UnitQuestionsRouteScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UnitQuestionsScreen(
     state: UnitQuestionsUiState,
@@ -230,59 +230,42 @@ fun UnitQuestionsScreen(
     onOpenImportSheet: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
-    Scaffold(
+    val topBarActions = buildList {
+        if (canImport) {
+            add(
+                SawalTopBarAction(
+                    label = stringResource(R.string.action_import),
+                    onClick = onOpenImportSheet,
+                ),
+            )
+        }
+        add(
+            SawalTopBarAction(
+                label = stringResource(R.string.cd_refresh_questions),
+                icon = Icons.Default.Refresh,
+                onClick = onRefresh,
+                enabled = !state.isRefreshing,
+            ),
+        )
+    }
+
+    SawalScaffold(
         modifier = modifier.fillMaxSize(),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { SawalSnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = state.unitName.ifBlank { stringResource(R.string.questions_screen_title) },
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (state.subjectName.isNotBlank()) {
-                            Text(
-                                text = state.subjectName,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_navigate_back),
-                        )
-                    }
-                },
-                actions = {
-                    if (canImport) {
-                        TextButton(onClick = onOpenImportSheet) {
-                            Text(text = stringResource(R.string.action_import))
-                        }
-                    }
-                    IconButton(onClick = onRefresh, enabled = !state.isRefreshing) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = stringResource(R.string.cd_refresh_questions),
-                        )
-                    }
-                },
+            SawalTopBar(
+                title = state.unitName.ifBlank { stringResource(R.string.questions_screen_title) },
+                subtitle = state.subjectName.takeIf { it.isNotBlank() },
+                onBack = onBack,
+                actions = topBarActions,
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = onAddQuestion) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = stringResource(R.string.action_add_question_short),
-                )
-            }
+            SawalFab(
+                icon = Icons.Default.Add,
+                contentDescription = stringResource(R.string.action_add_question_short),
+                onClick = onAddQuestion,
+            )
         },
     ) { innerPadding ->
         Column(
@@ -328,14 +311,18 @@ fun UnitQuestionsScreen(
                         message = stringResource(R.string.questions_empty_message),
                         modifier = Modifier.weight(1f, fill = false),
                     )
-                    Button(onClick = onAddQuestion) {
-                        Text(text = stringResource(R.string.action_add_question))
-                    }
+                    PrimaryButton(
+                        text = stringResource(R.string.action_add_question),
+                        onClick = onAddQuestion,
+                        modifier = Modifier.padding(horizontal = SawalSpacing.screenMargin),
+                    )
                     if (canImport) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        OutlinedButton(onClick = onOpenImportSheet) {
-                            Text(text = stringResource(R.string.import_source_sheet_title))
-                        }
+                        Spacer(modifier = Modifier.height(SawalSpacing.sm))
+                        SecondaryButton(
+                            text = stringResource(R.string.import_source_sheet_title),
+                            onClick = onOpenImportSheet,
+                            modifier = Modifier.padding(horizontal = SawalSpacing.screenMargin),
+                        )
                     }
                 }
                 is UiState.Content -> {
@@ -364,25 +351,18 @@ fun UnitQuestionsScreen(
 
     val removeTarget = state.removeTarget
     if (removeTarget != null) {
-        AlertDialog(
-            onDismissRequest = onDismissRemoveDialog,
-            title = { Text(stringResource(R.string.dialog_remove_question_title)) },
-            text = { Text(stringResource(R.string.dialog_remove_question_message)) },
-            confirmButton = {
-                Button(onClick = onConfirmRemove, enabled = !state.isRemoving) {
-                    Text(stringResource(R.string.action_remove))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onDismissRemoveDialog, enabled = !state.isRemoving) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
+        ConfirmDialog(
+            title = stringResource(R.string.dialog_remove_question_title),
+            message = stringResource(R.string.dialog_remove_question_message),
+            confirmLabel = stringResource(R.string.action_remove),
+            onConfirm = onConfirmRemove,
+            onDismiss = onDismissRemoveDialog,
+            isDestructive = true,
+            confirmEnabled = !state.isRemoving,
         )
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ImportSourceSheet(
     onDismiss: () -> Unit,
@@ -392,43 +372,39 @@ private fun ImportSourceSheet(
     onPickPhotos: () -> Unit,
     onFormatGuide: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 24.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.import_source_sheet_title),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-            )
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.import_source_paste)) },
-                leadingContent = { Icon(Icons.Default.ContentPaste, contentDescription = null) },
-                modifier = Modifier.clickable(onClick = onPasteText),
-            )
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.import_source_docx)) },
-                leadingContent = { Icon(Icons.Default.Description, contentDescription = null) },
-                modifier = Modifier.clickable(onClick = onPickDocx),
-            )
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.import_source_pdf)) },
-                leadingContent = { Icon(Icons.Default.PictureAsPdf, contentDescription = null) },
-                modifier = Modifier.clickable(onClick = onPickPdf),
-            )
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.import_source_photos)) },
-                leadingContent = { Icon(Icons.Default.Image, contentDescription = null) },
-                modifier = Modifier.clickable(onClick = onPickPhotos),
-            )
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.import_source_guide)) },
-                leadingContent = { Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = null) },
-                modifier = Modifier.clickable(onClick = onFormatGuide),
-            )
-        }
+    SawalBottomSheet(
+        onDismissRequest = onDismiss,
+    ) {
+        Text(
+            text = stringResource(R.string.import_source_sheet_title),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(horizontal = SawalSpacing.lg, vertical = SawalSpacing.sm),
+        )
+        ListRow(
+            title = stringResource(R.string.import_source_paste),
+            leadingIcon = Icons.Default.ContentPaste,
+            onClick = onPasteText,
+        )
+        ListRow(
+            title = stringResource(R.string.import_source_docx),
+            leadingIcon = Icons.Default.Description,
+            onClick = onPickDocx,
+        )
+        ListRow(
+            title = stringResource(R.string.import_source_pdf),
+            leadingIcon = Icons.Default.PictureAsPdf,
+            onClick = onPickPdf,
+        )
+        ListRow(
+            title = stringResource(R.string.import_source_photos),
+            leadingIcon = Icons.Default.Image,
+            onClick = onPickPhotos,
+        )
+        ListRow(
+            title = stringResource(R.string.import_source_guide),
+            leadingIcon = Icons.AutoMirrored.Filled.HelpOutline,
+            onClick = onFormatGuide,
+        )
     }
 }
 
@@ -439,13 +415,9 @@ private fun QuestionBankCard(
     onRemove: () -> Unit,
 ) {
     val question = item.question
-    Card(
+    SawalCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-        ),
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -556,7 +528,6 @@ private fun QuestionBankCard(
                     color = MaterialTheme.colorScheme.tertiary,
                 )
             }
-        }
     }
 }
 

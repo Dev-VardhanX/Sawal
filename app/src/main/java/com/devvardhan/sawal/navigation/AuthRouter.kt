@@ -10,7 +10,7 @@ import com.devvardhan.sawal.domain.model.UserRole
 fun resolveDestination(authState: AuthState): AppRoute = when (authState) {
     is AuthState.Loading -> LoadingRoute
     is AuthState.SignedOut -> SignInRoute
-    is AuthState.NeedsOnboarding -> RoleChoiceRoute
+    is AuthState.NeedsOnboarding -> StudentProfileRoute
     is AuthState.Pending -> PendingRoute
     is AuthState.Rejected -> RejectedRoute
     is AuthState.Active -> when (authState.role) {
@@ -28,7 +28,7 @@ object AuthRouter {
     fun destinationKey(route: AppRoute): String = when (route) {
         LoadingRoute -> "loading"
         SignInRoute -> "signin"
-        RoleChoiceRoute -> "role_choice"
+        StudentProfileRoute -> "student_profile"
         PendingRoute -> "pending"
         RejectedRoute -> "rejected"
         StudentHomeRoute -> "student_home"

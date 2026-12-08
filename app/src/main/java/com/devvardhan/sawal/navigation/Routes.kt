@@ -11,9 +11,6 @@ data object LoadingRoute : AppRoute
 data object SignInRoute : AppRoute
 
 @Serializable
-data object RoleChoiceRoute : AppRoute
-
-@Serializable
 data object StudentProfileRoute : AppRoute
 
 @Serializable
@@ -29,10 +26,28 @@ data object RejectedRoute : AppRoute
 data object StudentHomeRoute : AppRoute
 
 @Serializable
+data object StudentBrowseRoute : AppRoute
+
+@Serializable
 data object FacultyHomeRoute : AppRoute
 
 @Serializable
+data object FacultySubjectsRoute : AppRoute
+
+@Serializable
+data object FacultyQuizzesRoute : AppRoute
+
+@Serializable
 data object AdminHomeRoute : AppRoute
+
+@Serializable
+data object AdminSubjectsRoute : AppRoute
+
+@Serializable
+data object AdminQuizzesRoute : AppRoute
+
+@Serializable
+data object ProfileRoute : AppRoute
 
 @Serializable
 data class SubjectDetailRoute(val subjectId: String) : AppRoute
@@ -114,9 +129,6 @@ data class AttemptReviewRoute(val attemptId: String) : AppRoute
 
 @Serializable
 data object AttemptHistoryRoute : AppRoute
-
-@Serializable
-data object SettingsRoute : AppRoute
 
 @Serializable
 data object PrivacyDataRoute : AppRoute

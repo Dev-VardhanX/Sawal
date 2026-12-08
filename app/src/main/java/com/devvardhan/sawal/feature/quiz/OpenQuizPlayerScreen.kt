@@ -1,10 +1,8 @@
 package com.devvardhan.sawal.feature.quiz
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,28 +11,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -42,7 +25,15 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devvardhan.sawal.R
+import com.devvardhan.sawal.core.designsystem.ConfirmDialog
+import com.devvardhan.sawal.core.designsystem.OptionCard
+import com.devvardhan.sawal.core.designsystem.OptionCardState
+import com.devvardhan.sawal.core.designsystem.PrimaryButton
+import com.devvardhan.sawal.core.designsystem.SawalScaffold
 import com.devvardhan.sawal.core.designsystem.SawalTheme
+import com.devvardhan.sawal.core.designsystem.SawalTopBar
+import com.devvardhan.sawal.core.designsystem.SecondaryButton
+import com.devvardhan.sawal.core.designsystem.UiStateContent
 import com.devvardhan.sawal.core.ui.UiState
 import com.devvardhan.sawal.core.ui.UiStateContent
 import com.devvardhan.sawal.domain.model.AttemptOption
@@ -100,7 +91,6 @@ fun OpenQuizPlayerRouteScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OpenQuizPlayerScreen(
     state: OpenQuizPlayerScreenState,
@@ -116,31 +106,20 @@ fun OpenQuizPlayerScreen(
 ) {
     val content = (state.contentState as? UiState.Content)?.data
 
-    Scaffold(
+    SawalScaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = if (content != null) {
-                            stringResource(
-                                R.string.player_progress_format,
-                                content.currentIndex + 1,
-                                content.questions.size,
-                            )
-                        } else {
-                            stringResource(R.string.label_quiz_kind_open)
-                        },
+            SawalTopBar(
+                title = if (content != null) {
+                    stringResource(
+                        R.string.player_progress_format,
+                        content.currentIndex + 1,
+                        content.questions.size,
                     )
+                } else {
+                    stringResource(R.string.label_quiz_kind_open)
                 },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick, enabled = !state.isSubmitting) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_navigate_back),
-                        )
-                    }
-                },
+                onBack = { if (!state.isSubmitting) onBackClick() },
             )
         },
     ) { innerPadding ->
@@ -220,46 +199,41 @@ fun OpenQuizPlayerScreen(
                     val busy = state.isCheckingOrSaving || state.isSubmitting
                     if (!model.isCurrentLocked) {
                         if (model.showCheckPrimaryButton) {
-                            Button(
+                            PrimaryButton(
+                                text = stringResource(R.string.action_check_answer),
                                 onClick = onCheckAnswer,
-                                enabled = !busy,
                                 modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(text = stringResource(R.string.action_check_answer))
-                            }
+                                enabled = !busy,
+                            )
                         } else if (model.showSkipButton) {
-                            OutlinedButton(
+                            SecondaryButton(
+                                text = stringResource(R.string.action_skip_question),
                                 onClick = onNextOrSkip,
-                                enabled = !busy,
                                 modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(text = stringResource(R.string.action_skip_question))
-                            }
+                                enabled = !busy,
+                            )
                         } else if (model.showFinishButtonWhenUnchecked) {
-                            OutlinedButton(
+                            SecondaryButton(
+                                text = stringResource(R.string.action_finish_quiz),
                                 onClick = onFinish,
-                                enabled = !busy,
                                 modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(text = stringResource(R.string.action_finish_quiz))
-                            }
+                                enabled = !busy,
+                            )
                         }
                     } else if (!model.isLastQuestion) {
-                        Button(
+                        PrimaryButton(
+                            text = stringResource(R.string.action_next_question),
                             onClick = onNextOrSkip,
-                            enabled = !busy,
                             modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(text = stringResource(R.string.action_next_question))
-                        }
+                            enabled = !busy,
+                        )
                     } else {
-                        Button(
+                        PrimaryButton(
+                            text = stringResource(R.string.action_finish_quiz),
                             onClick = onFinish,
-                            enabled = !busy,
                             modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(text = stringResource(R.string.action_finish_quiz))
-                        }
+                            enabled = !busy,
+                        )
                     }
                 }
             }
@@ -267,20 +241,14 @@ fun OpenQuizPlayerScreen(
     }
 
     if (state.showLeaveDialog) {
-        AlertDialog(
-            onDismissRequest = onDismissLeaveDialog,
-            title = { Text(stringResource(R.string.dialog_leave_quiz_title)) },
-            text = { Text(stringResource(R.string.dialog_leave_quiz_message)) },
-            confirmButton = {
-                Button(onClick = onConfirmLeave) {
-                    Text(stringResource(R.string.action_leave))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onDismissLeaveDialog) {
-                    Text(stringResource(R.string.action_stay))
-                }
-            },
+        ConfirmDialog(
+            title = stringResource(R.string.dialog_leave_quiz_title),
+            message = stringResource(R.string.dialog_leave_quiz_message),
+            confirmLabel = stringResource(R.string.action_leave),
+            cancelLabel = stringResource(R.string.action_stay),
+            onConfirm = onConfirmLeave,
+            onDismiss = onDismissLeaveDialog,
+            isDestructive = true,
         )
     }
 }
@@ -297,59 +265,33 @@ private fun PlayerOptionCard(
 ) {
     val isCorrectOpt = feedback != null && option.id in feedback.correctOptionIds
     val isWrongChosen = feedback != null && selected && !feedback.isCorrect
-
-    val containerColor = when {
-        locked && isCorrectOpt -> MaterialTheme.colorScheme.primaryContainer
-        locked && isWrongChosen -> MaterialTheme.colorScheme.errorContainer
-        selected -> MaterialTheme.colorScheme.secondaryContainer
-        else -> MaterialTheme.colorScheme.surfaceContainerLow
+    val optionState = when {
+        locked && isCorrectOpt -> OptionCardState.CORRECT
+        locked && isWrongChosen -> OptionCardState.WRONG
+        selected -> OptionCardState.SELECTED
+        else -> OptionCardState.NEUTRAL
     }
-    val borderColor = when {
-        locked && isCorrectOpt -> MaterialTheme.colorScheme.primary
-        locked && isWrongChosen -> MaterialTheme.colorScheme.error
-        selected -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.outlineVariant
-    }
+    val letter = ('A' + index).toString()
 
-    Card(
+    OptionCard(
+        letter = letter,
+        text = option.body?.takeIf { it.isNotBlank() }
+            ?: stringResource(R.string.option_image_only_fallback, letter),
+        state = optionState,
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = containerColor,
-            disabledContainerColor = containerColor,
-        ),
-        border = BorderStroke(if (selected || (locked && isCorrectOpt)) 2.dp else 1.dp, borderColor),
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                RadioButton(
-                    selected = selected,
-                    onClick = if (enabled) onClick else null,
-                    enabled = enabled,
-                )
-                val letter = ('A' + index).toString()
-                Text(
-                    text = option.body?.takeIf { it.isNotBlank() }
-                        ?: stringResource(R.string.option_image_only_fallback, letter),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            if (option.imagePath != null) {
-                Spacer(modifier = Modifier.height(8.dp))
+        imageContent = if (option.imagePath != null) {
+            {
                 QuestionImageView(
                     image = ImageSelection.Remote(option.imagePath),
                     contentDescription = stringResource(R.string.cd_option_image_preview, index + 1),
                     maxHeight = 140.dp,
                 )
             }
-        }
-    }
+        } else {
+            null
+        },
+    )
 }
 
 @Composable

@@ -23,7 +23,7 @@ class AuthRouterTest {
         assertEquals(LoadingRoute, resolveDestination(AuthState.Loading))
         assertEquals(SignInRoute, resolveDestination(AuthState.SignedOut))
         assertEquals(
-            RoleChoiceRoute,
+            StudentProfileRoute,
             resolveDestination(AuthState.NeedsOnboarding(profile(UserRole.STUDENT, AccountStatus.INCOMPLETE))),
         )
         assertEquals(

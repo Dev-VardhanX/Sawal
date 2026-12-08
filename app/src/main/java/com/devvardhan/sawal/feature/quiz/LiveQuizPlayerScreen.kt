@@ -7,7 +7,6 @@ import android.view.ViewTreeObserver
 import android.view.Window
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,24 +15,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -54,7 +42,16 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devvardhan.sawal.R
+import com.devvardhan.sawal.core.designsystem.ConfirmDialog
+import com.devvardhan.sawal.core.designsystem.OptionCard
+import com.devvardhan.sawal.core.designsystem.OptionCardState
+import com.devvardhan.sawal.core.designsystem.PrimaryButton
+import com.devvardhan.sawal.core.designsystem.SawalScaffold
 import com.devvardhan.sawal.core.designsystem.SawalTheme
+import com.devvardhan.sawal.core.designsystem.SawalTopBar
+import com.devvardhan.sawal.core.designsystem.SecondaryButton
+import com.devvardhan.sawal.core.designsystem.TertiaryButton
+import com.devvardhan.sawal.core.designsystem.UiStateContent
 import com.devvardhan.sawal.core.time.CountdownFormatter
 import com.devvardhan.sawal.core.ui.UiState
 import com.devvardhan.sawal.core.ui.UiStateContent
@@ -187,7 +184,6 @@ fun LiveQuizPlayerRouteScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LiveQuizPlayerScreen(
     state: LiveQuizPlayerScreenState,
@@ -203,24 +199,20 @@ fun LiveQuizPlayerScreen(
 ) {
     val contentModel = (state.contentState as? UiState.Content)?.data
 
-    Scaffold(
+    SawalScaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = {
-                    if (contentModel != null) {
-                        Text(
-                            text = stringResource(
-                                R.string.player_progress_format,
-                                contentModel.currentIndex + 1,
-                                contentModel.questions.size,
-                            ),
-                        )
-                    } else {
-                        Text(text = stringResource(R.string.label_quiz_kind_live))
-                    }
+            SawalTopBar(
+                title = if (contentModel != null) {
+                    stringResource(
+                        R.string.player_progress_format,
+                        contentModel.currentIndex + 1,
+                        contentModel.questions.size,
+                    )
+                } else {
+                    stringResource(R.string.label_quiz_kind_live)
                 },
-                actions = {
+                extraActions = {
                     if (contentModel != null) {
                         Text(
                             text = stringResource(
@@ -298,9 +290,10 @@ fun LiveQuizPlayerScreen(
                             color = MaterialTheme.colorScheme.onErrorContainer,
                             modifier = Modifier.weight(1f),
                         )
-                        TextButton(onClick = onDismissWarning) {
-                            Text(stringResource(R.string.action_confirm))
-                        }
+                        TertiaryButton(
+                            text = stringResource(R.string.action_confirm),
+                            onClick = onDismissWarning,
+                        )
                     }
                 }
             }
@@ -391,30 +384,27 @@ fun LiveQuizPlayerScreen(
                     val busy = state.isAdvancing || state.isSubmitting
                     if (!model.isLastQuestion) {
                         if (model.selectedOptionId != null) {
-                            Button(
+                            PrimaryButton(
+                                text = stringResource(R.string.action_next_question),
                                 onClick = onNextOrSkip,
-                                enabled = !busy,
                                 modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(text = stringResource(R.string.action_next_question))
-                            }
+                                enabled = !busy,
+                            )
                         } else {
-                            OutlinedButton(
+                            SecondaryButton(
+                                text = stringResource(R.string.action_skip_question),
                                 onClick = onNextOrSkip,
-                                enabled = !busy,
                                 modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(text = stringResource(R.string.action_skip_question))
-                            }
+                                enabled = !busy,
+                            )
                         }
                     } else {
-                        Button(
+                        PrimaryButton(
+                            text = stringResource(R.string.action_finish_quiz),
                             onClick = onSubmit,
-                            enabled = !busy,
                             modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(text = stringResource(R.string.action_finish_quiz))
-                        }
+                            enabled = !busy,
+                        )
                     }
                 }
             }
@@ -422,20 +412,15 @@ fun LiveQuizPlayerScreen(
     }
 
     if (state.showLeaveDialog) {
-        AlertDialog(
-            onDismissRequest = onDismissLeaveDialog,
-            title = { Text(stringResource(R.string.dialog_leave_live_title)) },
-            text = { Text(stringResource(R.string.dialog_leave_live_message)) },
-            confirmButton = {
-                Button(onClick = onConfirmLeaveAndForfeit, enabled = !state.isSubmitting) {
-                    Text(stringResource(R.string.action_leave))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onDismissLeaveDialog, enabled = !state.isSubmitting) {
-                    Text(stringResource(R.string.action_stay))
-                }
-            },
+        ConfirmDialog(
+            title = stringResource(R.string.dialog_leave_live_title),
+            message = stringResource(R.string.dialog_leave_live_message),
+            confirmLabel = stringResource(R.string.action_leave),
+            cancelLabel = stringResource(R.string.action_stay),
+            onConfirm = onConfirmLeaveAndForfeit,
+            onDismiss = onDismissLeaveDialog,
+            isDestructive = true,
+            confirmEnabled = !state.isSubmitting,
         )
     }
 }
@@ -476,64 +461,25 @@ private fun LivePlayerOptionCard(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    val containerColor = if (selected) {
-        MaterialTheme.colorScheme.secondaryContainer
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerLow
-    }
-    val borderColor = if (selected) {
-        MaterialTheme.colorScheme.primary
-    } else {
-        MaterialTheme.colorScheme.outlineVariant
-    }
-
-    Card(
-        onClick = { if (enabled) onClick() },
+    val letter = ('A' + index).toString()
+    OptionCard(
+        letter = letter,
+        text = option.body?.takeIf { it.isNotBlank() },
+        state = if (selected) OptionCardState.SELECTED else OptionCardState.NEUTRAL,
+        onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = containerColor,
-            disabledContainerColor = containerColor,
-        ),
-        border = BorderStroke(if (selected) 2.dp else 1.dp, borderColor),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RadioButton(
-                selected = selected,
-                onClick = if (enabled) onClick else null,
-                enabled = enabled,
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                val letter = ('A' + index).toString()
-                if (!option.body.isNullOrBlank()) {
-                    Text(
-                        text = "$letter. ${option.body}",
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                } else {
-                    Text(
-                        text = letter,
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                }
-                if (option.imagePath != null) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    QuestionImageView(
-                        image = ImageSelection.Remote(option.imagePath),
-                        contentDescription = stringResource(R.string.cd_option_image_preview),
-                        maxHeight = 140.dp,
-                    )
-                }
+        imageContent = if (option.imagePath != null) {
+            {
+                QuestionImageView(
+                    image = ImageSelection.Remote(option.imagePath),
+                    contentDescription = stringResource(R.string.cd_option_image_preview),
+                    maxHeight = 140.dp,
+                )
             }
-        }
-    }
+        } else {
+            null
+        },
+    )
 }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {

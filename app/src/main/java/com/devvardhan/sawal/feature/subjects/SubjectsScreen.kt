@@ -12,26 +12,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,10 +29,22 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devvardhan.sawal.R
+import com.devvardhan.sawal.core.designsystem.PrimaryButton
+import com.devvardhan.sawal.core.designsystem.SawalCard
+import com.devvardhan.sawal.core.designsystem.SawalDialog
+import com.devvardhan.sawal.core.designsystem.SawalFab
+import com.devvardhan.sawal.core.designsystem.SawalFilterChip
+import com.devvardhan.sawal.core.designsystem.SawalScaffold
+import com.devvardhan.sawal.core.designsystem.SawalSpacing
+import com.devvardhan.sawal.core.designsystem.SawalSwitchRow
+import com.devvardhan.sawal.core.designsystem.SawalTextField
 import com.devvardhan.sawal.core.designsystem.SawalTheme
+import com.devvardhan.sawal.core.designsystem.StatusChip
+import com.devvardhan.sawal.core.designsystem.StatusChipKind
+import com.devvardhan.sawal.core.designsystem.TertiaryButton
+import com.devvardhan.sawal.core.designsystem.UiStateContent
 import com.devvardhan.sawal.core.time.CountdownFormatter
 import com.devvardhan.sawal.core.ui.UiState
-import com.devvardhan.sawal.core.ui.UiStateContent
 import com.devvardhan.sawal.domain.model.QuizDisplayState
 import com.devvardhan.sawal.domain.model.Subject
 import com.devvardhan.sawal.domain.model.UserProfile
@@ -124,16 +122,15 @@ fun SubjectsBrowserContent(
 ) {
     val contentModel = (state.listState as? UiState.Content)?.data
 
-    Scaffold(
+    SawalScaffold(
         modifier = modifier.fillMaxSize(),
         floatingActionButton = {
             if (canManage) {
-                FloatingActionButton(onClick = onOpenCreateDialog) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = stringResource(R.string.action_create_subject),
-                    )
-                }
+                SawalFab(
+                    icon = Icons.Default.Add,
+                    contentDescription = stringResource(R.string.action_create_subject),
+                    onClick = onOpenCreateDialog,
+                )
             }
         },
     ) { innerPadding ->
@@ -272,17 +269,17 @@ private fun SubjectsFilterHeader(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (showSemesterAllChip) {
-                FilterChip(
+                SawalFilterChip(
                     selected = selectedSemester == null,
                     onClick = { onSelectSemester(null) },
-                    label = { Text(stringResource(R.string.filter_all_branches)) },
+                    label = stringResource(R.string.filter_all_branches),
                 )
             }
             (1..8).forEach { semester ->
-                FilterChip(
+                SawalFilterChip(
                     selected = selectedSemester == semester,
                     onClick = { onSelectSemester(semester) },
-                    label = { Text(stringResource(R.string.semester_chip_format, semester)) },
+                    label = stringResource(R.string.semester_chip_format, semester),
                 )
             }
         }
@@ -295,16 +292,16 @@ private fun SubjectsFilterHeader(
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                FilterChip(
+                SawalFilterChip(
                     selected = selectedBranch == null,
                     onClick = { onSelectBranch(null) },
-                    label = { Text(stringResource(R.string.filter_all_branches)) },
+                    label = stringResource(R.string.filter_all_branches),
                 )
                 availableBranches.forEach { branch ->
-                    FilterChip(
+                    SawalFilterChip(
                         selected = selectedBranch?.equals(branch, ignoreCase = true) == true,
                         onClick = { onSelectBranch(branch) },
-                        label = { Text(branch) },
+                        label = branch,
                     )
                 }
             }
@@ -312,20 +309,11 @@ private fun SubjectsFilterHeader(
 
         if (isAdmin) {
             Spacer(modifier = Modifier.height(6.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.label_show_archived),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Switch(
-                    checked = showArchived,
-                    onCheckedChange = onToggleShowArchived,
-                )
-            }
+            SawalSwitchRow(
+                title = stringResource(R.string.label_show_archived),
+                checked = showArchived,
+                onCheckedChange = onToggleShowArchived,
+            )
         }
     }
 }
@@ -336,64 +324,42 @@ private fun HomeLiveQuizCard(
     onClick: () -> Unit,
 ) {
     val isLiveNow = item.displayState == QuizDisplayState.LIVE_NOW
-    val chipContainer = if (isLiveNow) {
-        MaterialTheme.colorScheme.primaryContainer
-    } else {
-        MaterialTheme.colorScheme.secondaryContainer
-    }
-    val chipContent = if (isLiveNow) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSecondaryContainer
-    }
     val countdownText = stringResource(
         if (isLiveNow) R.string.countdown_ends_in_format else R.string.countdown_starts_in_format,
         CountdownFormatter.formatCountdownMillis(item.remainingMillis),
     )
 
-    Card(
+    SawalCard(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isLiveNow) {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant
-            },
-        ),
     ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = item.quiz.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                Surface(color = chipContainer, shape = RoundedCornerShape(8.dp)) {
-                    Text(
-                        text = stringResource(
-                            if (isLiveNow) R.string.quiz_status_live_now else R.string.quiz_status_upcoming,
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = chipContent,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                    )
-                }
-            }
-            val meta = buildString {
-                item.subjectName?.let { append(it).append(" · ") }
-                append(countdownText)
-            }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
-                text = meta,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = item.quiz.title,
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+            StatusChip(
+                kind = if (isLiveNow) StatusChipKind.LIVE_NOW else StatusChipKind.UPCOMING,
+                label = stringResource(
+                    if (isLiveNow) R.string.quiz_status_live_now else R.string.quiz_status_upcoming,
+                ),
             )
         }
+        Spacer(modifier = Modifier.height(SawalSpacing.xs))
+        val meta = buildString {
+            item.subjectName?.let { append(it).append(" · ") }
+            append(countdownText)
+        }
+        Text(
+            text = meta,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -402,17 +368,12 @@ private fun SubjectCard(
     subject: Subject,
     onClick: () -> Unit,
 ) {
-    Card(
+    SawalCard(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-        ),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -421,7 +382,7 @@ private fun SubjectCard(
                     text = subject.name,
                     style = MaterialTheme.typography.titleMedium,
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(SawalSpacing.xs))
                 Text(
                     text = stringResource(
                         R.string.subject_meta_format,
@@ -434,9 +395,9 @@ private fun SubjectCard(
                 )
             }
             if (subject.archived) {
-                AssistChip(
-                    onClick = onClick,
-                    label = { Text(stringResource(R.string.badge_archived)) },
+                StatusChip(
+                    kind = StatusChipKind.ARCHIVED,
+                    label = stringResource(R.string.badge_archived),
                 )
             }
         }
@@ -455,110 +416,109 @@ private fun CreateSubjectDialog(
     onNameChange: (String) -> Unit,
     onSubmit: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.dialog_create_subject_title)) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text(
-                    text = stringResource(R.string.label_semester),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    (1..8).forEach { sem ->
-                        FilterChip(
-                            selected = form.semester == sem,
-                            onClick = { onSemesterChange(sem) },
-                            label = { Text(stringResource(R.string.semester_chip_format, sem)) },
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = stringResource(R.string.label_branch),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    availableBranches.forEach { branch ->
-                        FilterChip(
-                            selected = !form.isNewBranch && form.branch.equals(branch, ignoreCase = true),
-                            onClick = { onSelectExistingBranch(branch) },
-                            label = { Text(branch) },
-                        )
-                    }
-                    FilterChip(
-                        selected = form.isNewBranch,
-                        onClick = onChooseNewBranch,
-                        label = { Text(stringResource(R.string.option_new_branch)) },
-                    )
-                }
-
-                if (form.isNewBranch || availableBranches.isEmpty()) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = form.branch,
-                        onValueChange = onBranchInputChange,
-                        label = { Text(stringResource(R.string.label_new_branch)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-                OutlinedTextField(
-                    value = form.name,
-                    onValueChange = onNameChange,
-                    label = { Text(stringResource(R.string.label_subject_name)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-
-                if (form.duplicateWarning) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = stringResource(R.string.warning_duplicate_subject),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-
-                if (form.error != null) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = form.error.asString(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
-        },
+    SawalDialog(
+        title = stringResource(R.string.dialog_create_subject_title),
+        onDismiss = onDismiss,
         confirmButton = {
-            Button(
+            PrimaryButton(
+                text = stringResource(R.string.action_save),
                 onClick = onSubmit,
                 enabled = !form.isSubmitting,
-            ) {
-                Text(stringResource(R.string.action_save))
-            }
+                modifier = Modifier,
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !form.isSubmitting) {
-                Text(stringResource(R.string.action_cancel))
-            }
+            TertiaryButton(
+                text = stringResource(R.string.action_cancel),
+                onClick = onDismiss,
+                enabled = !form.isSubmitting,
+            )
         },
-    )
+    ) {
+        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+            Text(
+                text = stringResource(R.string.label_semester),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                (1..8).forEach { sem ->
+                    SawalFilterChip(
+                        selected = form.semester == sem,
+                        onClick = { onSemesterChange(sem) },
+                        label = stringResource(R.string.semester_chip_format, sem),
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = stringResource(R.string.label_branch),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                availableBranches.forEach { branch ->
+                    SawalFilterChip(
+                        selected = !form.isNewBranch && form.branch.equals(branch, ignoreCase = true),
+                        onClick = { onSelectExistingBranch(branch) },
+                        label = branch,
+                    )
+                }
+                SawalFilterChip(
+                    selected = form.isNewBranch,
+                    onClick = onChooseNewBranch,
+                    label = stringResource(R.string.option_new_branch),
+                )
+            }
+
+            if (form.isNewBranch || availableBranches.isEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                SawalTextField(
+                    value = form.branch,
+                    onValueChange = onBranchInputChange,
+                    label = stringResource(R.string.label_new_branch),
+                    singleLine = true,
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            SawalTextField(
+                value = form.name,
+                onValueChange = onNameChange,
+                label = stringResource(R.string.label_subject_name),
+                singleLine = true,
+            )
+
+            if (form.duplicateWarning) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.warning_duplicate_subject),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+
+            if (form.error != null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = form.error.asString(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+    }
 }
 
 @Preview(showBackground = true)

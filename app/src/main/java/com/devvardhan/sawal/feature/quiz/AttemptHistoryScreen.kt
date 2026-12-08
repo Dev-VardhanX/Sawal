@@ -15,22 +15,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,9 +40,18 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devvardhan.sawal.R
+import com.devvardhan.sawal.core.designsystem.SawalCard
+import com.devvardhan.sawal.core.designsystem.SawalScaffold
+import com.devvardhan.sawal.core.designsystem.SawalSnackbarHost
+import com.devvardhan.sawal.core.designsystem.SawalSpacing
 import com.devvardhan.sawal.core.designsystem.SawalTheme
+import com.devvardhan.sawal.core.designsystem.SawalTopBar
+import com.devvardhan.sawal.core.designsystem.SawalTopBarAction
+import com.devvardhan.sawal.core.designsystem.StatusChip
+import com.devvardhan.sawal.core.designsystem.StatusChipKind
+import com.devvardhan.sawal.core.designsystem.TertiaryButton
+import com.devvardhan.sawal.core.designsystem.UiStateContent
 import com.devvardhan.sawal.core.ui.UiState
-import com.devvardhan.sawal.core.ui.UiStateContent
 import com.devvardhan.sawal.core.util.ExportFileStore
 import com.devvardhan.sawal.core.util.UiText
 import com.devvardhan.sawal.domain.model.AttemptHistoryItem
@@ -67,10 +66,10 @@ import kotlinx.coroutines.withContext
 
 @Composable
 fun AttemptHistoryRouteScreen(
-    onBack: () -> Unit,
     onOpenReview: (attemptId: String) -> Unit,
     onResumeOpenQuiz: (quizId: String) -> Unit,
     modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
     onResumeLiveQuiz: (quizId: String) -> Unit = {},
     viewModel: AttemptHistoryViewModel = hiltViewModel(),
 ) {
@@ -181,15 +180,14 @@ fun AttemptHistoryRouteScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AttemptHistoryScreen(
     state: AttemptHistoryScreenState,
-    onBack: () -> Unit,
     onRefresh: () -> Unit,
     onItemClick: (AttemptHistoryItem) -> Unit,
     onNoticeConsumed: () -> Unit,
     modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
     onShareItem: (AttemptHistoryItem) -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
@@ -203,28 +201,21 @@ fun AttemptHistoryScreen(
         }
     }
 
-    Scaffold(
+    SawalScaffold(
         modifier = modifier.fillMaxSize(),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { SawalSnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.history_screen_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_navigate_back),
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(onClick = onRefresh, enabled = !state.isRefreshing) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = stringResource(R.string.action_refresh),
-                        )
-                    }
-                },
+            SawalTopBar(
+                title = stringResource(R.string.history_screen_title),
+                onBack = onBack,
+                actions = listOf(
+                    SawalTopBarAction(
+                        label = stringResource(R.string.action_refresh),
+                        icon = Icons.Default.Refresh,
+                        onClick = onRefresh,
+                        enabled = !state.isRefreshing,
+                    ),
+                ),
             )
         },
     ) { innerPadding ->
@@ -283,88 +274,67 @@ private fun HistoryRowCard(
     onClick: () -> Unit,
     onShare: () -> Unit,
 ) {
-    val statusColor = when (item.status) {
-        AttemptStatus.SUBMITTED -> MaterialTheme.colorScheme.primaryContainer
-        AttemptStatus.IN_PROGRESS -> MaterialTheme.colorScheme.secondaryContainer
+    val chipKind = when (item.status) {
+        AttemptStatus.SUBMITTED -> StatusChipKind.SUCCESS
+        AttemptStatus.IN_PROGRESS -> StatusChipKind.WARNING
         AttemptStatus.AUTO_SUBMITTED,
         AttemptStatus.FORFEITED,
-        -> MaterialTheme.colorScheme.errorContainer
-    }
-    val statusTextColor = when (item.status) {
-        AttemptStatus.SUBMITTED -> MaterialTheme.colorScheme.onPrimaryContainer
-        AttemptStatus.IN_PROGRESS -> MaterialTheme.colorScheme.onSecondaryContainer
-        AttemptStatus.AUTO_SUBMITTED,
-        AttemptStatus.FORFEITED,
-        -> MaterialTheme.colorScheme.onErrorContainer
+        -> StatusChipKind.ERROR
     }
 
-    Card(
+    SawalCard(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-        ),
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = item.quizTitle,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                Surface(
-                    color = statusColor,
-                    shape = RoundedCornerShape(8.dp),
-                ) {
-                    Text(
-                        text = attemptStatusLabel(item.status),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = statusTextColor,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(4.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
-                text = item.subjectName,
+                text = item.quizTitle,
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+            StatusChip(kind = chipKind, label = attemptStatusLabel(item.status))
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = item.subjectName,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            val scoreToShow = if (item.quizKind == QuizKind.OPEN || item.canReview) item.score else null
+            Text(
+                text = if (scoreToShow != null) {
+                    stringResource(R.string.result_score_format, scoreToShow, item.total)
+                } else {
+                    attemptStatusLabel(item.status)
+                },
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Text(
+                text = formatShortDate(item.submittedAt ?: item.startedAt),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                val scoreToShow = if (item.quizKind == QuizKind.OPEN || item.canReview) item.score else null
-                Text(
-                    text = if (scoreToShow != null) {
-                        stringResource(R.string.result_score_format, scoreToShow, item.total)
-                    } else {
-                        attemptStatusLabel(item.status)
-                    },
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                Text(
-                    text = formatShortDate(item.submittedAt ?: item.startedAt),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            val canShare = ShareCardRules.canShare(
-                quizKind = item.quizKind,
-                status = item.status,
-                answersUnlocked = item.quizKind == QuizKind.OPEN || item.canReview,
+        }
+        val canShare = ShareCardRules.canShare(
+            quizKind = item.quizKind,
+            status = item.status,
+            answersUnlocked = item.quizKind == QuizKind.OPEN || item.canReview,
+        )
+        if (canShare) {
+            Spacer(modifier = Modifier.height(4.dp))
+            TertiaryButton(
+                text = stringResource(R.string.action_share_result),
+                onClick = onShare,
             )
-            if (canShare) {
-                Spacer(modifier = Modifier.height(4.dp))
-                TextButton(onClick = onShare) {
-                    Text(text = stringResource(R.string.action_share_result))
-                }
-            }
         }
     }
 }

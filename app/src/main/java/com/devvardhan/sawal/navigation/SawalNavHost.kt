@@ -1,15 +1,15 @@
 package com.devvardhan.sawal.navigation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,29 +24,38 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.devvardhan.sawal.R
-import com.devvardhan.sawal.core.ui.ErrorState
-import com.devvardhan.sawal.core.ui.LoadingState
+import com.devvardhan.sawal.core.designsystem.ErrorState
+import com.devvardhan.sawal.core.designsystem.LoadingState
+import com.devvardhan.sawal.core.designsystem.SawalBottomBar
+import com.devvardhan.sawal.core.designsystem.SawalNavTab
+import com.devvardhan.sawal.core.designsystem.SawalScaffold
+import com.devvardhan.sawal.core.designsystem.SecondaryButton
+import com.devvardhan.sawal.core.ui.UiState
 import com.devvardhan.sawal.domain.importer.ImportSourceKind
 import com.devvardhan.sawal.domain.model.AuthState
 import com.devvardhan.sawal.domain.model.UserRole
 import com.devvardhan.sawal.feature.admin.AdminHomeRouteScreen
+import com.devvardhan.sawal.feature.admin.AdminHomeViewModel
 import com.devvardhan.sawal.feature.auth.AuthSessionUiState
 import com.devvardhan.sawal.feature.auth.AuthSessionViewModel
 import com.devvardhan.sawal.feature.auth.FacultyRequestRouteScreen
 import com.devvardhan.sawal.feature.auth.PendingScreen
 import com.devvardhan.sawal.feature.auth.RejectedScreen
-import com.devvardhan.sawal.feature.auth.RoleChoiceScreen
 import com.devvardhan.sawal.feature.auth.SignInRouteScreen
 import com.devvardhan.sawal.feature.auth.StudentProfileRouteScreen
 import com.devvardhan.sawal.feature.home.FacultyHomeScreen
+import com.devvardhan.sawal.feature.home.QuizzesTabScreen
 import com.devvardhan.sawal.feature.home.StudentHomeScreen
+import com.devvardhan.sawal.feature.home.SubjectsTabScreen
 import com.devvardhan.sawal.feature.importer.FormatGuideScreen
 import com.devvardhan.sawal.feature.importer.ImportPasteRouteScreen
 import com.devvardhan.sawal.feature.importer.ImportPreviewRouteScreen
 import com.devvardhan.sawal.feature.leaderboard.LeaderboardRouteScreen
+import com.devvardhan.sawal.feature.profile.ProfileRouteScreen
 import com.devvardhan.sawal.feature.questions.QuestionFormRouteScreen
 import com.devvardhan.sawal.feature.questions.UnitQuestionsRouteScreen
 import com.devvardhan.sawal.feature.quiz.AttemptHistoryRouteScreen
@@ -61,7 +70,6 @@ import com.devvardhan.sawal.feature.quiz.QuizBuilderRouteScreen
 import com.devvardhan.sawal.feature.quiz.StudentQuizDetailRouteScreen
 import com.devvardhan.sawal.feature.results.QuizResultsRouteScreen
 import com.devvardhan.sawal.feature.settings.PrivacyDataRouteScreen
-import com.devvardhan.sawal.feature.settings.SettingsRouteScreen
 import com.devvardhan.sawal.feature.subjects.SubjectDetailRouteScreen
 
 @Composable
@@ -87,11 +95,83 @@ fun SawalNavHost(
         }
     }
 
-    NavHost(
-        navController = navController,
-        startDestination = LoadingRoute,
+    val activeAuth = sessionUiState.authState as? AuthState.Active
+    val adminViewModel: AdminHomeViewModel? = if (activeAuth?.role == UserRole.ADMIN) {
+        hiltViewModel<AdminHomeViewModel>()
+    } else {
+        null
+    }
+    val adminQueueState = adminViewModel?.queueState?.collectAsStateWithLifecycle()?.value
+    val adminPendingCount = (adminQueueState as? UiState.Content)?.data?.size ?: 0
+
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = backStackEntry?.destination
+    val roleTabs = activeAuth?.let {
+        NavigationShell.tabsForRole(role = it.role, adminPendingCount = adminPendingCount)
+    }.orEmpty()
+    val showBottomBar = NavigationShell.isBottomBarVisible(currentDestination, sessionUiState.authState)
+    val matchedTab = NavigationShell.matchingTabForDestination(currentDestination, roleTabs)
+    var selectedTabKey by rememberSaveable { mutableStateOf("") }
+
+    LaunchedEffect(matchedTab?.routeKey, roleTabs) {
+        if (matchedTab != null) {
+            selectedTabKey = matchedTab.routeKey
+        } else if (roleTabs.isNotEmpty() && roleTabs.none { it.routeKey == selectedTabKey }) {
+            selectedTabKey = roleTabs.first().routeKey
+        }
+    }
+
+    val switchToTab: (RoleTabSpec) -> Unit = { tab ->
+        val firstTab = roleTabs.firstOrNull()
+        if (firstTab != null) {
+            if (selectedTabKey == tab.routeKey && matchedTab == null) {
+                navController.popBackStack(tab.route, inclusive = false)
+            } else if (matchedTab?.routeKey != tab.routeKey) {
+                selectedTabKey = tab.routeKey
+                navController.navigate(tab.route) {
+                    popUpTo(firstTab.route) { saveState = true }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+            }
+        }
+    }
+
+    BackHandler(enabled = activeAuth != null && NavigationShell.isNonFirstTabRoot(currentDestination, roleTabs)) {
+        roleTabs.firstOrNull()?.let(switchToTab)
+    }
+
+    SawalScaffold(
         modifier = modifier,
-    ) {
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        bottomBar = {
+            if (showBottomBar && roleTabs.isNotEmpty()) {
+                SawalBottomBar(
+                    tabs = roleTabs.map { spec ->
+                        SawalNavTab(
+                            routeKey = spec.routeKey,
+                            label = stringResource(spec.labelRes),
+                            icon = spec.icon,
+                            selectedIcon = spec.selectedIcon,
+                            badgeCount = spec.badgeCount,
+                        )
+                    },
+                    selectedRouteKey = selectedTabKey.ifBlank { roleTabs.first().routeKey },
+                    onSelectTab = { tab ->
+                        roleTabs.firstOrNull { it.routeKey == tab.routeKey }?.let(switchToTab)
+                    },
+                )
+            }
+        },
+    ) { outerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = LoadingRoute,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(outerPadding)
+                .consumeWindowInsets(outerPadding),
+        ) {
         composable<LoadingRoute> {
             AuthLoadingGate(
                 sessionUiState = sessionUiState,
@@ -102,23 +182,19 @@ fun SawalNavHost(
         composable<SignInRoute> {
             SignInRouteScreen()
         }
-        composable<RoleChoiceRoute> {
+        composable<StudentProfileRoute> {
             if (sessionUiState.authState is AuthState.NeedsOnboarding) {
-                RoleChoiceScreen(
-                    onSelectStudent = { navController.navigate(StudentProfileRoute) },
-                    onSelectFaculty = { navController.navigate(FacultyRequestRoute) },
+                StudentProfileRouteScreen(
+                    onFacultyClick = { navController.navigate(FacultyRequestRoute) },
                     onSignOut = authSessionViewModel::signOut,
                 )
             }
         }
-        composable<StudentProfileRoute> {
-            if (sessionUiState.authState is AuthState.NeedsOnboarding) {
-                StudentProfileRouteScreen()
-            }
-        }
         composable<FacultyRequestRoute> {
             if (sessionUiState.authState is AuthState.NeedsOnboarding) {
-                FacultyRequestRouteScreen()
+                FacultyRequestRouteScreen(
+                    onBack = { navController.popBackStack() },
+                )
             }
         }
         composable<PendingRoute> {
@@ -142,17 +218,37 @@ fun SawalNavHost(
             if (active != null && active.role == UserRole.STUDENT) {
                 StudentHomeScreen(
                     profile = active.profile,
+                    onQuizClick = { quizId ->
+                        navController.navigate(StudentQuizDetailRoute(quizId))
+                    },
+                    onBrowseClick = {
+                        roleTabs.firstOrNull { it.routeKey == "student_browse" }?.let(switchToTab)
+                    },
+                    onResumeOpenQuiz = { quizId ->
+                        navController.navigate(OpenQuizPlayerRoute(quizId))
+                    },
+                    onResumeLiveQuiz = { quizId ->
+                        navController.navigate(LiveQuizPlayerRoute(quizId))
+                    },
+                    onOpenReview = { attemptId ->
+                        navController.navigate(AttemptReviewRoute(attemptId))
+                    },
+                    onHistoryClick = {
+                        roleTabs.firstOrNull { it.routeKey == "student_history" }?.let(switchToTab)
+                    },
+                )
+            }
+        }
+        composable<StudentBrowseRoute> {
+            val active = sessionUiState.authState as? AuthState.Active
+            if (active != null && active.role == UserRole.STUDENT) {
+                SubjectsTabScreen(
+                    profile = active.profile,
                     onSubjectClick = { subjectId ->
                         navController.navigate(SubjectDetailRoute(subjectId))
                     },
                     onQuizClick = { quizId ->
                         navController.navigate(StudentQuizDetailRoute(quizId))
-                    },
-                    onHistoryClick = {
-                        navController.navigate(AttemptHistoryRoute)
-                    },
-                    onSettingsClick = {
-                        navController.navigate(SettingsRoute)
                     },
                 )
             }
@@ -162,35 +258,83 @@ fun SawalNavHost(
             if (active != null && active.role == UserRole.FACULTY) {
                 FacultyHomeScreen(
                     profile = active.profile,
+                    onSubjectsClick = {
+                        roleTabs.firstOrNull { it.routeKey == "faculty_subjects" }?.let(switchToTab)
+                    },
+                    onQuizzesClick = {
+                        roleTabs.firstOrNull { it.routeKey == "faculty_quizzes" }?.let(switchToTab)
+                    },
+                    onOpenQuizResults = { quizId ->
+                        navController.navigate(QuizResultsRoute(quizId = quizId))
+                    },
+                    onEditQuiz = { subjectId, quizId ->
+                        navController.navigate(QuizBuilderRoute(subjectId = subjectId, quizId = quizId))
+                    },
+                )
+            }
+        }
+        composable<FacultySubjectsRoute> {
+            val active = sessionUiState.authState as? AuthState.Active
+            if (active != null && active.role == UserRole.FACULTY) {
+                SubjectsTabScreen(
+                    profile = active.profile,
                     onSubjectClick = { subjectId ->
                         navController.navigate(SubjectDetailRoute(subjectId))
                     },
-                    onSettingsClick = {
-                        navController.navigate(SettingsRoute)
+                )
+            }
+        }
+        composable<FacultyQuizzesRoute> {
+            val active = sessionUiState.authState as? AuthState.Active
+            if (active != null && active.role == UserRole.FACULTY) {
+                QuizzesTabScreen(
+                    onOpenQuizResults = { quizId ->
+                        navController.navigate(QuizResultsRoute(quizId = quizId))
+                    },
+                    onEditQuiz = { subjectId, quizId ->
+                        navController.navigate(QuizBuilderRoute(subjectId = subjectId, quizId = quizId))
                     },
                 )
             }
         }
         composable<AdminHomeRoute> {
             val active = sessionUiState.authState as? AuthState.Active
-            if (active != null && active.role == UserRole.ADMIN) {
+            if (active != null && active.role == UserRole.ADMIN && adminViewModel != null) {
                 AdminHomeRouteScreen(
                     adminProfile = active.profile,
+                    viewModel = adminViewModel,
+                )
+            }
+        }
+        composable<AdminSubjectsRoute> {
+            val active = sessionUiState.authState as? AuthState.Active
+            if (active != null && active.role == UserRole.ADMIN) {
+                SubjectsTabScreen(
+                    profile = active.profile,
                     onSubjectClick = { subjectId ->
                         navController.navigate(SubjectDetailRoute(subjectId))
-                    },
-                    onSettingsClick = {
-                        navController.navigate(SettingsRoute)
                     },
                 )
             }
         }
-        composable<SettingsRoute> {
+        composable<AdminQuizzesRoute> {
+            val active = sessionUiState.authState as? AuthState.Active
+            if (active != null && active.role == UserRole.ADMIN) {
+                QuizzesTabScreen(
+                    onOpenQuizResults = { quizId ->
+                        navController.navigate(QuizResultsRoute(quizId = quizId))
+                    },
+                    onEditQuiz = { subjectId, quizId ->
+                        navController.navigate(QuizBuilderRoute(subjectId = subjectId, quizId = quizId))
+                    },
+                )
+            }
+        }
+        composable<ProfileRoute> {
             val active = sessionUiState.authState as? AuthState.Active
             if (active != null) {
-                SettingsRouteScreen(
+                ProfileRouteScreen(
                     profile = active.profile,
-                    onBack = { navController.popBackStack() },
                     onOpenPrivacy = { navController.navigate(PrivacyDataRoute) },
                     onSignOut = authSessionViewModel::signOut,
                 )
@@ -558,7 +702,6 @@ fun SawalNavHost(
             val active = sessionUiState.authState as? AuthState.Active
             if (active != null) {
                 AttemptHistoryRouteScreen(
-                    onBack = { navController.popBackStack() },
                     onOpenReview = { attemptId ->
                         navController.navigate(AttemptReviewRoute(attemptId = attemptId))
                     },
@@ -572,6 +715,7 @@ fun SawalNavHost(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -580,7 +724,7 @@ private fun AuthLoadingGate(
     onRetry: () -> Unit,
     onSignOut: () -> Unit,
 ) {
-    Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+    SawalScaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
         val error = sessionUiState.error
         if (error != null) {
             Column(
@@ -601,12 +745,10 @@ private fun AuthLoadingGate(
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                OutlinedButton(
+                SecondaryButton(
+                    text = stringResource(R.string.action_sign_out),
                     onClick = onSignOut,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(text = stringResource(R.string.action_sign_out))
-                }
+                )
             }
         } else {
             LoadingState(modifier = Modifier.padding(innerPadding))

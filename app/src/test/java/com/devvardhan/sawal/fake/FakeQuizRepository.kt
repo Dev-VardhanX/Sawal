@@ -41,6 +41,8 @@ class FakeQuizRepository : QuizRepository {
             list.filter { it.kind == QuizKind.LIVE && it.status == QuizStatus.PUBLISHED }
         }
 
+    override fun observeAllQuizzes(): Flow<List<QuizSummary>> = quizzesFlow
+
     override fun observeQuiz(quizId: String): Flow<QuizSummary?> =
         quizzesFlow.map { list -> list.firstOrNull { it.id == quizId } }
 
@@ -50,6 +52,10 @@ class FakeQuizRepository : QuizRepository {
 
     override suspend fun refreshPublishedLiveQuizzes() {
         refreshLiveError?.let { throw it }
+    }
+
+    override suspend fun refreshAllQuizzes() {
+        refreshError?.let { throw it }
     }
 
     override suspend fun getQuizForEdit(quizId: String): QuizEditDetail {

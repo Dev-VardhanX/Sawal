@@ -11,21 +11,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,6 +24,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import com.devvardhan.sawal.core.designsystem.PrimaryButton
+import com.devvardhan.sawal.core.designsystem.SawalCard
+import com.devvardhan.sawal.core.designsystem.SawalScaffold
+import com.devvardhan.sawal.core.designsystem.SawalTopBar
+import com.devvardhan.sawal.core.designsystem.SecondaryButton
+import com.devvardhan.sawal.core.designsystem.UiStateContent
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -94,7 +91,6 @@ fun StudentQuizDetailRouteScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StudentQuizDetailScreen(
     state: StudentQuizDetailScreenState,
@@ -107,19 +103,12 @@ fun StudentQuizDetailScreen(
     onOpenReview: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Scaffold(
+    SawalScaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.student_quiz_detail_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_navigate_back),
-                        )
-                    }
-                },
+            SawalTopBar(
+                title = stringResource(R.string.student_quiz_detail_title),
+                onBack = onBack,
             )
         },
     ) { innerPadding ->
@@ -188,14 +177,11 @@ fun StudentQuizDetailScreen(
                     }
 
                     item(key = "info-card") {
-                        Card(
+                        SawalCard(
                             modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            ),
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
                         ) {
                             Column(
-                                modifier = Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 QuizInfoRow(
@@ -310,17 +296,13 @@ private fun OpenQuizDetailActions(
                 isError = true,
             )
         }
-        Button(
+        PrimaryButton(
+            text = stringResource(
+                if (model.hasInProgress) R.string.action_resume_quiz else R.string.action_start_quiz,
+            ),
             onClick = onStartOrResumeOpen,
             enabled = !model.noAttemptsLeft,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(
-                text = stringResource(
-                    if (model.hasInProgress) R.string.action_resume_quiz else R.string.action_start_quiz,
-                ),
-            )
-        }
+        )
     }
 }
 
@@ -357,12 +339,10 @@ private fun LiveQuizDetailActions(
                 }
                 when {
                     model.hasInProgressLiveAttempt -> {
-                        Button(
+                        PrimaryButton(
+                            text = stringResource(R.string.action_resume_live_quiz),
                             onClick = onResumeLivePlayer,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(stringResource(R.string.action_resume_live_quiz))
-                        }
+                        )
                     }
                     model.hasCompletedLiveAttempt -> {
                         DetailNoticeBanner(
@@ -390,12 +370,10 @@ private fun LiveQuizDetailActions(
                             text = graceText,
                             isError = !model.withinRankingGrace,
                         )
-                        Button(
+                        PrimaryButton(
+                            text = stringResource(R.string.action_join_live_quiz),
                             onClick = onJoinLiveLobby,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(stringResource(R.string.action_join_live_quiz))
-                        }
+                        )
                     }
                 }
             }
@@ -411,32 +389,26 @@ private fun LiveQuizDetailActions(
                         )
                     }
                 }
-                Button(
+                PrimaryButton(
+                    text = stringResource(
+                        if (model.hasInProgressReplay) {
+                            R.string.action_resume_quiz
+                        } else {
+                            R.string.action_practice_replay
+                        },
+                    ),
                     onClick = onPracticeReplay,
                     enabled = model.answersUnlocked,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        text = stringResource(
-                            if (model.hasInProgressReplay) {
-                                R.string.action_resume_quiz
-                            } else {
-                                R.string.action_practice_replay
-                            },
-                        ),
-                    )
-                }
+                )
             }
             else -> Unit
         }
 
         if (model.canShowLeaderboard) {
-            OutlinedButton(
+            SecondaryButton(
+                text = stringResource(R.string.action_view_leaderboard),
                 onClick = onOpenLeaderboard,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.action_view_leaderboard))
-            }
+            )
         }
     }
 }
@@ -505,18 +477,13 @@ private fun PastAttemptCompactRow(
     onClick: () -> Unit,
 ) {
     val clickableReview = item.canReview && answersUnlocked
-    Card(
-        onClick = onClick,
-        enabled = clickableReview,
+    SawalCard(
+        onClick = if (clickableReview) onClick else null,
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {

@@ -17,38 +17,23 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
@@ -63,6 +48,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import com.devvardhan.sawal.core.designsystem.PrimaryButton
+import com.devvardhan.sawal.core.designsystem.SawalCard
+import com.devvardhan.sawal.core.designsystem.SawalDialog
+import com.devvardhan.sawal.core.designsystem.SawalFilterChip
+import com.devvardhan.sawal.core.designsystem.SawalScaffold
+import com.devvardhan.sawal.core.designsystem.SawalTextField
+import com.devvardhan.sawal.core.designsystem.SawalTopBar
+import com.devvardhan.sawal.core.designsystem.SecondaryButton
+import com.devvardhan.sawal.core.designsystem.SelectField
+import com.devvardhan.sawal.core.designsystem.TertiaryButton
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -175,27 +170,19 @@ fun QuizBuilderScreen(
     onSaveAndPublish: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Scaffold(
+    val titleRes = when {
+        state.isEditing && state.kind == QuizKind.LIVE -> R.string.builder_edit_live_title
+        state.isEditing -> R.string.quiz_builder_title_edit
+        state.kind == QuizKind.LIVE -> R.string.builder_create_live_title
+        else -> R.string.quiz_builder_title_create
+    }
+
+    SawalScaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = {
-                    val titleRes = when {
-                        state.isEditing && state.kind == QuizKind.LIVE -> R.string.builder_edit_live_title
-                        state.isEditing -> R.string.quiz_builder_title_edit
-                        state.kind == QuizKind.LIVE -> R.string.builder_create_live_title
-                        else -> R.string.quiz_builder_title_create
-                    }
-                    Text(text = stringResource(titleRes))
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack, enabled = !state.isSaving) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_navigate_back),
-                        )
-                    }
-                },
+            SawalTopBar(
+                title = stringResource(titleRes),
+                onBack = { if (!state.isSaving) onBack() },
             )
         },
     ) { innerPadding ->
@@ -333,28 +320,27 @@ private fun QuizBuilderBody(
             style = MaterialTheme.typography.titleSmall,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(
+            SawalFilterChip(
                 selected = state.kind == QuizKind.OPEN,
                 onClick = { onKindSelected(QuizKind.OPEN) },
                 enabled = !state.isEditing && !state.isSaving,
-                label = { Text(stringResource(R.string.quiz_kind_open)) },
+                label = stringResource(R.string.quiz_kind_open),
             )
-            FilterChip(
+            SawalFilterChip(
                 selected = state.kind == QuizKind.LIVE,
                 onClick = { onKindSelected(QuizKind.LIVE) },
                 enabled = !state.isEditing && !state.isSaving,
-                label = { Text(stringResource(R.string.quiz_kind_live)) },
+                label = stringResource(R.string.quiz_kind_live),
             )
         }
 
-        OutlinedTextField(
+        SawalTextField(
             value = state.title,
             onValueChange = onTitleChange,
-            label = { Text(stringResource(R.string.label_quiz_title)) },
+            label = stringResource(R.string.label_quiz_title),
             isError = hasTitleError,
             singleLine = true,
             enabled = !state.isSaving,
-            modifier = Modifier.fillMaxWidth(),
         )
 
         QuizUnitSelector(
@@ -365,15 +351,14 @@ private fun QuizBuilderBody(
         )
 
         if (state.kind == QuizKind.OPEN) {
-            OutlinedTextField(
+            SawalTextField(
                 value = state.maxAttemptsInput,
                 onValueChange = onMaxAttemptsChange,
-                label = { Text(stringResource(R.string.label_max_attempts_optional)) },
+                label = stringResource(R.string.label_max_attempts_optional),
                 isError = hasAttemptsError,
                 singleLine = true,
                 enabled = !state.isSaving,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth(),
             )
         } else {
             LiveQuizConfigSection(
@@ -480,14 +465,13 @@ private fun QuizBuilderBody(
             style = MaterialTheme.typography.titleMedium,
         )
 
-        OutlinedTextField(
+        SawalTextField(
             value = state.pickerSearchQuery,
             onValueChange = onPickerSearchChange,
-            label = { Text(stringResource(R.string.label_search_questions)) },
+            label = stringResource(R.string.label_search_questions),
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             singleLine = true,
             enabled = !state.isSaving,
-            modifier = Modifier.fillMaxWidth(),
         )
 
         Row(
@@ -496,23 +480,23 @@ private fun QuizBuilderBody(
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            FilterChip(
+            SawalFilterChip(
                 selected = state.pickerUnitFilterId == null,
                 onClick = { onPickerUnitFilterSelected(null) },
-                label = { Text(stringResource(R.string.filter_all_units)) },
+                label = stringResource(R.string.filter_all_units),
             )
             state.units.sortedBy { it.position }.forEach { unit ->
-                FilterChip(
+                SawalFilterChip(
                     selected = state.pickerUnitFilterId == unit.id,
                     onClick = { onPickerUnitFilterSelected(unit.id) },
-                    label = { Text(unit.name) },
+                    label = unit.name,
                 )
             }
             if (state.bankQuestions.any { it.unitId == null }) {
-                FilterChip(
+                SawalFilterChip(
                     selected = state.pickerUnitFilterId == PICKER_FILTER_UNASSIGNED,
                     onClick = { onPickerUnitFilterSelected(PICKER_FILTER_UNASSIGNED) },
-                    label = { Text(stringResource(R.string.unit_unassigned)) },
+                    label = stringResource(R.string.unit_unassigned),
                 )
             }
         }
@@ -548,67 +532,58 @@ private fun QuizBuilderBody(
         HorizontalDivider()
 
         // Live summary
-        Card(
+        SawalCard(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            ),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
-            Column(modifier = Modifier.padding(14.dp)) {
-                Text(
-                    text = stringResource(R.string.section_quiz_summary),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = stringResource(
-                        R.string.quiz_summary_format,
-                        state.title.trim().ifEmpty { stringResource(R.string.quiz_untitled_fallback) },
-                        formatQuestionCount(state.selectedQuestionIds.size),
-                        formatAttemptsAllowed(state.parsedMaxAttempts),
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = formatShuffleSummary(state.shuffleQuestions, state.shuffleOptions),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            Text(
+                text = stringResource(R.string.section_quiz_summary),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(
+                    R.string.quiz_summary_format,
+                    state.title.trim().ifEmpty { stringResource(R.string.quiz_untitled_fallback) },
+                    formatQuestionCount(state.selectedQuestionIds.size),
+                    formatAttemptsAllowed(state.parsedMaxAttempts),
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = formatShuffleSummary(state.shuffleQuestions, state.shuffleOptions),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            OutlinedButton(
+            SecondaryButton(
+                text = stringResource(
+                    if (state.editingStatus == QuizStatus.PUBLISHED ||
+                        state.editingStatus == QuizStatus.ARCHIVED
+                    ) {
+                        R.string.action_save_changes
+                    } else {
+                        R.string.action_save_as_draft
+                    },
+                ),
                 onClick = onSaveDraftOrChanges,
                 enabled = !state.isSaving,
                 modifier = Modifier.weight(1f),
-            ) {
-                Text(
-                    text = stringResource(
-                        if (state.editingStatus == QuizStatus.PUBLISHED ||
-                            state.editingStatus == QuizStatus.ARCHIVED
-                        ) {
-                            R.string.action_save_changes
-                        } else {
-                            R.string.action_save_as_draft
-                        },
-                    ),
-                )
-            }
+            )
             if (state.editingStatus != QuizStatus.PUBLISHED) {
-                Button(
+                PrimaryButton(
+                    text = stringResource(R.string.action_save_and_publish),
                     onClick = onSaveAndPublish,
                     enabled = !state.isSaving,
                     modifier = Modifier.weight(1f),
-                ) {
-                    Text(text = stringResource(R.string.action_save_and_publish))
-                }
+                )
             }
         }
 
@@ -704,48 +679,44 @@ private fun LiveQuizConfigSection(
             onPickTime = onPickEndTime,
         )
 
-        OutlinedTextField(
+        SawalTextField(
             value = state.totalTimeMinutesInput,
             onValueChange = onTotalTimeMinutesChange,
-            label = { Text(stringResource(R.string.label_total_time_minutes)) },
+            label = stringResource(R.string.label_total_time_minutes),
             isError = hasTotalError,
             singleLine = true,
             enabled = settingsEditable,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth(),
         )
 
-        OutlinedTextField(
+        SawalTextField(
             value = state.defaultQuestionTimeSecInput,
             onValueChange = onDefaultQuestionTimeSecChange,
-            label = { Text(stringResource(R.string.label_default_question_time_sec)) },
+            label = stringResource(R.string.label_default_question_time_sec),
             isError = hasDefaultQError,
             singleLine = true,
             enabled = settingsEditable,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth(),
         )
 
-        OutlinedTextField(
+        SawalTextField(
             value = state.maxViolationsInput,
             onValueChange = onMaxViolationsChange,
-            label = { Text(stringResource(R.string.label_max_violations)) },
+            label = stringResource(R.string.label_max_violations),
             isError = hasViolationsError,
             singleLine = true,
             enabled = settingsEditable,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth(),
         )
 
-        OutlinedTextField(
+        SawalTextField(
             value = state.graceMinutesInput,
             onValueChange = onGraceMinutesChange,
-            label = { Text(stringResource(R.string.label_grace_minutes)) },
+            label = stringResource(R.string.label_grace_minutes),
             isError = hasGraceError,
             singleLine = true,
             enabled = settingsEditable,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth(),
         )
 
         Text(
@@ -764,11 +735,11 @@ private fun LiveQuizConfigSection(
                     LeaderboardVisibility.INITIALS -> R.string.visibility_initials
                     LeaderboardVisibility.HIDDEN -> R.string.visibility_hidden
                 }
-                FilterChip(
+                SawalFilterChip(
                     selected = state.leaderboardVisibility == option,
                     onClick = { onLeaderboardVisibilitySelected(option) },
                     enabled = !state.isSaving,
-                    label = { Text(stringResource(labelRes)) },
+                    label = stringResource(labelRes),
                 )
             }
         }
@@ -783,23 +754,29 @@ private fun ScheduleRow(
     onPickDate: () -> Unit,
     onPickTime: () -> Unit,
 ) {
-    Card(
+    SawalCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(text = label, style = MaterialTheme.typography.labelLarge)
             Text(
                 text = formattedValue.ifEmpty { "-" },
                 style = MaterialTheme.typography.bodyLarge,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onPickDate, enabled = enabled) {
-                    Text(stringResource(R.string.action_pick_date))
-                }
-                OutlinedButton(onClick = onPickTime, enabled = enabled) {
-                    Text(stringResource(R.string.action_pick_time))
-                }
+                SecondaryButton(
+                    text = stringResource(R.string.action_pick_date),
+                    onClick = onPickDate,
+                    enabled = enabled,
+                    modifier = Modifier,
+                )
+                SecondaryButton(
+                    text = stringResource(R.string.action_pick_time),
+                    onClick = onPickTime,
+                    enabled = enabled,
+                    modifier = Modifier,
+                )
             }
         }
     }
@@ -819,7 +796,8 @@ private fun BuilderDatePickerDialog(
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(
+            TertiaryButton(
+                text = stringResource(R.string.action_confirm),
                 onClick = {
                     val millis = pickerState.selectedDateMillis
                     if (millis != null) {
@@ -829,14 +807,13 @@ private fun BuilderDatePickerDialog(
                         onDismiss()
                     }
                 },
-            ) {
-                Text(stringResource(R.string.action_confirm))
-            }
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
-            }
+            TertiaryButton(
+                text = stringResource(R.string.action_cancel),
+                onClick = onDismiss,
+            )
         },
     ) {
         DatePicker(state = pickerState)
@@ -857,25 +834,26 @@ private fun BuilderTimePickerDialog(
         is24Hour = true,
     )
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.action_pick_time)) },
-        text = { TimePicker(state = pickerState) },
+    SawalDialog(
+        title = stringResource(R.string.action_pick_time),
+        onDismiss = onDismiss,
         confirmButton = {
-            TextButton(
+            TertiaryButton(
+                text = stringResource(R.string.action_confirm),
                 onClick = {
                     onConfirm(LocalTime.of(pickerState.hour, pickerState.minute))
                 },
-            ) {
-                Text(stringResource(R.string.action_confirm))
-            }
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
-            }
+            TertiaryButton(
+                text = stringResource(R.string.action_cancel),
+                onClick = onDismiss,
+            )
         },
-    )
+    ) {
+        TimePicker(state = pickerState)
+    }
 }
 
 @Composable
@@ -905,7 +883,6 @@ private fun LockNoticeCard(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun QuizUnitSelector(
     units: List<SubjectUnit>,
@@ -913,47 +890,20 @@ private fun QuizUnitSelector(
     enabled: Boolean,
     onSelect: (String?) -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    val label = units.firstOrNull { it.id == selectedUnitId }?.name
-        ?: stringResource(R.string.quiz_unit_all_option)
+    val sortedUnits = units.sortedBy { it.position }
+    val allOptionLabel = stringResource(R.string.quiz_unit_all_option)
+    val options = listOf(allOptionLabel) + sortedUnits.map { it.name }
+    val selectedLabel = sortedUnits.firstOrNull { it.id == selectedUnitId }?.name ?: allOptionLabel
 
-    ExposedDropdownMenuBox(
-        expanded = expanded,
-        onExpandedChange = { if (enabled) expanded = !expanded },
-    ) {
-        OutlinedTextField(
-            value = label,
-            onValueChange = {},
-            readOnly = true,
-            enabled = enabled,
-            label = { Text(stringResource(R.string.label_quiz_unit_optional)) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
-        )
-        ExposedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-        ) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.quiz_unit_all_option)) },
-                onClick = {
-                    expanded = false
-                    onSelect(null)
-                },
-            )
-            units.sortedBy { it.position }.forEach { unit ->
-                DropdownMenuItem(
-                    text = { Text(unit.name) },
-                    onClick = {
-                        expanded = false
-                        onSelect(unit.id)
-                    },
-                )
-            }
-        }
-    }
+    SelectField(
+        label = stringResource(R.string.label_quiz_unit_optional),
+        selectedLabel = selectedLabel,
+        options = options,
+        onSelectIndex = { idx ->
+            onSelect(if (idx == 0) null else sortedUnits.getOrNull(idx - 1)?.id)
+        },
+        enabled = enabled,
+    )
 }
 
 @Composable
@@ -967,16 +917,12 @@ private fun SelectedQuestionOrderRow(
     onMoveDown: () -> Unit,
     onRemove: () -> Unit,
 ) {
-    Card(
+    SawalCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-        ),
+        containerColor = MaterialTheme.colorScheme.surfaceVariant,
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -1022,17 +968,13 @@ private fun PickerQuestionRow(
     enabled: Boolean,
     onToggle: () -> Unit,
 ) {
-    Card(
-        onClick = { if (enabled) onToggle() },
+    SawalCard(
+        onClick = if (enabled) onToggle else null,
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Checkbox(

@@ -13,32 +13,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,12 +37,27 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devvardhan.sawal.R
+import com.devvardhan.sawal.core.designsystem.ConfirmDialog
+import com.devvardhan.sawal.core.designsystem.DestructiveButton
+import com.devvardhan.sawal.core.designsystem.EmptyState
+import com.devvardhan.sawal.core.designsystem.PrimaryButton
+import com.devvardhan.sawal.core.designsystem.SawalCard
+import com.devvardhan.sawal.core.designsystem.SawalDialog
+import com.devvardhan.sawal.core.designsystem.SawalScaffold
+import com.devvardhan.sawal.core.designsystem.SawalSpacing
+import com.devvardhan.sawal.core.designsystem.SawalTabRow
+import com.devvardhan.sawal.core.designsystem.SawalTextField
 import com.devvardhan.sawal.core.designsystem.SawalTheme
+import com.devvardhan.sawal.core.designsystem.SawalTopBar
+import com.devvardhan.sawal.core.designsystem.SawalTopBarAction
+import com.devvardhan.sawal.core.designsystem.SectionHeader
+import com.devvardhan.sawal.core.designsystem.StatusChip
+import com.devvardhan.sawal.core.designsystem.StatusChipKind
+import com.devvardhan.sawal.core.designsystem.TertiaryButton
+import com.devvardhan.sawal.core.designsystem.UiStateContent
 import com.devvardhan.sawal.core.time.CountdownFormatter
 import com.devvardhan.sawal.core.time.ServerClock
-import com.devvardhan.sawal.core.ui.EmptyState
 import com.devvardhan.sawal.core.ui.UiState
-import com.devvardhan.sawal.core.ui.UiStateContent
 import com.devvardhan.sawal.domain.model.QuizDisplayState
 import com.devvardhan.sawal.domain.model.QuizKind
 import com.devvardhan.sawal.domain.model.QuizStatus
@@ -155,7 +155,6 @@ fun SubjectDetailRouteScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SubjectDetailScreen(
     state: SubjectDetailScreenState,
@@ -199,21 +198,55 @@ fun SubjectDetailScreen(
 ) {
     val model = (state.contentState as? UiState.Content)?.data
 
-    Scaffold(
+    val overflowActions = buildList {
+        if (model != null && model.canEditSubject) {
+            add(
+                SawalTopBarAction(
+                    label = stringResource(R.string.action_rename_subject),
+                    onClick = onOpenRenameSubject,
+                    enabled = !state.isMutating,
+                ),
+            )
+            add(
+                SawalTopBarAction(
+                    label = stringResource(
+                        if (model.subject.archived) {
+                            R.string.action_unarchive_subject
+                        } else {
+                            R.string.action_archive_subject
+                        },
+                    ),
+                    onClick = onToggleArchiveSubject,
+                    enabled = !state.isMutating,
+                ),
+            )
+        }
+        if (model != null && model.canMerge) {
+            add(
+                SawalTopBarAction(
+                    label = stringResource(R.string.action_merge_into),
+                    onClick = onOpenMergePicker,
+                    enabled = !state.isMutating,
+                ),
+            )
+        }
+    }
+
+    SawalScaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(text = model?.subject?.name ?: stringResource(R.string.section_units_title))
+            SawalTopBar(
+                title = model?.subject?.name ?: stringResource(R.string.section_units_title),
+                subtitle = model?.let {
+                    stringResource(
+                        R.string.subject_meta_format,
+                        it.subject.branch,
+                        it.subject.semester,
+                        it.subject.year,
+                    )
                 },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_navigate_back),
-                        )
-                    }
-                },
+                onBack = onBack,
+                overflowActions = overflowActions,
             )
         },
     ) { innerPadding ->
@@ -236,51 +269,10 @@ fun SubjectDetailScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = SawalSpacing.screenMargin),
                 ) {
-                    Text(
-                        text = stringResource(
-                            R.string.subject_meta_format,
-                            detail.subject.branch,
-                            detail.subject.semester,
-                            detail.subject.year,
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-
-                    if (detail.canEditSubject || detail.canMerge) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            if (detail.canEditSubject) {
-                                OutlinedButton(onClick = onOpenRenameSubject, enabled = !state.isMutating) {
-                                    Text(stringResource(R.string.action_rename_subject))
-                                }
-                                OutlinedButton(onClick = onToggleArchiveSubject, enabled = !state.isMutating) {
-                                    Text(
-                                        stringResource(
-                                            if (detail.subject.archived) {
-                                                R.string.action_unarchive_subject
-                                            } else {
-                                                R.string.action_archive_subject
-                                            },
-                                        ),
-                                    )
-                                }
-                            }
-                            if (detail.canMerge) {
-                                OutlinedButton(onClick = onOpenMergePicker, enabled = !state.isMutating) {
-                                    Text(stringResource(R.string.action_merge_into))
-                                }
-                            }
-                        }
-                    }
-
                     if (state.actionError != null) {
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(SawalSpacing.sm))
                         InlineErrorCard(
                             message = state.actionError.asString(),
                             isNoInternet = state.actionNoInternet,
@@ -288,51 +280,44 @@ fun SubjectDetailScreen(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(SawalSpacing.sm))
                     if (detail.canManageUnits) {
-                        PrimaryTabRow(
+                        SawalTabRow(
                             selectedTabIndex = state.selectedTab.ordinal,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Tab(
-                                selected = state.selectedTab == SubjectDetailTab.UNITS,
-                                onClick = { onSelectTab(SubjectDetailTab.UNITS) },
-                                text = { Text(stringResource(R.string.tab_units)) },
-                            )
-                            Tab(
-                                selected = state.selectedTab == SubjectDetailTab.QUIZZES,
-                                onClick = { onSelectTab(SubjectDetailTab.QUIZZES) },
-                                text = { Text(stringResource(R.string.tab_quizzes)) },
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(12.dp))
+                            tabs = listOf(
+                                stringResource(R.string.tab_units),
+                                stringResource(R.string.tab_quizzes),
+                            ),
+                            onSelectTab = { idx ->
+                                onSelectTab(SubjectDetailTab.entries[idx])
+                            },
+                        )
+                        Spacer(modifier = Modifier.height(SawalSpacing.md))
 
                         when (state.selectedTab) {
                             SubjectDetailTab.UNITS -> {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.section_units_title),
-                                        style = MaterialTheme.typography.titleLarge,
-                                    )
-                                    if (!detail.subject.archived) {
-                                        Button(onClick = onOpenAddUnit, enabled = !state.isMutating) {
-                                            Text(stringResource(R.string.action_add_unit))
-                                        }
-                                    }
-                                }
+                                SectionHeader(
+                                    title = stringResource(R.string.section_units_title),
+                                    actionLabel = if (!detail.subject.archived) {
+                                        stringResource(R.string.action_add_unit)
+                                    } else {
+                                        null
+                                    },
+                                    onAction = if (!detail.subject.archived && !state.isMutating) {
+                                        onOpenAddUnit
+                                    } else {
+                                        null
+                                    },
+                                )
                                 if (detail.units.isNotEmpty()) {
-                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Spacer(modifier = Modifier.height(SawalSpacing.xs))
                                     Text(
                                         text = stringResource(R.string.hint_tap_unit_questions),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
-                                Spacer(modifier = Modifier.height(10.dp))
+                                Spacer(modifier = Modifier.height(SawalSpacing.sm))
                                 if (detail.units.isEmpty()) {
                                     EmptyState(
                                         title = stringResource(R.string.section_units_title),
@@ -344,7 +329,7 @@ fun SubjectDetailScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .weight(1f),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(SawalSpacing.sm),
                                     ) {
                                         itemsIndexed(items = detail.units, key = { _, unit -> unit.id }) { index, unit ->
                                             UnitRowCard(
@@ -365,47 +350,40 @@ fun SubjectDetailScreen(
                             }
 
                             SubjectDetailTab.QUIZZES -> {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.section_quizzes_title),
-                                        style = MaterialTheme.typography.titleLarge,
-                                    )
-                                    if (!detail.subject.archived) {
-                                        Button(onClick = onCreateQuiz, enabled = !state.isMutating) {
-                                            Text(stringResource(R.string.action_create_quiz))
-                                        }
-                                    }
-                                }
-                                Spacer(modifier = Modifier.height(10.dp))
+                                SectionHeader(
+                                    title = stringResource(R.string.section_quizzes_title),
+                                    actionLabel = if (!detail.subject.archived) {
+                                        stringResource(R.string.action_create_quiz)
+                                    } else {
+                                        null
+                                    },
+                                    onAction = if (!detail.subject.archived && !state.isMutating) {
+                                        onCreateQuiz
+                                    } else {
+                                        null
+                                    },
+                                )
+                                Spacer(modifier = Modifier.height(SawalSpacing.sm))
                                 if (detail.quizzes.isEmpty()) {
-                                    Column(
+                                    EmptyState(
+                                        title = stringResource(R.string.quizzes_empty_faculty_title),
+                                        message = stringResource(R.string.quizzes_empty_faculty_message),
+                                        actionLabel = if (!detail.subject.archived) {
+                                            stringResource(R.string.action_create_quiz)
+                                        } else {
+                                            null
+                                        },
+                                        onAction = onCreateQuiz,
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .weight(1f),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.Center,
-                                    ) {
-                                        EmptyState(
-                                            title = stringResource(R.string.quizzes_empty_faculty_title),
-                                            message = stringResource(R.string.quizzes_empty_faculty_message),
-                                            modifier = Modifier.weight(1f, fill = false),
-                                        )
-                                        if (!detail.subject.archived) {
-                                            Button(onClick = onCreateQuiz) {
-                                                Text(stringResource(R.string.action_create_quiz))
-                                            }
-                                        }
-                                    }
+                                    )
                                 } else {
                                     LazyColumn(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .weight(1f),
-                                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                                        verticalArrangement = Arrangement.spacedBy(SawalSpacing.md),
                                     ) {
                                         items(items = detail.quizzes, key = { it.quiz.id }) { item ->
                                             ManageQuizCard(
@@ -606,107 +584,82 @@ fun SubjectDetailScreen(
 
     val deleteTarget = state.deleteUnitTarget
     if (deleteTarget != null) {
-        AlertDialog(
-            onDismissRequest = onDismissDeleteUnit,
-            title = { Text(stringResource(R.string.dialog_delete_unit_title)) },
-            text = { Text(stringResource(R.string.dialog_delete_unit_message, deleteTarget.name)) },
-            confirmButton = {
-                Button(onClick = onConfirmDeleteUnit, enabled = !state.isMutating) {
-                    Text(stringResource(R.string.action_delete))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onDismissDeleteUnit, enabled = !state.isMutating) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
+        ConfirmDialog(
+            title = stringResource(R.string.dialog_delete_unit_title),
+            message = stringResource(R.string.dialog_delete_unit_message, deleteTarget.name),
+            confirmLabel = stringResource(R.string.action_delete),
+            onConfirm = onConfirmDeleteUnit,
+            onDismiss = onDismissDeleteUnit,
+            isDestructive = true,
+            confirmEnabled = !state.isMutating,
         )
     }
 
     if (state.isMergePickerOpen && model != null) {
-        AlertDialog(
-            onDismissRequest = onDismissMergePicker,
-            title = { Text(stringResource(R.string.dialog_merge_pick_title)) },
-            text = {
-                if (model.mergeTargets.isEmpty()) {
-                    Text(stringResource(R.string.merge_no_targets))
-                } else {
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        itemsIndexed(items = model.mergeTargets, key = { _, s -> s.id }) { _, candidate ->
-                            Card(
-                                onClick = { onSelectMergeTarget(candidate) },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Column(modifier = Modifier.padding(12.dp)) {
-                                    Text(text = candidate.name, style = MaterialTheme.typography.titleMedium)
-                                    Text(
-                                        text = stringResource(
-                                            R.string.subject_meta_format,
-                                            candidate.branch,
-                                            candidate.semester,
-                                            candidate.year,
-                                        ),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
+        SawalDialog(
+            title = stringResource(R.string.dialog_merge_pick_title),
+            onDismiss = onDismissMergePicker,
+            confirmButton = {},
+            dismissButton = {
+                TertiaryButton(
+                    text = stringResource(R.string.action_cancel),
+                    onClick = onDismissMergePicker,
+                )
+            },
+        ) {
+            if (model.mergeTargets.isEmpty()) {
+                Text(stringResource(R.string.merge_no_targets))
+            } else {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(SawalSpacing.sm)) {
+                    itemsIndexed(items = model.mergeTargets, key = { _, s -> s.id }) { _, candidate ->
+                        SawalCard(
+                            onClick = { onSelectMergeTarget(candidate) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(text = candidate.name, style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = stringResource(
+                                    R.string.subject_meta_format,
+                                    candidate.branch,
+                                    candidate.semester,
+                                    candidate.year,
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                 }
-            },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = onDismissMergePicker) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
-        )
+            }
+        }
     }
 
     val mergeTarget = state.mergeConfirmTarget
     if (mergeTarget != null && model != null) {
-        AlertDialog(
-            onDismissRequest = onDismissMergeConfirm,
-            title = { Text(stringResource(R.string.dialog_merge_confirm_title)) },
-            text = {
-                Text(
-                    stringResource(
-                        R.string.dialog_merge_confirm_message,
-                        model.subject.name,
-                        mergeTarget.name,
-                    ),
-                )
-            },
-            confirmButton = {
-                Button(onClick = onConfirmMerge, enabled = !state.isMutating) {
-                    Text(stringResource(R.string.action_confirm_merge))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onDismissMergeConfirm, enabled = !state.isMutating) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
+        ConfirmDialog(
+            title = stringResource(R.string.dialog_merge_confirm_title),
+            message = stringResource(
+                R.string.dialog_merge_confirm_message,
+                model.subject.name,
+                mergeTarget.name,
+            ),
+            confirmLabel = stringResource(R.string.action_confirm_merge),
+            onConfirm = onConfirmMerge,
+            onDismiss = onDismissMergeConfirm,
+            confirmEnabled = !state.isMutating,
         )
     }
 
     val deleteQuizTarget = state.deleteQuizTarget
     if (deleteQuizTarget != null) {
-        AlertDialog(
-            onDismissRequest = onDismissDeleteQuiz,
-            title = { Text(stringResource(R.string.dialog_delete_quiz_title)) },
-            text = { Text(stringResource(R.string.dialog_delete_quiz_message, deleteQuizTarget.title)) },
-            confirmButton = {
-                Button(onClick = onConfirmDeleteQuiz, enabled = !state.isMutating) {
-                    Text(stringResource(R.string.action_delete))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onDismissDeleteQuiz, enabled = !state.isMutating) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
+        ConfirmDialog(
+            title = stringResource(R.string.dialog_delete_quiz_title),
+            message = stringResource(R.string.dialog_delete_quiz_message, deleteQuizTarget.title),
+            confirmLabel = stringResource(R.string.action_delete),
+            onConfirm = onConfirmDeleteQuiz,
+            onDismiss = onDismissDeleteQuiz,
+            isDestructive = true,
+            confirmEnabled = !state.isMutating,
         )
     }
 }
@@ -733,52 +686,28 @@ private fun ManageQuizCard(
             QuizDisplayState.ARCHIVED -> R.string.quiz_status_archived
         },
     )
-    val chipColor = when (item.displayState) {
-        QuizDisplayState.DRAFT -> MaterialTheme.colorScheme.secondaryContainer
-        QuizDisplayState.UPCOMING -> MaterialTheme.colorScheme.tertiaryContainer
-        QuizDisplayState.LIVE_NOW -> MaterialTheme.colorScheme.primaryContainer
-        QuizDisplayState.ENDED -> MaterialTheme.colorScheme.surfaceContainerHigh
-        QuizDisplayState.OPEN_PUBLISHED -> MaterialTheme.colorScheme.primaryContainer
-        QuizDisplayState.ARCHIVED -> MaterialTheme.colorScheme.surfaceVariant
-    }
-    val chipTextColor = when (item.displayState) {
-        QuizDisplayState.DRAFT -> MaterialTheme.colorScheme.onSecondaryContainer
-        QuizDisplayState.UPCOMING -> MaterialTheme.colorScheme.onTertiaryContainer
-        QuizDisplayState.LIVE_NOW -> MaterialTheme.colorScheme.onPrimaryContainer
-        QuizDisplayState.ENDED -> MaterialTheme.colorScheme.onSurfaceVariant
-        QuizDisplayState.OPEN_PUBLISHED -> MaterialTheme.colorScheme.onPrimaryContainer
-        QuizDisplayState.ARCHIVED -> MaterialTheme.colorScheme.onSurfaceVariant
+    val chipKind = when (item.displayState) {
+        QuizDisplayState.DRAFT -> StatusChipKind.DRAFT
+        QuizDisplayState.UPCOMING -> StatusChipKind.UPCOMING
+        QuizDisplayState.LIVE_NOW -> StatusChipKind.LIVE_NOW
+        QuizDisplayState.ENDED -> StatusChipKind.ENDED
+        QuizDisplayState.OPEN_PUBLISHED -> StatusChipKind.SUCCESS
+        QuizDisplayState.ARCHIVED -> StatusChipKind.ARCHIVED
     }
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-        ),
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = quiz.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                Surface(
-                    color = chipColor,
-                    shape = RoundedCornerShape(8.dp),
-                ) {
-                    Text(
-                        text = statusLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = chipTextColor,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                    )
-                }
-            }
+    SawalCard(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = quiz.title,
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+            StatusChip(kind = chipKind, label = statusLabel)
+        }
 
             Spacer(modifier = Modifier.height(6.dp))
             Text(
@@ -818,35 +747,44 @@ private fun ManageQuizCard(
             )
 
             if (item.canManage) {
-                Spacer(modifier = Modifier.height(8.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Spacer(modifier = Modifier.height(SawalSpacing.sm))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(SawalSpacing.sm)) {
                     if (quiz.hasAttempts) {
-                        TextButton(onClick = onResults, enabled = !isMutating) {
-                            Text(text = stringResource(R.string.action_results))
-                        }
+                        TertiaryButton(
+                            text = stringResource(R.string.action_results),
+                            onClick = onResults,
+                            enabled = !isMutating,
+                        )
                     }
-                    TextButton(onClick = onEdit, enabled = !isMutating) {
-                        Text(text = stringResource(R.string.cd_edit_quiz))
-                    }
+                    TertiaryButton(
+                        text = stringResource(R.string.cd_edit_quiz),
+                        onClick = onEdit,
+                        enabled = !isMutating,
+                    )
                     if (QuizRules.canPublish(quiz)) {
-                        TextButton(onClick = onPublish, enabled = !isMutating) {
-                            Text(text = stringResource(R.string.action_publish))
-                        }
+                        TertiaryButton(
+                            text = stringResource(R.string.action_publish),
+                            onClick = onPublish,
+                            enabled = !isMutating,
+                        )
                     }
                     if (QuizRules.canArchive(quiz)) {
-                        TextButton(onClick = onArchive, enabled = !isMutating) {
-                            Text(text = stringResource(R.string.action_archive))
-                        }
+                        TertiaryButton(
+                            text = stringResource(R.string.action_archive),
+                            onClick = onArchive,
+                            enabled = !isMutating,
+                        )
                     }
                     if (QuizRules.canDelete(quiz)) {
-                        TextButton(onClick = onDelete, enabled = !isMutating) {
-                            Text(text = stringResource(R.string.action_delete))
-                        }
+                        TertiaryButton(
+                            text = stringResource(R.string.action_delete),
+                            onClick = onDelete,
+                            enabled = !isMutating,
+                        )
                     }
                 }
             }
         }
-    }
 }
 
 @Composable
@@ -855,16 +793,9 @@ private fun StudentQuizRowCard(
     onClick: () -> Unit,
 ) {
     val quiz = item.quiz
-    Card(
+    SawalCard(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = if (item.displayState == QuizDisplayState.LIVE_NOW) {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant
-            },
-        ),
     ) {
         Row(
             modifier = Modifier
@@ -932,14 +863,12 @@ private fun UnitRowCard(
     onRename: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val colors = CardDefaults.cardColors(
-        containerColor = MaterialTheme.colorScheme.surfaceVariant,
-    )
-    val content: @Composable () -> Unit = {
+    SawalCard(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -982,23 +911,6 @@ private fun UnitRowCard(
             }
         }
     }
-
-    if (onClick != null) {
-        Card(
-            onClick = onClick,
-            modifier = Modifier.fillMaxWidth(),
-            colors = colors,
-        ) {
-            content()
-        }
-    } else {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = colors,
-        ) {
-            content()
-        }
-    }
 }
 
 @Composable
@@ -1013,47 +925,50 @@ private fun NameInputDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column {
-                OutlinedTextField(
-                    value = value,
-                    onValueChange = onValueChange,
-                    label = { Text(label) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (duplicateWarning != null) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = duplicateWarning,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-                if (errorMessage != null) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = errorMessage,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
-        },
+    SawalDialog(
+        title = title,
+        onDismiss = onDismiss,
         confirmButton = {
-            Button(onClick = onConfirm, enabled = !isSubmitting) {
-                Text(stringResource(R.string.action_save))
-            }
+            PrimaryButton(
+                text = stringResource(R.string.action_save),
+                onClick = onConfirm,
+                enabled = !isSubmitting,
+                modifier = Modifier,
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !isSubmitting) {
-                Text(stringResource(R.string.action_cancel))
-            }
+            TertiaryButton(
+                text = stringResource(R.string.action_cancel),
+                onClick = onDismiss,
+                enabled = !isSubmitting,
+            )
         },
-    )
+    ) {
+        Column {
+            SawalTextField(
+                value = value,
+                onValueChange = onValueChange,
+                label = label,
+                singleLine = true,
+            )
+            if (duplicateWarning != null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = duplicateWarning,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            if (errorMessage != null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = errorMessage,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+    }
 }
 
 @Preview(showBackground = true)

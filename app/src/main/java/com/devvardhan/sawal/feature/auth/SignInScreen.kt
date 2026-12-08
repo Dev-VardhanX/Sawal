@@ -1,6 +1,8 @@
 package com.devvardhan.sawal.feature.auth
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,38 +11,45 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devvardhan.sawal.R
+import com.devvardhan.sawal.core.designsystem.LoadingState
+import com.devvardhan.sawal.core.designsystem.PrimaryButton
+import com.devvardhan.sawal.core.designsystem.SawalCard
+import com.devvardhan.sawal.core.designsystem.SawalScaffold
+import com.devvardhan.sawal.core.designsystem.SawalSpacing
+import com.devvardhan.sawal.core.designsystem.SawalTextField
 import com.devvardhan.sawal.core.designsystem.SawalTheme
-import com.devvardhan.sawal.core.ui.LoadingState
+import com.devvardhan.sawal.core.designsystem.SecondaryButton
+import com.devvardhan.sawal.core.designsystem.StatusChip
+import com.devvardhan.sawal.core.designsystem.StatusChipKind
+import com.devvardhan.sawal.core.designsystem.TertiaryButton
 import com.devvardhan.sawal.core.util.UiText
 import com.devvardhan.sawal.data.auth.AndroidGoogleCredentialClient
 
@@ -82,10 +91,10 @@ fun SignInScreen(
     modifier: Modifier = Modifier,
     onGoogleSignIn: () -> Unit = {},
 ) {
-    Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
+    SawalScaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
         if (uiState.isSubmitting) {
             LoadingState(modifier = Modifier.padding(innerPadding))
-            return@Scaffold
+            return@SawalScaffold
         }
 
         Column(
@@ -94,62 +103,65 @@ fun SignInScreen(
                 .padding(innerPadding)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
+                .padding(horizontal = SawalSpacing.xl, vertical = SawalSpacing.xxl),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
+            Box(
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.School,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(38.dp),
+                )
+            }
+
+            Spacer(modifier = Modifier.height(SawalSpacing.lg))
+
             Text(
                 text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(SawalSpacing.xs))
             Text(
                 text = stringResource(R.string.sign_in_tagline),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = stringResource(
-                    if (uiState.isBackendConfigured) {
-                        R.string.backend_configured
-                    } else {
-                        R.string.backend_not_configured
-                    },
-                ),
-                style = MaterialTheme.typography.labelLarge,
-                color = if (uiState.isBackendConfigured) {
-                    MaterialTheme.colorScheme.secondary
-                } else {
-                    MaterialTheme.colorScheme.error
-                },
-            )
 
-            Spacer(modifier = Modifier.height(24.dp))
-            Text(
-                text = stringResource(
-                    if (uiState.mode == AuthMode.SIGN_IN) R.string.sign_in_title else R.string.sign_up_title,
-                ),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(modifier = Modifier.height(16.dp))
+            if (!uiState.isBackendConfigured) {
+                Spacer(modifier = Modifier.height(SawalSpacing.md))
+                StatusChip(
+                    kind = StatusChipKind.ERROR,
+                    label = stringResource(R.string.backend_not_configured),
+                )
+            }
+
+            Spacer(modifier = Modifier.height(SawalSpacing.xxl))
 
             if (uiState.isGoogleSignInEnabled) {
-                OutlinedButton(
+                PrimaryButton(
+                    text = stringResource(R.string.action_continue_with_google),
                     onClick = onGoogleSignIn,
-                    enabled = uiState.isBackendConfigured,
                     modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(text = stringResource(R.string.action_continue_with_google))
-                }
-                Spacer(modifier = Modifier.height(14.dp))
+                    enabled = uiState.isBackendConfigured,
+                )
+
+                Spacer(modifier = Modifier.height(SawalSpacing.lg))
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(SawalSpacing.md),
                 ) {
                     HorizontalDivider(modifier = Modifier.weight(1f))
                     Text(
@@ -159,104 +171,121 @@ fun SignInScreen(
                     )
                     HorizontalDivider(modifier = Modifier.weight(1f))
                 }
-                Spacer(modifier = Modifier.height(14.dp))
+
+                Spacer(modifier = Modifier.height(SawalSpacing.lg))
             }
 
-            OutlinedTextField(
-                value = uiState.email,
-                onValueChange = onEmailChange,
-                label = { Text(stringResource(R.string.label_email)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Email,
-                    imeAction = ImeAction.Next,
-                ),
+            SawalCard(
                 modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-
-            OutlinedTextField(
-                value = uiState.password,
-                onValueChange = onPasswordChange,
-                label = { Text(stringResource(R.string.label_password)) },
-                supportingText = { Text(stringResource(R.string.password_supporting_min_length)) },
-                singleLine = true,
-                visualTransformation = if (uiState.passwordVisible) {
-                    VisualTransformation.None
-                } else {
-                    PasswordVisualTransformation()
-                },
-                trailingIcon = {
-                    TextButton(onClick = onTogglePasswordVisibility) {
-                        Text(
-                            text = stringResource(
-                                if (uiState.passwordVisible) {
-                                    R.string.cd_hide_password
-                                } else {
-                                    R.string.cd_show_password
-                                },
-                            ),
-                        )
-                    }
-                },
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Password,
-                    imeAction = ImeAction.Done,
-                ),
-                keyboardActions = KeyboardActions(onDone = { onSubmit() }),
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            if (uiState.checkEmailMessage) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Card(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+            ) {
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    ),
+                    verticalArrangement = Arrangement.spacedBy(SawalSpacing.md),
                 ) {
                     Text(
-                        text = stringResource(R.string.sign_up_check_email),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.padding(16.dp),
+                        text = stringResource(
+                            if (uiState.mode == AuthMode.SIGN_IN) {
+                                R.string.sign_in_title
+                            } else {
+                                R.string.sign_up_title
+                            },
+                        ),
+                        style = MaterialTheme.typography.titleMedium,
                     )
+
+                    SawalTextField(
+                        value = uiState.email,
+                        onValueChange = onEmailChange,
+                        label = stringResource(R.string.label_email),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Email,
+                            imeAction = ImeAction.Next,
+                        ),
+                    )
+
+                    SawalTextField(
+                        value = uiState.password,
+                        onValueChange = onPasswordChange,
+                        label = stringResource(R.string.label_password),
+                        supportingText = stringResource(R.string.password_supporting_min_length),
+                        singleLine = true,
+                        isPassword = true,
+                        passwordVisible = uiState.passwordVisible,
+                        onTogglePasswordVisibility = onTogglePasswordVisibility,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Done,
+                        ),
+                        keyboardActions = KeyboardActions(onDone = { onSubmit() }),
+                    )
+
+                    if (uiState.checkEmailMessage) {
+                        SawalCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            containerColor = SawalTheme.semanticColors.successContainer,
+                            border = null,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.sign_up_check_email),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = SawalTheme.semanticColors.onSuccessContainer,
+                                modifier = Modifier.padding(SawalSpacing.md),
+                            )
+                        }
+                    }
+
+                    if (uiState.error != null) {
+                        InlineErrorCard(
+                            message = uiState.error.asString(),
+                            isNoInternet = uiState.isNoInternet,
+                            onRetry = if (uiState.lastAttemptedGoogle) onGoogleSignIn else onSubmit,
+                        )
+                    }
+
+                    if (uiState.isGoogleSignInEnabled) {
+                        SecondaryButton(
+                            text = stringResource(
+                                if (uiState.mode == AuthMode.SIGN_IN) {
+                                    R.string.action_sign_in
+                                } else {
+                                    R.string.action_sign_up
+                                },
+                            ),
+                            onClick = onSubmit,
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = uiState.isBackendConfigured,
+                        )
+                    } else {
+                        PrimaryButton(
+                            text = stringResource(
+                                if (uiState.mode == AuthMode.SIGN_IN) {
+                                    R.string.action_sign_in
+                                } else {
+                                    R.string.action_sign_up
+                                },
+                            ),
+                            onClick = onSubmit,
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = uiState.isBackendConfigured,
+                        )
+                    }
                 }
             }
 
-            if (uiState.error != null) {
-                Spacer(modifier = Modifier.height(12.dp))
-                InlineErrorCard(
-                    message = uiState.error.asString(),
-                    isNoInternet = uiState.isNoInternet,
-                    onRetry = if (uiState.lastAttemptedGoogle) onGoogleSignIn else onSubmit,
-                )
-            }
+            Spacer(modifier = Modifier.height(SawalSpacing.sm))
 
-            Spacer(modifier = Modifier.height(20.dp))
-            Button(
-                onClick = onSubmit,
-                enabled = uiState.isBackendConfigured,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    text = stringResource(
-                        if (uiState.mode == AuthMode.SIGN_IN) R.string.action_sign_in else R.string.action_sign_up,
-                    ),
-                )
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            TextButton(onClick = onToggleMode) {
-                Text(
-                    text = stringResource(
-                        if (uiState.mode == AuthMode.SIGN_IN) {
-                            R.string.switch_to_sign_up
-                        } else {
-                            R.string.switch_to_sign_in
-                        },
-                    ),
-                )
-            }
+            TertiaryButton(
+                text = stringResource(
+                    if (uiState.mode == AuthMode.SIGN_IN) {
+                        R.string.switch_to_sign_up
+                    } else {
+                        R.string.switch_to_sign_in
+                    },
+                ),
+                onClick = onToggleMode,
+            )
         }
     }
 }
@@ -268,31 +297,31 @@ internal fun InlineErrorCard(
     onRetry: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    Card(
+    SawalCard(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer,
-        ),
+        containerColor = SawalTheme.semanticColors.errorContainer,
+        border = null,
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(SawalSpacing.lg)) {
             if (isNoInternet) {
                 Text(
                     text = stringResource(R.string.error_no_internet_title),
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    color = SawalTheme.semanticColors.onErrorContainer,
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(SawalSpacing.xs))
             }
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onErrorContainer,
+                color = SawalTheme.semanticColors.onErrorContainer,
             )
             if (isNoInternet && onRetry != null) {
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedButton(onClick = onRetry) {
-                    Text(text = stringResource(R.string.action_retry))
-                }
+                Spacer(modifier = Modifier.height(SawalSpacing.sm))
+                SecondaryButton(
+                    text = stringResource(R.string.action_retry),
+                    onClick = onRetry,
+                )
             }
         }
     }
