@@ -23,6 +23,11 @@ class DesignSystemUsageTest {
         "PrimaryTabRow",
         "ModalBottomSheet",
         "Scaffold",
+        "Switch",
+        "Checkbox",
+        "RadioButton",
+        "DropdownMenu",
+        "Slider",
     )
 
     private val forbiddenImportPattern = Regex(

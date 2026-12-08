@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import com.devvardhan.sawal.core.designsystem.FormattedQuestionText
 import com.devvardhan.sawal.core.designsystem.PrimaryButton
 import com.devvardhan.sawal.core.designsystem.SawalCard
 import com.devvardhan.sawal.core.designsystem.SawalFilterChip
@@ -46,10 +47,12 @@ import com.devvardhan.sawal.core.designsystem.SawalScaffold
 import com.devvardhan.sawal.core.designsystem.SawalSnackbarHost
 import com.devvardhan.sawal.core.designsystem.SawalTabRow
 import com.devvardhan.sawal.core.designsystem.SawalTextField
+import com.devvardhan.sawal.core.designsystem.SawalTheme
 import com.devvardhan.sawal.core.designsystem.SawalTopBar
 import com.devvardhan.sawal.core.designsystem.SawalTopBarAction
 import com.devvardhan.sawal.core.designsystem.SecondaryButton
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -60,7 +63,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devvardhan.sawal.R
-import com.devvardhan.sawal.core.designsystem.SawalTheme
 import com.devvardhan.sawal.core.time.CountdownFormatter
 import com.devvardhan.sawal.core.ui.EmptyState
 import com.devvardhan.sawal.core.ui.UiState
@@ -387,10 +389,20 @@ private fun SummaryCardsBlock(summary: QuizResultsSummary) {
                 value = summary.submittedCount.toString(),
                 modifier = Modifier.weight(1f),
             )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             MetricCard(
                 label = stringResource(R.string.results_metric_flagged),
                 value = summary.flaggedCount.toString(),
                 highlightError = summary.flaggedCount > 0,
+                modifier = Modifier.weight(1f),
+            )
+            MetricCard(
+                label = stringResource(R.string.results_metric_average),
+                value = avgDisplay,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -398,11 +410,6 @@ private fun SummaryCardsBlock(summary: QuizResultsSummary) {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            MetricCard(
-                label = stringResource(R.string.results_metric_average),
-                value = avgDisplay,
-                modifier = Modifier.weight(1f),
-            )
             MetricCard(
                 label = stringResource(R.string.results_metric_highest),
                 value = summary.highestScore?.toString() ?: "—",
@@ -460,13 +467,15 @@ private fun MetricCard(
 
 @Composable
 private fun ScoreDistributionCard(buckets: List<ScoreDistributionBucket>) {
+    val neo = SawalTheme.neo
     val maxCount = (buckets.maxOfOrNull { it.count } ?: 0).coerceAtLeast(1)
-    val barColor = MaterialTheme.colorScheme.primary
-    val trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+    val barColor = neo.lime
+    val borderColor = neo.border
+    val trackColor = MaterialTheme.colorScheme.surfaceVariant
 
     SawalCard(
         modifier = Modifier.fillMaxWidth(),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        containerColor = MaterialTheme.colorScheme.surface,
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -496,6 +505,7 @@ private fun ScoreDistributionCard(buckets: List<ScoreDistributionBucket>) {
                 val count = buckets.size.coerceAtLeast(1)
                 val slotWidth = size.width / count
                 val barWidth = (slotWidth * 0.56f).coerceAtLeast(8f)
+                val strokeWidth = 2.dp.toPx()
                 buckets.forEachIndexed { idx, bucket ->
                     val left = idx * slotWidth + (slotWidth - barWidth) / 2f
                     drawRoundRect(
@@ -504,14 +514,28 @@ private fun ScoreDistributionCard(buckets: List<ScoreDistributionBucket>) {
                         size = Size(barWidth, size.height),
                         cornerRadius = CornerRadius(6f, 6f),
                     )
+                    drawRoundRect(
+                        color = borderColor,
+                        topLeft = Offset(left, 0f),
+                        size = Size(barWidth, size.height),
+                        cornerRadius = CornerRadius(6f, 6f),
+                        style = Stroke(width = strokeWidth),
+                    )
                     val fraction = bucket.count.toFloat() / maxCount.toFloat()
-                    val barHeight = (size.height * fraction).coerceAtLeast(if (bucket.count > 0) 6f else 0f)
+                    val barHeight = (size.height * fraction).coerceAtLeast(if (bucket.count > 0) 8f else 0f)
                     if (barHeight > 0f) {
                         drawRoundRect(
                             color = barColor,
                             topLeft = Offset(left, size.height - barHeight),
                             size = Size(barWidth, barHeight),
                             cornerRadius = CornerRadius(6f, 6f),
+                        )
+                        drawRoundRect(
+                            color = borderColor,
+                            topLeft = Offset(left, size.height - barHeight),
+                            size = Size(barWidth, barHeight),
+                            cornerRadius = CornerRadius(6f, 6f),
+                            style = Stroke(width = strokeWidth),
                         )
                     }
                 }
@@ -522,11 +546,12 @@ private fun ScoreDistributionCard(buckets: List<ScoreDistributionBucket>) {
             ) {
                 buckets.forEach { b ->
                     Text(
-                        text = b.label,
+                        text = b.label.removeSuffix("%"),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
                         textAlign = TextAlign.Center,
+                        maxLines = 1,
                     )
                 }
             }
@@ -541,23 +566,23 @@ private fun ExportPdfBlock(
     onSharePdf: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             PrimaryButton(
                 text = stringResource(R.string.results_download_pdf),
                 leadingIcon = Icons.Default.Download,
                 onClick = onDownloadPdf,
                 enabled = !isExporting,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
             )
             SecondaryButton(
                 text = stringResource(R.string.results_share_pdf),
                 leadingIcon = Icons.Default.Share,
                 onClick = onSharePdf,
                 enabled = !isExporting,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
             )
         }
         Text(
@@ -801,10 +826,11 @@ private fun QuestionStatCard(item: QuestionStatItem) {
                     }
                 }
             }
-            Text(
-                text = item.body?.takeIf { it.isNotBlank() }
-                    ?: stringResource(R.string.question_image_only_fallback),
-                style = MaterialTheme.typography.bodyMedium,
+            val bodyText = item.body?.takeIf { it.isNotBlank() }
+                ?: stringResource(R.string.question_image_only_fallback)
+            FormattedQuestionText(
+                text = bodyText,
+                textStyle = MaterialTheme.typography.bodyMedium,
             )
             Text(
                 text = stringResource(

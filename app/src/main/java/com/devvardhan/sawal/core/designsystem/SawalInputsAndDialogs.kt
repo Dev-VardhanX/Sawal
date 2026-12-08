@@ -1,8 +1,16 @@
 package com.devvardhan.sawal.core.designsystem
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -11,10 +19,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -22,36 +34,42 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
+import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.devvardhan.sawal.R
+import com.devvardhan.sawal.core.designsystem.motion.MotionTokens
+import com.devvardhan.sawal.core.designsystem.motion.SawalHaptics
+import kotlin.math.roundToInt
 
 @Composable
 fun SawalTextField(
@@ -76,6 +94,7 @@ fun SawalTextField(
     passwordVisible: Boolean = false,
     onTogglePasswordVisibility: (() -> Unit)? = null,
 ) {
+    val neo = SawalTheme.neo
     val visualTransformation = if (isPassword && !passwordVisible) {
         PasswordVisualTransformation()
     } else {
@@ -103,6 +122,20 @@ fun SawalTextField(
         else -> trailingIcon
     }
     val resolvedSupporting = errorText?.takeIf { isError } ?: supportingText
+    val interactionSource = remember { MutableInteractionSource() }
+    val colors = OutlinedTextFieldDefaults.colors(
+        focusedContainerColor = MaterialTheme.colorScheme.surface,
+        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+        disabledContainerColor = neo.disabledFill,
+        focusedBorderColor = neo.border,
+        unfocusedBorderColor = neo.border,
+        disabledBorderColor = neo.disabledBorder,
+        errorBorderColor = neo.coral,
+        focusedLabelColor = MaterialTheme.colorScheme.onSurface,
+        unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        errorLabelColor = neo.coral,
+        cursorColor = neo.purple,
+    )
 
     OutlinedTextField(
         value = value,
@@ -117,6 +150,8 @@ fun SawalTextField(
         enabled = enabled,
         readOnly = readOnly,
         shape = MaterialTheme.shapes.medium,
+        colors = colors,
+        interactionSource = interactionSource,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         visualTransformation = visualTransformation,
@@ -138,6 +173,7 @@ fun SelectField(
     supportingText: String? = null,
     isError: Boolean = false,
 ) {
+    val neo = SawalTheme.neo
     var expanded by remember { mutableStateOf(false) }
 
     ExposedDropdownMenuBox(
@@ -155,6 +191,15 @@ fun SelectField(
             isError = isError,
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded && enabled) },
             shape = MaterialTheme.shapes.medium,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                disabledContainerColor = neo.disabledFill,
+                focusedBorderColor = neo.border,
+                unfocusedBorderColor = neo.border,
+                disabledBorderColor = neo.disabledBorder,
+                errorBorderColor = neo.coral,
+            ),
             modifier = Modifier
                 .fillMaxWidth()
                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
@@ -162,10 +207,13 @@ fun SelectField(
         ExposedDropdownMenu(
             expanded = expanded && enabled,
             onDismissRequest = { expanded = false },
+            containerColor = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(neo.borderWidth, neo.border),
+            shape = MaterialTheme.shapes.medium,
         ) {
             options.forEachIndexed { index, optionLabel ->
                 DropdownMenuItem(
-                    text = { Text(text = optionLabel) },
+                    text = { Text(text = optionLabel, style = MaterialTheme.typography.bodyLarge) },
                     onClick = {
                         expanded = false
                         onSelectIndex(index)
@@ -184,19 +232,62 @@ fun SawalFilterChip(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
+    val neo = SawalTheme.neo
+    val policy = SawalTheme.motionPolicy
+    val view = LocalView.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val shadowOffset = rememberNeoPressOffset(
+        interactionSource = interactionSource,
         enabled = enabled,
-        shape = CircleShape,
-        label = {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-            )
-        },
-        modifier = modifier.sizeIn(minHeight = SawalSpacing.minTouchTarget),
+        maxOffset = 2.dp,
     )
+    val bg = when {
+        !enabled -> neo.disabledFill
+        selected -> neo.lime
+        else -> MaterialTheme.colorScheme.surface
+    }
+    val fg = when {
+        !enabled -> neo.disabledContent
+        selected -> neo.onLime
+        else -> MaterialTheme.colorScheme.onSurface
+    }
+
+    Box(
+        modifier = modifier
+            .sizeIn(minHeight = 40.dp)
+            .then(
+                if (enabled) {
+                    Modifier
+                        .hardShadow(offset = shadowOffset, color = neo.hardShadow, shape = CircleShape)
+                        .neoPressTranslation(shadowOffset, 2.dp, true)
+                        .clip(CircleShape)
+                        .background(bg, CircleShape)
+                        .border(2.dp, neo.border, CircleShape)
+                } else {
+                    Modifier
+                        .clip(CircleShape)
+                        .background(bg, CircleShape)
+                        .dashedNeoBorder(neo.disabledBorder, width = 1.5.dp, shape = CircleShape)
+                },
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                onClick = {
+                    SawalHaptics.tick(view, policy)
+                    onClick()
+                },
+            )
+            .padding(horizontal = SawalSpacing.md, vertical = SawalSpacing.sm),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = fg,
+        )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -224,6 +315,63 @@ fun SawalChoiceChips(
     }
 }
 
+@Composable
+fun LetterBadge(
+    letter: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    isCorrect: Boolean = false,
+    isWrong: Boolean = false,
+) {
+    val neo = SawalTheme.neo
+    val policy = SawalTheme.motionPolicy
+    val showCheck = selected || isCorrect
+    val badgeScale by animateFloatAsState(
+        targetValue = if (showCheck) 1.06f else 1f,
+        animationSpec = if (policy.animationsEnabled) MotionTokens.bouncySpring() else tween(0),
+        label = "letter_badge_scale",
+    )
+
+    val (bg, fg) = when {
+        showCheck -> NeoInk to Color.White
+        isWrong -> neo.coral to neo.onCoral
+        else -> MaterialTheme.colorScheme.surface to MaterialTheme.colorScheme.onSurface
+    }
+
+    Box(
+        modifier = modifier
+            .size(34.dp)
+            .graphicsLayer {
+                scaleX = badgeScale
+                scaleY = badgeScale
+            }
+            .clip(CircleShape)
+            .background(bg, CircleShape)
+            .border(2.dp, neo.border, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        when {
+            showCheck -> Icon(
+                imageVector = Icons.Default.Check,
+                contentDescription = null,
+                tint = fg,
+                modifier = Modifier.size(18.dp),
+            )
+            isWrong -> Icon(
+                imageVector = Icons.Default.Close,
+                contentDescription = null,
+                tint = fg,
+                modifier = Modifier.size(18.dp),
+            )
+            else -> Text(
+                text = letter,
+                style = MaterialTheme.typography.labelLarge,
+                color = fg,
+            )
+        }
+    }
+}
+
 enum class OptionCardState {
     NEUTRAL,
     SELECTED,
@@ -241,24 +389,60 @@ fun OptionCard(
     enabled: Boolean = true,
     badgeLabel: String? = null,
     imageContent: (@Composable () -> Unit)? = null,
+    textContent: (@Composable () -> Unit)? = null,
 ) {
-    val semantic = SawalTheme.semanticColors
-    val (container, borderColor) = when (state) {
-        OptionCardState.CORRECT ->
-            semantic.successContainer to semantic.success
-        OptionCardState.WRONG ->
-            semantic.errorContainer to semantic.error
-        OptionCardState.SELECTED ->
-            MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.primary
-        OptionCardState.NEUTRAL ->
-            MaterialTheme.colorScheme.surface to MaterialTheme.colorScheme.outlineVariant
+    val neo = SawalTheme.neo
+    val policy = SawalTheme.motionPolicy
+    val view = LocalView.current
+
+    val targetContainer = when (state) {
+        OptionCardState.CORRECT, OptionCardState.SELECTED -> neo.lime
+        OptionCardState.WRONG -> neo.coralSurface
+        OptionCardState.NEUTRAL -> MaterialTheme.colorScheme.surface
+    }
+    val contentColor = when (state) {
+        OptionCardState.CORRECT, OptionCardState.SELECTED -> neo.onLime
+        OptionCardState.WRONG -> neo.onCoralSurface
+        OptionCardState.NEUTRAL -> MaterialTheme.colorScheme.onSurface
+    }
+    val containerColor by animateColorAsState(
+        targetValue = targetContainer,
+        animationSpec = if (policy.animationsEnabled) tween(MotionTokens.DURATION_FAST_MS) else tween(0),
+        label = "option_fill",
+    )
+
+    val bounceScale = remember { Animatable(1f) }
+    val shakeOffset = remember { Animatable(0f) }
+
+    LaunchedEffect(state) {
+        if (!policy.animationsEnabled) return@LaunchedEffect
+        when (state) {
+            OptionCardState.SELECTED, OptionCardState.CORRECT -> {
+                bounceScale.snapTo(0.97f)
+                bounceScale.animateTo(1f, MotionTokens.bouncySpring())
+            }
+            OptionCardState.WRONG -> {
+                SawalHaptics.reject(view, policy)
+                val amplitudes = listOf(-12f, 12f, -8f, 8f, 0f)
+                amplitudes.forEach { target ->
+                    shakeOffset.animateTo(target, tween(durationMillis = 36))
+                }
+            }
+            OptionCardState.NEUTRAL -> Unit
+        }
     }
 
     SawalCard(
         onClick = if (enabled) onClick else null,
-        modifier = modifier.fillMaxWidth(),
-        containerColor = container,
-        border = BorderStroke(if (state == OptionCardState.NEUTRAL) 1.dp else 1.5.dp, borderColor),
+        modifier = modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = bounceScale.value
+                scaleY = bounceScale.value
+                translationX = shakeOffset.value
+            },
+        containerColor = containerColor,
+        border = BorderStroke(neo.borderWidth, neo.border),
         contentPadding = PaddingValues(SawalSpacing.md),
     ) {
         Row(
@@ -268,18 +452,25 @@ fun OptionCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(SawalSpacing.md),
         ) {
-            RadioButton(
-                selected = state == OptionCardState.SELECTED || state == OptionCardState.CORRECT,
-                onClick = null,
+            LetterBadge(
+                letter = letter,
+                selected = state == OptionCardState.SELECTED,
+                isCorrect = state == OptionCardState.CORRECT,
+                isWrong = state == OptionCardState.WRONG,
             )
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(SawalSpacing.sm),
             ) {
-                Text(
-                    text = if (text.isNullOrBlank()) letter else "$letter. $text",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
+                if (textContent != null) {
+                    textContent()
+                } else if (!text.isNullOrBlank()) {
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = contentColor,
+                    )
+                }
                 if (imageContent != null) {
                     imageContent()
                 }
@@ -294,20 +485,56 @@ fun OptionCard(
                     )
                 }
             }
-            when (state) {
-                OptionCardState.CORRECT -> Icon(
-                    imageVector = Icons.Default.Check,
-                    contentDescription = null,
-                    tint = semantic.success,
-                )
-                OptionCardState.WRONG -> Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = null,
-                    tint = semantic.error,
-                )
-                else -> Unit
-            }
         }
+    }
+}
+
+@Composable
+fun SawalSwitch(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val neo = SawalTheme.neo
+    val policy = SawalTheme.motionPolicy
+    val view = LocalView.current
+    val trackColor by animateColorAsState(
+        targetValue = when {
+            !enabled -> neo.disabledFill
+            checked -> neo.lime
+            else -> MaterialTheme.colorScheme.surfaceVariant
+        },
+        animationSpec = if (policy.animationsEnabled) tween(MotionTokens.DURATION_FAST_MS) else tween(0),
+        label = "switch_track",
+    )
+    val thumbFraction by animateFloatAsState(
+        targetValue = if (checked) 1f else 0f,
+        animationSpec = if (policy.animationsEnabled) MotionTokens.snappySpring() else tween(0),
+        label = "switch_thumb",
+    )
+
+    Box(
+        modifier = modifier
+            .size(width = 56.dp, height = 32.dp)
+            .clip(CircleShape)
+            .background(trackColor, CircleShape)
+            .border(2.dp, if (enabled) neo.border else neo.disabledBorder, CircleShape)
+            .clickable(enabled = enabled) {
+                SawalHaptics.tick(view, policy)
+                onCheckedChange(!checked)
+            }
+            .padding(4.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(
+            modifier = Modifier
+                .offset { IntOffset((24.dp.toPx() * thumbFraction).roundToInt(), 0) }
+                .size(22.dp)
+                .clip(CircleShape)
+                .background(if (enabled) NeoInk else neo.disabledContent, CircleShape)
+                .border(1.5.dp, neo.border, CircleShape),
+        )
     }
 }
 
@@ -320,11 +547,16 @@ fun SawalSwitchRow(
     subtitle: String? = null,
     enabled: Boolean = true,
 ) {
+    val policy = SawalTheme.motionPolicy
+    val view = LocalView.current
     Row(
         modifier = modifier
             .fillMaxWidth()
             .sizeIn(minHeight = SawalSpacing.minTouchTarget)
-            .clickable(enabled = enabled) { onCheckedChange(!checked) }
+            .clickable(enabled = enabled) {
+                SawalHaptics.tick(view, policy)
+                onCheckedChange(!checked)
+            }
             .padding(vertical = SawalSpacing.xs),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -343,11 +575,50 @@ fun SawalSwitchRow(
                 )
             }
         }
-        Switch(
+        SawalSwitch(
             checked = checked,
             onCheckedChange = onCheckedChange,
             enabled = enabled,
         )
+    }
+}
+
+@Composable
+fun SawalCheckbox(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val neo = SawalTheme.neo
+    val policy = SawalTheme.motionPolicy
+    val view = LocalView.current
+    val shape = RoundedCornerShape(6.dp)
+    val bg = when {
+        !enabled -> neo.disabledFill
+        checked -> neo.lime
+        else -> MaterialTheme.colorScheme.surface
+    }
+    Box(
+        modifier = modifier
+            .size(24.dp)
+            .clip(shape)
+            .background(bg, shape)
+            .border(2.dp, if (enabled) neo.border else neo.disabledBorder, shape)
+            .clickable(enabled = enabled) {
+                SawalHaptics.tick(view, policy)
+                onCheckedChange(!checked)
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (checked) {
+            Icon(
+                imageVector = Icons.Default.Check,
+                contentDescription = null,
+                tint = neo.onLime,
+                modifier = Modifier.size(16.dp),
+            )
+        }
     }
 }
 
@@ -359,19 +630,65 @@ fun SawalCheckboxRow(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    val policy = SawalTheme.motionPolicy
+    val view = LocalView.current
     Row(
         modifier = modifier
             .sizeIn(minHeight = SawalSpacing.minTouchTarget)
-            .clickable(enabled = enabled) { onCheckedChange(!checked) },
+            .clickable(enabled = enabled) {
+                SawalHaptics.tick(view, policy)
+                onCheckedChange(!checked)
+            },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(
+        SawalCheckbox(
             checked = checked,
             onCheckedChange = onCheckedChange,
             enabled = enabled,
         )
-        Spacer(modifier = Modifier.width(SawalSpacing.xs))
+        Spacer(modifier = Modifier.width(SawalSpacing.sm))
         Text(text = label, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+fun SawalRadioButton(
+    selected: Boolean,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val neo = SawalTheme.neo
+    val policy = SawalTheme.motionPolicy
+    val view = LocalView.current
+    val clickMod = if (onClick != null) {
+        Modifier.clickable(enabled = enabled) {
+            SawalHaptics.tick(view, policy)
+            onClick()
+        }
+    } else {
+        Modifier
+    }
+    Box(
+        modifier = modifier
+            .size(24.dp)
+            .clip(CircleShape)
+            .background(
+                if (selected) neo.lime else MaterialTheme.colorScheme.surface,
+                CircleShape,
+            )
+            .border(2.dp, if (enabled) neo.border else neo.disabledBorder, CircleShape)
+            .then(clickMod),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (selected) {
+            Box(
+                modifier = Modifier
+                    .size(10.dp)
+                    .clip(CircleShape)
+                    .background(NeoInk, CircleShape),
+            )
+        }
     }
 }
 
@@ -383,15 +700,20 @@ fun SawalRadioRow(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    val policy = SawalTheme.motionPolicy
+    val view = LocalView.current
     Row(
         modifier = modifier
             .fillMaxWidth()
             .sizeIn(minHeight = SawalSpacing.minTouchTarget)
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(enabled = enabled) {
+                SawalHaptics.tick(view, policy)
+                onClick()
+            }
             .padding(vertical = SawalSpacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RadioButton(
+        SawalRadioButton(
             selected = selected,
             onClick = null,
             enabled = enabled,
@@ -401,6 +723,7 @@ fun SawalRadioRow(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ConfirmDialog(
     title: String,
@@ -413,12 +736,10 @@ fun ConfirmDialog(
     isDestructive: Boolean = false,
     confirmEnabled: Boolean = true,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
+    SawalDialog(
+        title = title,
+        onDismiss = onDismiss,
         modifier = modifier,
-        shape = MaterialTheme.shapes.large,
-        title = { Text(text = title, style = MaterialTheme.typography.titleLarge) },
-        text = { Text(text = message, style = MaterialTheme.typography.bodyMedium) },
         confirmButton = {
             if (isDestructive) {
                 DestructiveButton(
@@ -437,9 +758,12 @@ fun ConfirmDialog(
         dismissButton = {
             TertiaryButton(text = cancelLabel, onClick = onDismiss)
         },
-    )
+    ) {
+        Text(text = message, style = MaterialTheme.typography.bodyMedium)
+    }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SawalDialog(
     title: String,
@@ -449,20 +773,39 @@ fun SawalDialog(
     dismissButton: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    AlertDialog(
+    val neo = SawalTheme.neo
+    val shape = MaterialTheme.shapes.large
+    BasicAlertDialog(
         onDismissRequest = onDismiss,
         modifier = modifier,
-        shape = MaterialTheme.shapes.large,
-        title = { Text(text = title, style = MaterialTheme.typography.titleLarge) },
-        text = {
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .hardShadow(offset = neo.shadowOffset, color = neo.hardShadow, shape = shape)
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.surface, shape)
+                .border(neo.borderWidth, neo.border, shape)
+                .padding(SawalSpacing.xl),
+            verticalArrangement = Arrangement.spacedBy(SawalSpacing.md),
+        ) {
+            Text(text = title, style = MaterialTheme.typography.titleLarge)
             Column(
                 verticalArrangement = Arrangement.spacedBy(SawalSpacing.sm),
                 content = content,
             )
-        },
-        confirmButton = confirmButton,
-        dismissButton = dismissButton,
-    )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(SawalSpacing.sm, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (dismissButton != null) {
+                    dismissButton()
+                }
+                confirmButton()
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -472,10 +815,22 @@ fun SawalBottomSheet(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val neo = SawalTheme.neo
+    val shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
-        modifier = modifier,
-        shape = MaterialTheme.shapes.extraLarge,
+        modifier = modifier.border(neo.borderWidth, neo.border, shape),
+        shape = shape,
+        containerColor = MaterialTheme.colorScheme.surface,
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(vertical = SawalSpacing.md)
+                    .size(width = 44.dp, height = 6.dp)
+                    .clip(CircleShape)
+                    .background(neo.border, CircleShape),
+            )
+        },
         content = content,
     )
 }
@@ -495,15 +850,9 @@ private fun SawalInputsPreview() {
                 modifier = Modifier.fillMaxWidth(),
             )
             OptionCard(
-                letter = "B",
-                text = "Queue",
+                letter = "A",
+                text = "It allocates memory on the heap at runtime.",
                 state = OptionCardState.SELECTED,
-                onClick = {},
-            )
-            OptionCard(
-                letter = "C",
-                text = "Stack",
-                state = OptionCardState.WRONG,
                 onClick = {},
             )
         }

@@ -39,5 +39,8 @@ D) चेन्नई
   - Marker on the option itself: `*`, `✓`, `(correct)`
   - Answer key section at the end (`Answer Key` followed by `1-B 2-C` or `1. B`, `2. A`)
 - **Explanations:** `Explanation:`, `Sol:`, `Solution:`, `Ans explanation:`, or `व्याख्या:`.
+- **Code snippets in questions:**
+  - Wrap multi-line code in triple backticks (` ``` `) on its own line before and after the code. Anything inside ` ``` ... ``` ` is kept verbatim and will never be split into options or questions.
+  - Wrap short inline code in single backticks (for example, `` `printf()` ``).
 - **Smart option locking:** Options containing `"All of the above"`, `"None of the above"`, `"Both A and B"` (or Hindi equivalents like `"उपरोक्त सभी"`, `"इनमें से कोई नहीं"`) automatically enable **Lock option order**.
 - **Limits per import:** Files up to 10 MB, pasted text up to 200,000 characters, PDF text up to 50 pages, scanned PDF / OCR fallback up to 10 pages, photos up to 6 images, and up to 200 questions per batch.

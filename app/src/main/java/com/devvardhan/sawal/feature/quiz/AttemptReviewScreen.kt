@@ -3,6 +3,7 @@ package com.devvardhan.sawal.feature.quiz
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,14 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,12 +26,19 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devvardhan.sawal.R
 import com.devvardhan.sawal.core.designsystem.EmptyState
+import com.devvardhan.sawal.core.designsystem.FormattedQuestionText
+import com.devvardhan.sawal.core.designsystem.OptionCard
+import com.devvardhan.sawal.core.designsystem.OptionCardState
 import com.devvardhan.sawal.core.designsystem.SawalCard
 import com.devvardhan.sawal.core.designsystem.SawalScaffold
+import com.devvardhan.sawal.core.designsystem.SawalSpacing
 import com.devvardhan.sawal.core.designsystem.SawalSwitchRow
 import com.devvardhan.sawal.core.designsystem.SawalTheme
 import com.devvardhan.sawal.core.designsystem.SawalTopBar
+import com.devvardhan.sawal.core.designsystem.StatusChip
+import com.devvardhan.sawal.core.designsystem.StatusChipKind
 import com.devvardhan.sawal.core.designsystem.UiStateContent
+import com.devvardhan.sawal.core.designsystem.motion.staggeredFadeUp
 import com.devvardhan.sawal.core.ui.UiState
 import com.devvardhan.sawal.domain.model.AttemptOption
 import com.devvardhan.sawal.domain.model.AttemptReviewHeader
@@ -120,8 +122,11 @@ fun AttemptReviewScreen(
                             .weight(1f),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        items(items = visible, key = { it.questionId }) { question ->
-                            ReviewQuestionCard(question = question)
+                        itemsIndexed(items = visible, key = { _, q -> q.questionId }) { idx, question ->
+                            ReviewQuestionCard(
+                                question = question,
+                                modifier = Modifier.staggeredFadeUp(idx),
+                            )
                         }
                         item {
                             Spacer(modifier = Modifier.height(16.dp))
@@ -134,7 +139,11 @@ fun AttemptReviewScreen(
 }
 
 @Composable
-private fun ReviewQuestionCard(question: ReviewQuestion) {
+private fun ReviewQuestionCard(
+    question: ReviewQuestion,
+    modifier: Modifier = Modifier,
+) {
+    val neo = SawalTheme.neo
     val isSkipped = question.selectedOptionIds.isEmpty()
     val statusLabel = stringResource(
         when {
@@ -143,151 +152,108 @@ private fun ReviewQuestionCard(question: ReviewQuestion) {
             else -> R.string.review_status_wrong
         },
     )
-    val badgeColor = when {
-        question.isCorrect -> MaterialTheme.colorScheme.primaryContainer
-        isSkipped -> MaterialTheme.colorScheme.secondaryContainer
-        else -> MaterialTheme.colorScheme.errorContainer
-    }
-    val badgeTextColor = when {
-        question.isCorrect -> MaterialTheme.colorScheme.onPrimaryContainer
-        isSkipped -> MaterialTheme.colorScheme.onSecondaryContainer
-        else -> MaterialTheme.colorScheme.onErrorContainer
+    val chipKind = when {
+        question.isCorrect -> StatusChipKind.SUCCESS
+        isSkipped -> StatusChipKind.WARNING
+        else -> StatusChipKind.ERROR
     }
 
     SawalCard(
-        modifier = Modifier.fillMaxWidth(),
-        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = modifier.fillMaxWidth(),
+        containerColor = MaterialTheme.colorScheme.surface,
     ) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Surface(
-                    color = badgeColor,
-                    shape = RoundedCornerShape(8.dp),
-                ) {
-                    Text(
-                        text = statusLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = badgeTextColor,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                    )
-                }
+                StatusChip(kind = chipKind, label = statusLabel)
                 if (question.removed) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.surface,
-                        shape = RoundedCornerShape(8.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.badge_question_removed),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                        )
-                    }
+                    StatusChip(
+                        kind = StatusChipKind.DRAFT,
+                        label = stringResource(R.string.badge_question_removed),
+                    )
                 }
             }
 
             if (question.imagePath != null) {
-                QuestionImageView(
-                    image = ImageSelection.Remote(question.imagePath),
-                    contentDescription = stringResource(R.string.cd_question_image_preview),
-                    maxHeight = 160.dp,
-                )
+                SawalCard(
+                    contentPadding = PaddingValues(SawalSpacing.xs),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    QuestionImageView(
+                        image = ImageSelection.Remote(question.imagePath),
+                        contentDescription = stringResource(R.string.cd_question_image_preview),
+                        maxHeight = 160.dp,
+                    )
+                }
             }
 
             if (!question.body.isNullOrBlank()) {
-                Text(
+                FormattedQuestionText(
                     text = question.body,
-                    style = MaterialTheme.typography.titleMedium,
+                    textStyle = MaterialTheme.typography.titleMedium,
                 )
             }
 
             question.options.forEachIndexed { idx, opt ->
                 val isCorrectOpt = opt.id in question.correctOptionIds
                 val isStudentChoice = opt.id in question.selectedOptionIds
-
-                val containerColor = when {
-                    isCorrectOpt -> MaterialTheme.colorScheme.primaryContainer
-                    isStudentChoice -> MaterialTheme.colorScheme.errorContainer
-                    else -> MaterialTheme.colorScheme.surface
+                val optState = when {
+                    isCorrectOpt -> OptionCardState.CORRECT
+                    isStudentChoice -> OptionCardState.WRONG
+                    else -> OptionCardState.NEUTRAL
                 }
-                val borderColor = when {
-                    isCorrectOpt -> MaterialTheme.colorScheme.primary
-                    isStudentChoice -> MaterialTheme.colorScheme.error
-                    else -> MaterialTheme.colorScheme.outlineVariant
+                val letter = ('A' + idx).toString()
+                val displayText = opt.body?.takeIf { it.isNotBlank() }
+                    ?: stringResource(R.string.option_image_only_fallback, letter)
+                val textColor = when (optState) {
+                    OptionCardState.CORRECT, OptionCardState.SELECTED -> neo.onLime
+                    OptionCardState.WRONG -> neo.onCoralSurface
+                    OptionCardState.NEUTRAL -> MaterialTheme.colorScheme.onSurface
                 }
 
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(8.dp),
-                    color = containerColor,
-                    border = BorderStroke(if (isCorrectOpt || isStudentChoice) 2.dp else 1.dp, borderColor),
-                ) {
-                    Column(modifier = Modifier.padding(10.dp)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            val letter = ('A' + idx).toString()
-                            Text(
-                                text = "$letter. ${
-                                    opt.body?.takeIf { it.isNotBlank() }
-                                        ?: stringResource(R.string.option_image_only_fallback, letter)
-                                }",
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.weight(1f),
-                            )
-                            if (isCorrectOpt) {
-                                Icon(
-                                    imageVector = Icons.Default.CheckCircle,
-                                    contentDescription = stringResource(R.string.badge_correct_answer),
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            } else if (isStudentChoice) {
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = stringResource(R.string.badge_your_answer),
-                                    tint = MaterialTheme.colorScheme.error,
-                                )
-                            }
-                        }
-                        if (isStudentChoice) {
-                            Text(
-                                text = stringResource(R.string.badge_your_answer),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (isCorrectOpt) {
-                                    MaterialTheme.colorScheme.onPrimaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onErrorContainer
-                                },
-                            )
-                        }
-                        if (opt.imagePath != null) {
-                            Spacer(modifier = Modifier.height(6.dp))
+                OptionCard(
+                    letter = letter,
+                    text = displayText,
+                    state = optState,
+                    onClick = {},
+                    enabled = false,
+                    badgeLabel = if (isStudentChoice) stringResource(R.string.badge_your_answer) else null,
+                    textContent = {
+                        FormattedQuestionText(
+                            text = displayText,
+                            textStyle = MaterialTheme.typography.bodyMedium,
+                            textColor = textColor,
+                        )
+                    },
+                    imageContent = if (opt.imagePath != null) {
+                        {
                             QuestionImageView(
                                 image = ImageSelection.Remote(opt.imagePath),
                                 contentDescription = stringResource(R.string.cd_option_image_preview, idx + 1),
                                 maxHeight = 110.dp,
                             )
                         }
-                    }
-                }
+                    } else {
+                        null
+                    },
+                )
             }
 
             if (!question.explanation.isNullOrBlank()) {
-                Surface(
-                    color = MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(8.dp),
+                SawalCard(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    border = BorderStroke(neo.borderWidth, neo.border),
+                    contentPadding = PaddingValues(SawalSpacing.md),
+                    shadowOffset = 2.dp,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
                         text = "${stringResource(R.string.label_explanation_heading)}: ${question.explanation}",
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(10.dp),
+                        style = MaterialTheme.typography.bodyMedium,
                     )
                 }
             }

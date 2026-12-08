@@ -4,12 +4,15 @@ import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -38,6 +41,8 @@ import com.devvardhan.sawal.core.designsystem.SawalTheme
 import com.devvardhan.sawal.core.designsystem.SawalTopBar
 import com.devvardhan.sawal.core.designsystem.SecondaryButton
 import com.devvardhan.sawal.core.designsystem.TertiaryButton
+import com.devvardhan.sawal.core.designsystem.motion.NeoConfettiBurst
+import com.devvardhan.sawal.core.designsystem.motion.rememberAnimatedScoreCounter
 import com.devvardhan.sawal.core.time.CountdownFormatter
 import com.devvardhan.sawal.core.util.ExportFileStore
 import com.devvardhan.sawal.core.util.PercentageRounding
@@ -178,12 +183,21 @@ fun LiveQuizResultScreen(
             SawalTopBar(title = stringResource(R.string.live_result_title))
         },
     ) { innerPadding ->
+        val neo = SawalTheme.neo
+        val percent = if (state.answersUnlocked) PercentageRounding.fromRatio(state.score, state.total) else 0
+        val animatedScore = rememberAnimatedScoreCounter(state.score)
+        val animatedPercent = rememberAnimatedScoreCounter(percent)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+        ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (state.quizTitle.isNotBlank()) {
                 Text(
@@ -192,15 +206,14 @@ fun LiveQuizResultScreen(
                 )
             }
 
-            Surface(
-                color = if (state.reason == LiveSubmitReason.AUTO_VIOLATIONS ||
+            SawalCard(
+                containerColor = if (state.reason == LiveSubmitReason.AUTO_VIOLATIONS ||
                     state.reason == LiveSubmitReason.FORFEITED
                 ) {
-                    MaterialTheme.colorScheme.errorContainer
+                    neo.coralSurface
                 } else {
-                    MaterialTheme.colorScheme.secondaryContainer
+                    neo.purple
                 },
-                shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
@@ -209,33 +222,31 @@ fun LiveQuizResultScreen(
                     color = if (state.reason == LiveSubmitReason.AUTO_VIOLATIONS ||
                         state.reason == LiveSubmitReason.FORFEITED
                     ) {
-                        MaterialTheme.colorScheme.onErrorContainer
+                        neo.onCoralSurface
                     } else {
-                        MaterialTheme.colorScheme.onSecondaryContainer
+                        neo.onPurple
                     },
-                    modifier = Modifier.padding(14.dp),
                 )
             }
 
             if (state.answersUnlocked) {
-                val percent = PercentageRounding.fromRatio(state.score, state.total)
                 SawalCard(
                     modifier = Modifier.fillMaxWidth(),
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    containerColor = neo.lime,
                 ) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(
-                            text = stringResource(R.string.result_score_format, state.score, state.total),
+                            text = stringResource(R.string.result_score_format, animatedScore, state.total),
                             style = MaterialTheme.typography.displaySmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            color = neo.onLime,
                         )
                         Text(
-                            text = stringResource(R.string.result_percentage_format, percent),
+                            text = stringResource(R.string.result_percentage_format, animatedPercent),
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            color = neo.onLime,
                         )
                     }
                 }
@@ -281,17 +292,19 @@ fun LiveQuizResultScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.height(4.dp))
 
             if (state.answersUnlocked) {
                 PrimaryButton(
                     text = stringResource(R.string.action_open_review),
                     onClick = onOpenReview,
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 state.shareCardInput?.let { shareInput ->
                     SecondaryButton(
                         text = stringResource(R.string.action_share_result),
                         onClick = { onShareResult(shareInput) },
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
@@ -300,6 +313,7 @@ fun LiveQuizResultScreen(
                 SecondaryButton(
                     text = stringResource(R.string.action_view_leaderboard),
                     onClick = onOpenLeaderboard,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
 
@@ -309,6 +323,8 @@ fun LiveQuizResultScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(modifier = Modifier.height(8.dp))
+        }
+            NeoConfettiBurst(trigger = state.answersUnlocked && percent >= 80)
         }
     }
 }

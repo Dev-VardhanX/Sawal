@@ -4,13 +4,17 @@ import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -39,6 +43,8 @@ import com.devvardhan.sawal.core.designsystem.SawalTheme
 import com.devvardhan.sawal.core.designsystem.SawalTopBar
 import com.devvardhan.sawal.core.designsystem.SecondaryButton
 import com.devvardhan.sawal.core.designsystem.UiStateContent
+import com.devvardhan.sawal.core.designsystem.motion.NeoConfettiBurst
+import com.devvardhan.sawal.core.designsystem.motion.rememberAnimatedScoreCounter
 import com.devvardhan.sawal.core.ui.UiState
 import com.devvardhan.sawal.core.util.ExportFileStore
 import com.devvardhan.sawal.domain.model.ShareCardInput
@@ -157,38 +163,43 @@ fun OpenQuizResultScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) { result ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Text(
-                    text = result.quizTitle,
-                    style = MaterialTheme.typography.headlineSmall,
-                )
-
-                SawalCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+            Box(modifier = Modifier.fillMaxSize()) {
+                val animatedScore = rememberAnimatedScoreCounter(result.score)
+                val animatedPct = rememberAnimatedScoreCounter(result.percentage)
+                val neo = SawalTheme.neo
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Column(
+                    Text(
+                        text = result.quizTitle,
+                        style = MaterialTheme.typography.headlineSmall,
+                    )
+
+                    SawalCard(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
+                        containerColor = neo.lime,
                     ) {
-                        Text(
-                            text = stringResource(R.string.result_score_format, result.score, result.total),
-                            style = MaterialTheme.typography.displaySmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = stringResource(R.string.result_percentage_format, result.percentage),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.result_score_format, animatedScore, result.total),
+                                style = MaterialTheme.typography.displaySmall,
+                                color = neo.onLime,
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = stringResource(R.string.result_percentage_format, animatedPct),
+                                style = MaterialTheme.typography.titleLarge,
+                                color = neo.onLime,
+                            )
+                        }
                     }
-                }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -211,17 +222,19 @@ fun OpenQuizResultScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.weight(1f))
+                Spacer(modifier = Modifier.height(4.dp))
 
                 PrimaryButton(
                     text = stringResource(R.string.action_review_mistakes),
                     onClick = onReviewMistakes,
+                    modifier = Modifier.fillMaxWidth(),
                 )
 
                 result.shareCardInput?.let { shareInput ->
                     SecondaryButton(
                         text = stringResource(R.string.action_share_result),
                         onClick = { onShareResult(shareInput) },
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
 
@@ -229,14 +242,18 @@ fun OpenQuizResultScreen(
                     SecondaryButton(
                         text = stringResource(R.string.action_retake_quiz),
                         onClick = onRetake,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
 
                 SecondaryButton(
                     text = stringResource(R.string.action_done),
                     onClick = onDone,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
+            NeoConfettiBurst(trigger = result.percentage >= 80)
+        }
         }
     }
 }
@@ -249,7 +266,8 @@ private fun BreakdownCard(
 ) {
     SawalCard(
         modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 12.dp),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -263,6 +281,7 @@ private fun BreakdownCard(
                 text = label,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
             )
         }
     }

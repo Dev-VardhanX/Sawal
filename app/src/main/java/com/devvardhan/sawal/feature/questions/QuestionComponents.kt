@@ -25,7 +25,12 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.devvardhan.sawal.BuildConfig
 import com.devvardhan.sawal.R
+import com.devvardhan.sawal.core.designsystem.FormattedQuestionText
+import com.devvardhan.sawal.core.designsystem.LetterBadge
 import com.devvardhan.sawal.core.designsystem.SawalCard
+import com.devvardhan.sawal.core.designsystem.SawalTheme
+import com.devvardhan.sawal.core.designsystem.StatusChip
+import com.devvardhan.sawal.core.designsystem.StatusChipKind
 import com.devvardhan.sawal.core.util.StorageUrlBuilder
 
 /**
@@ -91,17 +96,10 @@ fun QuestionStudentPreviewCard(
                     color = MaterialTheme.colorScheme.primary,
                 )
                 if (timeLimitSec != null) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        shape = RoundedCornerShape(12.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.question_time_limit_badge_format, timeLimitSec),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        )
-                    }
+                    StatusChip(
+                        kind = StatusChipKind.INFO,
+                        label = stringResource(R.string.question_time_limit_badge_format, timeLimitSec),
+                    )
                 }
             }
 
@@ -125,9 +123,9 @@ fun QuestionStudentPreviewCard(
                     }
                 }
                 if (cleanBody.isNotEmpty()) {
-                    Text(
+                    FormattedQuestionText(
                         text = cleanBody,
-                        style = MaterialTheme.typography.bodyLarge,
+                        textStyle = MaterialTheme.typography.bodyLarge,
                     )
                 }
             }
@@ -149,31 +147,19 @@ fun QuestionStudentPreviewCard(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                Surface(
-                                    modifier = Modifier.size(24.dp),
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = MaterialTheme.colorScheme.surfaceVariant,
-                                ) {
-                                    Row(
-                                        horizontalArrangement = Arrangement.Center,
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Text(
-                                            text = letter,
-                                            style = MaterialTheme.typography.labelMedium,
-                                        )
-                                    }
+                                LetterBadge(letter = letter, selected = false)
+                                val displayText = optText.ifEmpty {
+                                    stringResource(R.string.preview_placeholder_option, letter)
                                 }
-                                Text(
-                                    text = optText.ifEmpty {
-                                        stringResource(R.string.preview_placeholder_option, letter)
-                                    },
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = if (optText.isEmpty()) {
+                                FormattedQuestionText(
+                                    text = displayText,
+                                    textStyle = MaterialTheme.typography.bodyMedium,
+                                    textColor = if (optText.isEmpty()) {
                                         MaterialTheme.colorScheme.onSurfaceVariant
                                     } else {
                                         MaterialTheme.colorScheme.onSurface
                                     },
+                                    modifier = Modifier.weight(1f),
                                 )
                             }
                             if (option.image !is ImageSelection.None) {

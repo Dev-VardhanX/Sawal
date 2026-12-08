@@ -2,64 +2,134 @@ package com.devvardhan.sawal.core.designsystem
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
-// Seed brand palette: deep academic indigo (#3949AB) + warm amber (#F9A825) for Live only.
-val IndigoPrimary = Color(0xFF3949AB)
-val OnIndigoPrimary = Color(0xFFFFFFFF)
-val IndigoPrimaryContainer = Color(0xFFDDE1FF)
-val OnIndigoPrimaryContainer = Color(0xFF0A1658)
+// Sampled from docs/design-reference/quiz-style.png + WCAG AA (>=4.5:1 text, >=3:1 border) adjustments.
+val NeoLightBackground = Color(0xFFF9FBFC)
+val NeoLightSurface = Color(0xFFFFFFFF)
+val NeoLightSurfaceVariant = Color(0xFFEEF2F6)
+val NeoInk = Color(0xFF0A0A0C)
+val NeoLightMutedInk = Color(0xFF424752)
+val NeoLightBorder = Color(0xFF0A0A0C)
+val NeoLightShadow = Color(0xFF0A0A0C)
+val NeoLightDisabledFill = Color(0xFFE5E7EB)
+val NeoLightDisabledContent = Color(0xFF525866)
+val NeoLightDisabledBorder = Color(0xFF6B7280)
 
-val SlateSecondary = Color(0xFF475569)
-val OnSlateSecondary = Color(0xFFFFFFFF)
-val SlateSecondaryContainer = Color(0xFFE2E8F0)
-val OnSlateSecondaryContainer = Color(0xFF0F172A)
+val NeoDarkBackground = Color(0xFF0E0F13)
+val NeoDarkSurface = Color(0xFF1A1C23)
+val NeoDarkSurfaceVariant = Color(0xFF252833)
+val NeoDarkInk = Color(0xFFF4F5F7)
+val NeoDarkMutedInk = Color(0xFFC4C9D4)
+val NeoDarkBorder = Color(0xFFE6E8EE)
+val NeoDarkShadow = Color(0xFFD0D5E0)
+val NeoDarkDisabledFill = Color(0xFF232630)
+val NeoDarkDisabledContent = Color(0xFFA0A6B4)
+val NeoDarkDisabledBorder = Color(0xFF7E8699)
 
-val TealTertiary = Color(0xFF0F766E)
-val OnTealTertiary = Color(0xFFFFFFFF)
-val TealTertiaryContainer = Color(0xFFCCFBF1)
-val OnTealTertiaryContainer = Color(0xFF042F2E)
+// Core brand accents
+val NeoLime = Color(0xFFA3E635)
+val NeoOnLime = Color(0xFF0A0A0C)
 
-val LightBackground = Color(0xFFF8F9FC)
-val LightOnBackground = Color(0xFF161922)
-val LightSurface = Color(0xFFFFFFFF)
-val LightOnSurface = Color(0xFF161922)
-val LightSurfaceVariant = Color(0xFFE8ECF5)
-val LightOnSurfaceVariant = Color(0xFF44495A)
-val LightOutline = Color(0xFF73798C)
-val LightOutlineVariant = Color(0xFFD0D5E3)
-val LightError = Color(0xFFB3261E)
-val LightOnError = Color(0xFFFFFFFF)
-val LightErrorContainer = Color(0xFFF9DEDC)
-val LightOnErrorContainer = Color(0xFF410E0B)
+// Sampled purple (#A656F5) tuned to #8A3FFC so both white text (>=4.5:1) and black border (>=3.0:1) pass.
+val NeoPurple = Color(0xFF8A3FFC)
+val NeoOnPurple = Color(0xFFFFFFFF)
+val NeoPurpleSoft = Color(0xFFEADCF8)
+val NeoOnPurpleSoft = Color(0xFF240046)
 
-// True-dark palette with >= 4.5:1 text contrast.
-val DarkIndigoPrimary = Color(0xFFBAC3FF)
-val DarkOnIndigoPrimary = Color(0xFF15247A)
-val DarkIndigoPrimaryContainer = Color(0xFF23328E)
-val DarkOnIndigoPrimaryContainer = Color(0xFFDDE1FF)
+// Coral red for danger / wrong / urgent timer / LIVE badge.
+val NeoCoral = Color(0xFFD92D20)
+val NeoOnCoral = Color(0xFFFFFFFF)
+val NeoCoralSurface = Color(0xFFFF6B6B)
+val NeoOnCoralSurface = Color(0xFF0A0A0C)
+val NeoCoralContainerLight = Color(0xFFFEE4E2)
+val NeoOnCoralContainerLight = Color(0xFF55110B)
+val NeoCoralContainerDark = Color(0xFF5C1510)
+val NeoOnCoralContainerDark = Color(0xFFFFDAD6)
 
-val DarkSlateSecondary = Color(0xFFCBD5E1)
-val DarkOnSlateSecondary = Color(0xFF1E293B)
-val DarkSlateSecondaryContainer = Color(0xFF2D3748)
-val DarkOnSlateSecondaryContainer = Color(0xFFE2E8F0)
+val NeoAmber = Color(0xFFFBBF24)
+val NeoOnAmber = Color(0xFF0A0A0C)
+val NeoAmberContainerLight = Color(0xFFFEF3C7)
+val NeoOnAmberContainerLight = Color(0xFF451A03)
+val NeoAmberContainerDark = Color(0xFF523200)
+val NeoOnAmberContainerDark = Color(0xFFFEF3C7)
 
-val DarkTealTertiary = Color(0xFF5EEAD4)
-val DarkOnTealTertiary = Color(0xFF003733)
-val DarkTealTertiaryContainer = Color(0xFF134E4A)
-val DarkOnTealTertiaryContainer = Color(0xFFCCFBF1)
+val NeoCodeBackground = Color(0xFF0B0B0D)
+val NeoCodeText = Color(0xFFF8FAFC)
+val NeoCodeKeyword = Color(0xFFA3E635)
+val NeoCodeString = Color(0xFFFBBF24)
+val NeoCodeType = Color(0xFFC084FC)
+val NeoCodeComment = Color(0xFF94A3B8)
 
-val DarkBackground = Color(0xFF0B0D12)
-val DarkOnBackground = Color(0xFFECEEF5)
-val DarkSurface = Color(0xFF141821)
-val DarkOnSurface = Color(0xFFECEEF5)
-val DarkSurfaceVariant = Color(0xFF232836)
-val DarkOnSurfaceVariant = Color(0xFFC2C7D6)
-val DarkOutline = Color(0xFF8B91A3)
-val DarkOutlineVariant = Color(0xFF2E3446)
-val DarkError = Color(0xFFFFB4AB)
-val DarkOnError = Color(0xFF690005)
-val DarkErrorContainer = Color(0xFF93000A)
-val DarkOnErrorContainer = Color(0xFFFFDAD6)
+@Immutable
+data class SawalNeoTokens(
+    val border: Color,
+    val hardShadow: Color,
+    val disabledBorder: Color,
+    val disabledFill: Color,
+    val disabledContent: Color,
+    val lime: Color,
+    val onLime: Color,
+    val purple: Color,
+    val onPurple: Color,
+    val coral: Color,
+    val onCoral: Color,
+    val coralSurface: Color,
+    val onCoralSurface: Color,
+    val amber: Color,
+    val onAmber: Color,
+    val primaryButtonFill: Color,
+    val primaryButtonContent: Color,
+    val codeBackground: Color,
+    val codeText: Color,
+    val borderWidth: Dp = 2.5.dp,
+    val shadowOffset: Dp = 4.dp,
+)
+
+val LightNeoTokens = SawalNeoTokens(
+    border = NeoLightBorder,
+    hardShadow = NeoLightShadow,
+    disabledBorder = NeoLightDisabledBorder,
+    disabledFill = NeoLightDisabledFill,
+    disabledContent = NeoLightDisabledContent,
+    lime = NeoLime,
+    onLime = NeoOnLime,
+    purple = NeoPurple,
+    onPurple = NeoOnPurple,
+    coral = NeoCoral,
+    onCoral = NeoOnCoral,
+    coralSurface = NeoCoralSurface,
+    onCoralSurface = NeoOnCoralSurface,
+    amber = NeoAmber,
+    onAmber = NeoOnAmber,
+    primaryButtonFill = NeoInk,
+    primaryButtonContent = Color.White,
+    codeBackground = NeoCodeBackground,
+    codeText = NeoCodeText,
+)
+
+val DarkNeoTokens = SawalNeoTokens(
+    border = NeoDarkBorder,
+    hardShadow = NeoDarkShadow,
+    disabledBorder = NeoDarkDisabledBorder,
+    disabledFill = NeoDarkDisabledFill,
+    disabledContent = NeoDarkDisabledContent,
+    lime = NeoLime,
+    onLime = NeoOnLime,
+    purple = NeoPurple,
+    onPurple = NeoOnPurple,
+    coral = NeoCoral,
+    onCoral = NeoOnCoral,
+    coralSurface = NeoCoralSurface,
+    onCoralSurface = NeoOnCoralSurface,
+    amber = NeoAmber,
+    onAmber = NeoOnAmber,
+    primaryButtonFill = NeoInk,
+    primaryButtonContent = Color.White,
+    codeBackground = NeoCodeBackground,
+    codeText = NeoCodeText,
+)
 
 @Immutable
 data class SawalSemanticColors(
@@ -82,39 +152,39 @@ data class SawalSemanticColors(
 )
 
 val LightSemanticColors = SawalSemanticColors(
-    live = Color(0xFFF9A825),
-    onLive = Color(0xFF1F1600),
-    liveContainer = Color(0xFFFFF3CC),
-    onLiveContainer = Color(0xFF3E2900),
-    success = Color(0xFF1B7A3D),
-    onSuccess = Color(0xFFFFFFFF),
-    successContainer = Color(0xFFD8F5E1),
-    onSuccessContainer = Color(0xFF072B13),
-    warning = Color(0xFFB45309),
-    onWarning = Color(0xFFFFFFFF),
-    warningContainer = Color(0xFFFEF3C7),
-    onWarningContainer = Color(0xFF451A03),
-    error = LightError,
-    onError = LightOnError,
-    errorContainer = LightErrorContainer,
-    onErrorContainer = LightOnErrorContainer,
+    live = NeoCoral,
+    onLive = NeoOnCoral,
+    liveContainer = NeoCoralContainerLight,
+    onLiveContainer = NeoOnCoralContainerLight,
+    success = NeoLime,
+    onSuccess = NeoOnLime,
+    successContainer = NeoLime,
+    onSuccessContainer = NeoOnLime,
+    warning = NeoAmber,
+    onWarning = NeoOnAmber,
+    warningContainer = NeoAmberContainerLight,
+    onWarningContainer = NeoOnAmberContainerLight,
+    error = NeoCoral,
+    onError = NeoOnCoral,
+    errorContainer = NeoCoralContainerLight,
+    onErrorContainer = NeoOnCoralContainerLight,
 )
 
 val DarkSemanticColors = SawalSemanticColors(
-    live = Color(0xFFF9A825),
-    onLive = Color(0xFF1F1600),
-    liveContainer = Color(0xFF4D3400),
-    onLiveContainer = Color(0xFFFFE082),
-    success = Color(0xFF7AD896),
-    onSuccess = Color(0xFF003919),
-    successContainer = Color(0xFF0E5128),
-    onSuccessContainer = Color(0xFFD8F5E1),
-    warning = Color(0xFFFBBF24),
-    onWarning = Color(0xFF3A2000),
-    warningContainer = Color(0xFF5C3300),
-    onWarningContainer = Color(0xFFFEF3C7),
-    error = DarkError,
-    onError = DarkOnError,
-    errorContainer = DarkErrorContainer,
-    onErrorContainer = DarkOnErrorContainer,
+    live = NeoCoral,
+    onLive = NeoOnCoral,
+    liveContainer = NeoCoralContainerDark,
+    onLiveContainer = NeoOnCoralContainerDark,
+    success = NeoLime,
+    onSuccess = NeoOnLime,
+    successContainer = NeoLime,
+    onSuccessContainer = NeoOnLime,
+    warning = NeoAmber,
+    onWarning = NeoOnAmber,
+    warningContainer = NeoAmberContainerDark,
+    onWarningContainer = NeoOnAmberContainerDark,
+    error = NeoCoral,
+    onError = NeoOnCoral,
+    errorContainer = NeoCoralContainerDark,
+    onErrorContainer = NeoOnCoralContainerDark,
 )

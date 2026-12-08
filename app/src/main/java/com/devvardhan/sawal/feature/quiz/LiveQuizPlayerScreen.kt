@@ -7,8 +7,10 @@ import android.view.ViewTreeObserver
 import android.view.Window
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,11 +18,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -43,13 +42,15 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devvardhan.sawal.R
 import com.devvardhan.sawal.core.designsystem.ConfirmDialog
+import com.devvardhan.sawal.core.designsystem.FormattedQuestionText
 import com.devvardhan.sawal.core.designsystem.OptionCard
 import com.devvardhan.sawal.core.designsystem.OptionCardState
-import com.devvardhan.sawal.core.designsystem.PrimaryButton
+import com.devvardhan.sawal.core.designsystem.SawalCard
 import com.devvardhan.sawal.core.designsystem.SawalScaffold
+import com.devvardhan.sawal.core.designsystem.SawalSpacing
 import com.devvardhan.sawal.core.designsystem.SawalTheme
-import com.devvardhan.sawal.core.designsystem.SawalTopBar
-import com.devvardhan.sawal.core.designsystem.SecondaryButton
+import com.devvardhan.sawal.core.designsystem.StatusChip
+import com.devvardhan.sawal.core.designsystem.StatusChipKind
 import com.devvardhan.sawal.core.designsystem.TertiaryButton
 import com.devvardhan.sawal.core.designsystem.UiStateContent
 import com.devvardhan.sawal.core.time.CountdownFormatter
@@ -178,6 +179,7 @@ fun LiveQuizPlayerRouteScreen(
         onNextOrSkip = viewModel::onNextOrSkip,
         onSubmit = viewModel::onSubmit,
         onDismissWarning = viewModel::onDismissWarning,
+        onRequestLeave = viewModel::onRequestLeave,
         onDismissLeaveDialog = viewModel::onDismissLeaveDialog,
         onConfirmLeaveAndForfeit = viewModel::onConfirmLeaveAndForfeit,
         modifier = modifier,
@@ -193,79 +195,86 @@ fun LiveQuizPlayerScreen(
     onNextOrSkip: () -> Unit,
     onSubmit: () -> Unit,
     onDismissWarning: () -> Unit,
+    onRequestLeave: () -> Unit = {},
     onDismissLeaveDialog: () -> Unit,
     onConfirmLeaveAndForfeit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val contentModel = (state.contentState as? UiState.Content)?.data
+    val busy = state.isAdvancing || state.isSubmitting
+    val primaryRemainingMs = contentModel?.questionRemainingMs ?: contentModel?.totalRemainingMs
+    val timerText = primaryRemainingMs?.let { CountdownFormatter.formatCountdownMillis(it) }
+    val timerUrgent = primaryRemainingMs != null && primaryRemainingMs <= 10_000L
 
     SawalScaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            SawalTopBar(
-                title = if (contentModel != null) {
-                    stringResource(
-                        R.string.player_progress_format,
-                        contentModel.currentIndex + 1,
-                        contentModel.questions.size,
-                    )
-                } else {
-                    stringResource(R.string.label_quiz_kind_live)
-                },
-                extraActions = {
-                    if (contentModel != null) {
-                        Text(
-                            text = stringResource(
-                                R.string.live_player_violations_format,
-                                contentModel.violations,
-                                contentModel.maxViolations,
-                            ),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (contentModel.violations > 0) {
-                                MaterialTheme.colorScheme.error
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            modifier = Modifier.padding(end = 12.dp),
-                        )
-                    }
-                },
+            QuizPlayerTopBar(
+                onLeaveClick = onRequestLeave,
+                leaveEnabled = !state.isSubmitting,
+                currentIndex = contentModel?.currentIndex,
+                totalQuestions = contentModel?.questions?.size,
+                timerText = timerText,
+                timerUrgent = timerUrgent,
             )
         },
+        bottomBar = {
+            if (contentModel != null && contentModel.questions.isNotEmpty()) {
+                val primaryText = if (contentModel.isLastQuestion) {
+                    stringResource(R.string.action_finish_quiz)
+                } else {
+                    stringResource(R.string.action_next_question)
+                }
+                QuizPlayerBottomBar(
+                    currentIndex = contentModel.currentIndex,
+                    totalQuestions = contentModel.questions.size,
+                    showSkip = !contentModel.isLastQuestion,
+                    skipEnabled = !busy,
+                    onSkip = onNextOrSkip,
+                    primaryText = primaryText,
+                    primaryEnabled = !busy,
+                    primaryShowArrow = true,
+                    onPrimary = if (contentModel.isLastQuestion) onSubmit else onNextOrSkip,
+                )
+            }
+        },
     ) { innerPadding ->
+        val neo = SawalTheme.neo
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            if (state.isAdvancing || state.isSubmitting) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            }
-
             if (state.isReconnecting) {
-                Surface(
-                    color = MaterialTheme.colorScheme.tertiaryContainer,
-                    modifier = Modifier.fillMaxWidth(),
+                SawalCard(
+                    containerColor = neo.amber,
+                    border = BorderStroke(neo.borderWidth, neo.border),
+                    contentPadding = PaddingValues(horizontal = SawalSpacing.lg, vertical = SawalSpacing.sm),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = SawalSpacing.screenMargin, vertical = SawalSpacing.xs),
                 ) {
                     Text(
                         text = stringResource(R.string.live_player_reconnecting),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                        color = neo.onAmber,
                     )
                 }
             }
 
             if (state.timeIsUpBanner) {
-                Surface(
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    modifier = Modifier.fillMaxWidth(),
+                SawalCard(
+                    containerColor = neo.coralSurface,
+                    border = BorderStroke(neo.borderWidth, neo.border),
+                    contentPadding = PaddingValues(horizontal = SawalSpacing.lg, vertical = SawalSpacing.sm),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = SawalSpacing.screenMargin, vertical = SawalSpacing.xs),
                 ) {
                     Text(
                         text = stringResource(R.string.live_player_time_is_up),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                        color = neo.onCoralSurface,
                     )
                 }
             }
@@ -273,21 +282,23 @@ fun LiveQuizPlayerScreen(
             val warnViol = state.warningBannerViolations
             val warnMax = state.warningBannerMax
             if (warnViol != null && warnMax != null) {
-                Surface(
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    modifier = Modifier.fillMaxWidth(),
+                SawalCard(
+                    containerColor = neo.coralSurface,
+                    border = BorderStroke(neo.borderWidth, neo.border),
+                    contentPadding = PaddingValues(horizontal = SawalSpacing.lg, vertical = SawalSpacing.xs),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = SawalSpacing.screenMargin, vertical = SawalSpacing.xs),
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
                             text = stringResource(R.string.live_player_warning_format, warnViol, warnMax),
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            color = neo.onCoralSurface,
                             modifier = Modifier.weight(1f),
                         )
                         TertiaryButton(
@@ -305,106 +316,93 @@ fun LiveQuizPlayerScreen(
                     .fillMaxWidth()
                     .weight(1f),
             ) { model ->
-                val question = model.currentQuestion ?: return@UiStateContent
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                QuestionTransitionContainer(
+                    targetState = model.currentIndex,
+                    modifier = Modifier.fillMaxSize(),
                 ) {
-                    // Timer bar
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    val question = model.currentQuestion ?: return@QuestionTransitionContainer
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(SawalSpacing.screenMargin),
+                        verticalArrangement = Arrangement.spacedBy(SawalSpacing.md),
                     ) {
-                        model.questionRemainingMs?.let { qRem ->
-                            TimerChip(
-                                text = stringResource(
-                                    R.string.live_player_question_timer_format,
-                                    CountdownFormatter.formatCountdownMillis(qRem),
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            StatusChip(
+                                kind = StatusChipKind.LIVE_NOW,
+                                label = stringResource(R.string.label_live_badge),
+                            )
+                            StatusChip(
+                                kind = if (model.violations > 0) StatusChipKind.WARNING else StatusChipKind.DRAFT,
+                                label = stringResource(
+                                    R.string.live_player_violations_format,
+                                    model.violations,
+                                    model.maxViolations,
                                 ),
-                                urgent = qRem <= 5_000L,
-                                modifier = Modifier.weight(1f),
                             )
                         }
-                        model.totalRemainingMs?.let { tRem ->
-                            TimerChip(
+
+                        if (model.questionRemainingMs != null && model.totalRemainingMs != null) {
+                            Text(
                                 text = stringResource(
                                     R.string.live_player_total_timer_format,
-                                    CountdownFormatter.formatCountdownMillis(tRem),
+                                    CountdownFormatter.formatCountdownMillis(model.totalRemainingMs),
                                 ),
-                                urgent = tRem <= 30_000L,
-                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                    }
 
-                    if (state.actionError != null) {
-                        InlineErrorCard(
-                            message = state.actionError.asString(),
-                            isNoInternet = state.actionNoInternet,
-                            onRetry = onRetryAction,
-                        )
-                    }
+                        if (state.actionError != null) {
+                            InlineErrorCard(
+                                message = state.actionError.asString(),
+                                isNoInternet = state.actionNoInternet,
+                                onRetry = onRetryAction,
+                            )
+                        }
 
-                    if (question.imagePath != null) {
-                        QuestionImageView(
-                            image = ImageSelection.Remote(question.imagePath),
-                            contentDescription = stringResource(R.string.cd_question_image_preview),
-                            maxHeight = 200.dp,
-                        )
-                    }
+                        if (!question.body.isNullOrBlank()) {
+                            FormattedQuestionText(
+                                text = question.body,
+                                textStyle = MaterialTheme.typography.titleLarge,
+                            )
+                        }
 
-                    if (!question.body.isNullOrBlank()) {
+                        if (question.imagePath != null) {
+                            SawalCard(
+                                contentPadding = PaddingValues(SawalSpacing.sm),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                QuestionImageView(
+                                    image = ImageSelection.Remote(question.imagePath),
+                                    contentDescription = stringResource(R.string.cd_question_image_preview),
+                                    maxHeight = 200.dp,
+                                )
+                            }
+                        }
+
                         Text(
-                            text = question.body,
-                            style = MaterialTheme.typography.titleLarge,
+                            text = stringResource(R.string.live_player_auto_save_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                    }
 
-                    Text(
-                        text = stringResource(R.string.live_player_auto_save_note),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-
-                    question.options.forEachIndexed { idx, opt ->
-                        LivePlayerOptionCard(
-                            index = idx,
-                            option = opt,
-                            selected = model.selectedOptionId == opt.id,
-                            enabled = !state.isAdvancing && !state.isSubmitting,
-                            onClick = { onSelectOption(opt.id) },
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    val busy = state.isAdvancing || state.isSubmitting
-                    if (!model.isLastQuestion) {
-                        if (model.selectedOptionId != null) {
-                            PrimaryButton(
-                                text = stringResource(R.string.action_next_question),
-                                onClick = onNextOrSkip,
-                                modifier = Modifier.fillMaxWidth(),
+                        question.options.forEachIndexed { idx, opt ->
+                            LivePlayerOptionCard(
+                                index = idx,
+                                option = opt,
+                                selected = model.selectedOptionId == opt.id,
                                 enabled = !busy,
-                            )
-                        } else {
-                            SecondaryButton(
-                                text = stringResource(R.string.action_skip_question),
-                                onClick = onNextOrSkip,
-                                modifier = Modifier.fillMaxWidth(),
-                                enabled = !busy,
+                                onClick = { onSelectOption(opt.id) },
                             )
                         }
-                    } else {
-                        PrimaryButton(
-                            text = stringResource(R.string.action_finish_quiz),
-                            onClick = onSubmit,
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = !busy,
-                        )
+
+                        Spacer(modifier = Modifier.height(SawalSpacing.sm))
                     }
                 }
             }
@@ -426,34 +424,6 @@ fun LiveQuizPlayerScreen(
 }
 
 @Composable
-private fun TimerChip(
-    text: String,
-    urgent: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        color = if (urgent) {
-            MaterialTheme.colorScheme.errorContainer
-        } else {
-            MaterialTheme.colorScheme.secondaryContainer
-        },
-        shape = RoundedCornerShape(10.dp),
-        modifier = modifier,
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (urgent) {
-                MaterialTheme.colorScheme.onErrorContainer
-            } else {
-                MaterialTheme.colorScheme.onSecondaryContainer
-            },
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-        )
-    }
-}
-
-@Composable
 private fun LivePlayerOptionCard(
     index: Int,
     option: AttemptOption,
@@ -461,13 +431,25 @@ private fun LivePlayerOptionCard(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
+    val neo = SawalTheme.neo
     val letter = ('A' + index).toString()
+    val displayText = option.body?.takeIf { it.isNotBlank() }
+    val textColor = if (selected) neo.onLime else MaterialTheme.colorScheme.onSurface
     OptionCard(
         letter = letter,
-        text = option.body?.takeIf { it.isNotBlank() },
+        text = displayText,
         state = if (selected) OptionCardState.SELECTED else OptionCardState.NEUTRAL,
         onClick = onClick,
         enabled = enabled,
+        textContent = displayText?.let { body ->
+            {
+                FormattedQuestionText(
+                    text = body,
+                    textStyle = MaterialTheme.typography.bodyLarge,
+                    textColor = textColor,
+                )
+            }
+        },
         imageContent = if (option.imagePath != null) {
             {
                 QuestionImageView(

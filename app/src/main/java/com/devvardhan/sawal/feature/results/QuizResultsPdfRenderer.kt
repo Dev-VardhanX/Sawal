@@ -88,17 +88,33 @@ object QuizResultsPdfRenderer {
                 for (el in pagePlan.elements) {
                     when (el) {
                         is QuizResultsPdfLayout.PdfElement.TitleBlock -> {
-                            canvas.drawText(el.quizTitle, QuizResultsPdfLayout.MARGIN_LEFT_PT, el.yPt + 16f, titlePaint)
-                            if (el.subtitle.isNotBlank()) {
-                                canvas.drawText(el.subtitle, QuizResultsPdfLayout.MARGIN_LEFT_PT, el.yPt + 36f, subPaint)
+                            val accentPaint = Paint().apply {
+                                color = Color.rgb(163, 230, 53)
+                                style = Paint.Style.FILL
                             }
-                            canvas.drawText(el.attemptsLine, QuizResultsPdfLayout.MARGIN_LEFT_PT, el.yPt + 54f, subPaint)
+                            canvas.drawRect(
+                                QuizResultsPdfLayout.MARGIN_LEFT_PT,
+                                el.yPt - 4f,
+                                QuizResultsPdfLayout.MARGIN_LEFT_PT + 6f,
+                                el.yPt + 58f,
+                                accentPaint,
+                            )
+                            val textX = QuizResultsPdfLayout.MARGIN_LEFT_PT + 14f
+                            canvas.drawText("Sawal.  ${el.quizTitle}", textX, el.yPt + 16f, titlePaint)
+                            if (el.subtitle.isNotBlank()) {
+                                canvas.drawText(el.subtitle, textX, el.yPt + 36f, subPaint)
+                            }
+                            canvas.drawText(el.attemptsLine, textX, el.yPt + 54f, subPaint)
+                            val bandBorderPaint = Paint().apply {
+                                color = Color.BLACK
+                                strokeWidth = 1.6f
+                            }
                             canvas.drawLine(
                                 QuizResultsPdfLayout.MARGIN_LEFT_PT,
                                 el.yPt + 66f,
                                 QuizResultsPdfLayout.MARGIN_RIGHT_PT,
                                 el.yPt + 66f,
-                                linePaint,
+                                bandBorderPaint,
                             )
                         }
                         is QuizResultsPdfLayout.PdfElement.SectionHeading -> {

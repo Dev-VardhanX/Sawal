@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devvardhan.sawal.R
 import com.devvardhan.sawal.core.designsystem.EmptyState
 import com.devvardhan.sawal.core.designsystem.SawalCard
+import com.devvardhan.sawal.core.designsystem.SawalPullToRefreshBox
 import com.devvardhan.sawal.core.designsystem.SawalScaffold
 import com.devvardhan.sawal.core.designsystem.SawalSpacing
 import com.devvardhan.sawal.core.designsystem.SawalTopBar
@@ -109,26 +110,29 @@ fun StudentHomeScreen(
                 )
             }
 
-            if (state.contentState is UiState.Empty) {
-                EmptyState(
-                    title = stringResource(R.string.student_home_empty_title),
-                    message = stringResource(R.string.student_home_empty_message),
-                    actionLabel = stringResource(R.string.student_home_browse_subjects),
-                    onAction = onBrowseClick,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                )
-            } else {
-                UiStateContent(
-                    state = state.contentState,
-                    onRetry = viewModel::refresh,
-                    emptyTitle = stringResource(R.string.student_home_empty_title),
-                    emptyMessage = stringResource(R.string.student_home_empty_message),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                ) { model ->
+            SawalPullToRefreshBox(
+                isRefreshing = state.isRefreshing,
+                onRefresh = viewModel::refresh,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+            ) {
+                if (state.contentState is UiState.Empty) {
+                    EmptyState(
+                        title = stringResource(R.string.student_home_empty_title),
+                        message = stringResource(R.string.student_home_empty_message),
+                        actionLabel = stringResource(R.string.student_home_browse_subjects),
+                        onAction = onBrowseClick,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    UiStateContent(
+                        state = state.contentState,
+                        onRetry = viewModel::refresh,
+                        emptyTitle = stringResource(R.string.student_home_empty_title),
+                        emptyMessage = stringResource(R.string.student_home_empty_message),
+                        modifier = Modifier.fillMaxSize(),
+                    ) { model ->
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
@@ -207,6 +211,7 @@ fun StudentHomeScreen(
                 }
             }
             }
+        }
         }
     }
 }

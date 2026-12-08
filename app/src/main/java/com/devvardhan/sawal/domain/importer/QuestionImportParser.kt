@@ -356,6 +356,7 @@ object QuestionImportParser {
         val syntheticQuestionNum: Int? = null,
         val isSyntheticOption: Boolean = false,
         val syntheticOptionIndex: Int? = null,
+        val isInCodeFence: Boolean = false,
         val sourceLine: String = text,
     )
 
@@ -397,6 +398,26 @@ object QuestionImportParser {
         while (i < bodyLines.size) {
             val line = bodyLines[i]
             val text = line.text
+
+            // 0. Lines inside triple-backtick code fences are kept verbatim in question body.
+            if (line.isInCodeFence) {
+                if (current == null) {
+                    current = OpenQuestion(
+                        questionNumber = null,
+                        bodyLines = mutableListOf(text),
+                        rawSourceLines = mutableListOf(line.sourceLine),
+                    )
+                } else {
+                    current.rawSourceLines += line.sourceLine
+                    if (current.inExplanation) {
+                        current.explanationLines += text
+                    } else if (!current.hasInlineAnswerLine && current.options.isEmpty()) {
+                        current.bodyLines += text
+                    }
+                }
+                i++
+                continue
+            }
 
             // 1. Word synthetic level-0 auto-numbered question
             if (line.isSyntheticQuestion) {
@@ -638,13 +659,14 @@ object QuestionImportParser {
         val questionCounterByList = HashMap<String, Int>()
         val optionCounterByList = HashMap<String, Int>()
 
+        var inFence = false
         for (p in paragraphs) {
             val cleanedFull = normalizeUnicodeAndWhitespace(p.text)
             if (cleanedFull.isEmpty()) continue
 
-            // Handle Word auto-numbered lists where Word omitted visible labels.
+            // Handle Word auto-numbered lists where Word omitted visible labels (outside code fences).
             val lid = p.listId
-            if (lid != null && p.listLevel == 0 && matchExplicitQuestionHeader(cleanedFull) == null &&
+            if (!inFence && lid != null && p.listLevel == 0 && matchExplicitQuestionHeader(cleanedFull) == null &&
                 PLAIN_NUMBERED_REGEX.matchEntire(cleanedFull) == null
             ) {
                 val qNum = (questionCounterByList[lid] ?: 0) + 1
@@ -659,10 +681,10 @@ object QuestionImportParser {
                 )
                 continue
             }
-            if (lid != null && p.listLevel == 0) {
+            if (!inFence && lid != null && p.listLevel == 0) {
                 optionCounterByList[lid] = 0
             }
-            if (lid != null && p.listLevel != null && p.listLevel >= 1 && matchOptionLine(cleanedFull) == null &&
+            if (!inFence && lid != null && p.listLevel != null && p.listLevel >= 1 && matchOptionLine(cleanedFull) == null &&
                 PLAIN_NUMBERED_REGEX.matchEntire(cleanedFull) == null
             ) {
                 val optIdx = optionCounterByList[lid] ?: 0
@@ -679,8 +701,31 @@ object QuestionImportParser {
 
             // Split embedded newlines inside a single paragraph, plus inline options on one line.
             val rawSubLines = cleanedFull.split('\n')
-            for ((subIdx, rawSub) in rawSubLines.withIndex()) {
-                val line = rawSub.trim()
+            for ((_, rawSub) in rawSubLines.withIndex()) {
+                val trimmed = rawSub.trim()
+                if (trimmed.startsWith("```")) {
+                    val isSingleLineFence = trimmed.length > 3 && trimmed.endsWith("```")
+                    result += NormalizedLine(
+                        text = trimmed,
+                        runs = listOf(InlineRun(trimmed)),
+                        isInCodeFence = true,
+                        sourceLine = rawSub,
+                    )
+                    if (!isSingleLineFence) {
+                        inFence = !inFence
+                    }
+                    continue
+                }
+                if (inFence) {
+                    result += NormalizedLine(
+                        text = rawSub.trimEnd(),
+                        runs = listOf(InlineRun(rawSub.trimEnd())),
+                        isInCodeFence = true,
+                        sourceLine = rawSub,
+                    )
+                    continue
+                }
+                val line = trimmed
                 if (line.isEmpty()) continue
                 val lineRuns = if (rawSubLines.size == 1) p.runs else listOf(InlineRun(line))
                 val splitPieces = splitInlineQuestionOptionsAndAnswer(line)
@@ -830,6 +875,7 @@ object QuestionImportParser {
         var idx = lines.lastIndex
         var keyLineCount = 0
         while (idx >= 0) {
+            if (lines[idx].isInCodeFence) break
             val tmp = HashMap<Int, AnswerKeyEntry>()
             val consumed = parseAnswerKeyLine(lines[idx].text, tmp)
             if (consumed && tmp.isNotEmpty()) {

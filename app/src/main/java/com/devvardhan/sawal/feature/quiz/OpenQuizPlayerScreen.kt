@@ -1,19 +1,22 @@
 package com.devvardhan.sawal.feature.quiz
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,16 +29,18 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devvardhan.sawal.R
 import com.devvardhan.sawal.core.designsystem.ConfirmDialog
+import com.devvardhan.sawal.core.designsystem.FormattedQuestionText
 import com.devvardhan.sawal.core.designsystem.OptionCard
 import com.devvardhan.sawal.core.designsystem.OptionCardState
-import com.devvardhan.sawal.core.designsystem.PrimaryButton
+import com.devvardhan.sawal.core.designsystem.SawalCard
 import com.devvardhan.sawal.core.designsystem.SawalScaffold
+import com.devvardhan.sawal.core.designsystem.SawalSpacing
 import com.devvardhan.sawal.core.designsystem.SawalTheme
-import com.devvardhan.sawal.core.designsystem.SawalTopBar
-import com.devvardhan.sawal.core.designsystem.SecondaryButton
+import com.devvardhan.sawal.core.designsystem.StatusChip
+import com.devvardhan.sawal.core.designsystem.StatusChipKind
 import com.devvardhan.sawal.core.designsystem.UiStateContent
+import com.devvardhan.sawal.core.designsystem.motion.MotionTokens
 import com.devvardhan.sawal.core.ui.UiState
-import com.devvardhan.sawal.core.ui.UiStateContent
 import com.devvardhan.sawal.domain.model.AttemptOption
 import com.devvardhan.sawal.domain.model.AttemptQuestion
 import com.devvardhan.sawal.domain.model.CheckAnswerResult
@@ -105,54 +110,93 @@ fun OpenQuizPlayerScreen(
     modifier: Modifier = Modifier,
 ) {
     val content = (state.contentState as? UiState.Content)?.data
+    val busy = state.isCheckingOrSaving || state.isSubmitting
 
     SawalScaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            SawalTopBar(
-                title = if (content != null) {
-                    stringResource(
-                        R.string.player_progress_format,
-                        content.currentIndex + 1,
-                        content.questions.size,
-                    )
-                } else {
-                    stringResource(R.string.label_quiz_kind_open)
-                },
-                onBack = { if (!state.isSubmitting) onBackClick() },
+            QuizPlayerTopBar(
+                onLeaveClick = onBackClick,
+                leaveEnabled = !state.isSubmitting,
+                currentIndex = content?.currentIndex,
+                totalQuestions = content?.questions?.size,
+                timerText = null,
             )
         },
+        bottomBar = {
+            if (content != null && content.questions.isNotEmpty()) {
+                val primaryText: String
+                val primaryShowArrow: Boolean
+                val onPrimary: () -> Unit
+                val showSkip: Boolean
+
+                if (!content.isCurrentLocked) {
+                    if (content.showCheckPrimaryButton) {
+                        primaryText = stringResource(R.string.action_check_answer)
+                        primaryShowArrow = false
+                        onPrimary = onCheckAnswer
+                        showSkip = !content.isLastQuestion
+                    } else if (content.isLastQuestion) {
+                        primaryText = stringResource(R.string.action_finish_quiz)
+                        primaryShowArrow = true
+                        onPrimary = onFinish
+                        showSkip = false
+                    } else {
+                        primaryText = stringResource(R.string.action_next_question)
+                        primaryShowArrow = true
+                        onPrimary = onNextOrSkip
+                        showSkip = true
+                    }
+                } else if (!content.isLastQuestion) {
+                    primaryText = stringResource(R.string.action_next_question)
+                    primaryShowArrow = true
+                    onPrimary = onNextOrSkip
+                    showSkip = false
+                } else {
+                    primaryText = stringResource(R.string.action_finish_quiz)
+                    primaryShowArrow = true
+                    onPrimary = onFinish
+                    showSkip = false
+                }
+
+                QuizPlayerBottomBar(
+                    currentIndex = content.currentIndex,
+                    totalQuestions = content.questions.size,
+                    showSkip = showSkip,
+                    skipEnabled = !busy,
+                    onSkip = onNextOrSkip,
+                    primaryText = primaryText,
+                    primaryEnabled = !busy,
+                    primaryShowArrow = primaryShowArrow,
+                    onPrimary = onPrimary,
+                )
+            }
+        },
     ) { innerPadding ->
-        Column(
+        UiStateContent(
+            state = state.contentState,
+            onRetry = onRetryStart,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-        ) {
-            if (content != null && content.questions.isNotEmpty()) {
-                LinearProgressIndicator(
-                    progress = { (content.currentIndex + 1).toFloat() / content.questions.size.toFloat() },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            if (state.isCheckingOrSaving || state.isSubmitting) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            }
-
-            UiStateContent(
-                state = state.contentState,
-                onRetry = onRetryStart,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-            ) { model ->
-                val question = model.currentQuestion ?: return@UiStateContent
+        ) { model ->
+            QuestionTransitionContainer(
+                targetState = model.currentIndex,
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                val question = model.currentQuestion ?: return@QuestionTransitionContainer
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                        .padding(SawalSpacing.screenMargin),
+                    verticalArrangement = Arrangement.spacedBy(SawalSpacing.md),
                 ) {
+                    StatusChip(
+                        kind = StatusChipKind.INFO,
+                        label = stringResource(R.string.label_quiz_kind_open),
+                    )
+
                     if (state.actionError != null) {
                         InlineErrorCard(
                             message = state.actionError.asString(),
@@ -161,22 +205,27 @@ fun OpenQuizPlayerScreen(
                         )
                     }
 
-                    if (question.imagePath != null) {
-                        QuestionImageView(
-                            image = ImageSelection.Remote(question.imagePath),
-                            contentDescription = stringResource(R.string.cd_question_image_preview),
-                            maxHeight = 200.dp,
-                        )
-                    }
-
                     if (!question.body.isNullOrBlank()) {
-                        Text(
+                        FormattedQuestionText(
                             text = question.body,
-                            style = MaterialTheme.typography.titleLarge,
+                            textStyle = MaterialTheme.typography.titleLarge,
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(4.dp))
+                    if (question.imagePath != null) {
+                        SawalCard(
+                            contentPadding = PaddingValues(SawalSpacing.sm),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            QuestionImageView(
+                                image = ImageSelection.Remote(question.imagePath),
+                                contentDescription = stringResource(R.string.cd_question_image_preview),
+                                maxHeight = 200.dp,
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(SawalSpacing.xs))
 
                     question.options.forEachIndexed { idx, opt ->
                         PlayerOptionCard(
@@ -185,56 +234,23 @@ fun OpenQuizPlayerScreen(
                             selected = model.selectedOptionId == opt.id,
                             locked = model.isCurrentLocked,
                             feedback = model.checkFeedback,
-                            enabled = !model.isCurrentLocked && !state.isCheckingOrSaving && !state.isSubmitting,
+                            enabled = !model.isCurrentLocked && !busy,
                             onClick = { onSelectOption(opt.id) },
                         )
                     }
 
-                    if (model.isCurrentLocked) {
+                    AnimatedVisibility(
+                        visible = model.isCurrentLocked,
+                        enter = if (SawalTheme.motionPolicy.animationsEnabled) {
+                            expandVertically(tween(MotionTokens.DURATION_MEDIUM_MS)) + fadeIn()
+                        } else {
+                            fadeIn(tween(0))
+                        },
+                    ) {
                         FeedbackCard(feedback = model.checkFeedback)
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    val busy = state.isCheckingOrSaving || state.isSubmitting
-                    if (!model.isCurrentLocked) {
-                        if (model.showCheckPrimaryButton) {
-                            PrimaryButton(
-                                text = stringResource(R.string.action_check_answer),
-                                onClick = onCheckAnswer,
-                                modifier = Modifier.fillMaxWidth(),
-                                enabled = !busy,
-                            )
-                        } else if (model.showSkipButton) {
-                            SecondaryButton(
-                                text = stringResource(R.string.action_skip_question),
-                                onClick = onNextOrSkip,
-                                modifier = Modifier.fillMaxWidth(),
-                                enabled = !busy,
-                            )
-                        } else if (model.showFinishButtonWhenUnchecked) {
-                            SecondaryButton(
-                                text = stringResource(R.string.action_finish_quiz),
-                                onClick = onFinish,
-                                modifier = Modifier.fillMaxWidth(),
-                                enabled = !busy,
-                            )
-                        }
-                    } else if (!model.isLastQuestion) {
-                        PrimaryButton(
-                            text = stringResource(R.string.action_next_question),
-                            onClick = onNextOrSkip,
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = !busy,
-                        )
-                    } else {
-                        PrimaryButton(
-                            text = stringResource(R.string.action_finish_quiz),
-                            onClick = onFinish,
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = !busy,
-                        )
-                    }
+                    Spacer(modifier = Modifier.height(SawalSpacing.sm))
                 }
             }
         }
@@ -263,6 +279,7 @@ private fun PlayerOptionCard(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
+    val neo = SawalTheme.neo
     val isCorrectOpt = feedback != null && option.id in feedback.correctOptionIds
     val isWrongChosen = feedback != null && selected && !feedback.isCorrect
     val optionState = when {
@@ -272,14 +289,27 @@ private fun PlayerOptionCard(
         else -> OptionCardState.NEUTRAL
     }
     val letter = ('A' + index).toString()
+    val displayText = option.body?.takeIf { it.isNotBlank() }
+        ?: stringResource(R.string.option_image_only_fallback, letter)
+    val textColor = when (optionState) {
+        OptionCardState.CORRECT, OptionCardState.SELECTED -> neo.onLime
+        OptionCardState.WRONG -> neo.onCoralSurface
+        OptionCardState.NEUTRAL -> MaterialTheme.colorScheme.onSurface
+    }
 
     OptionCard(
         letter = letter,
-        text = option.body?.takeIf { it.isNotBlank() }
-            ?: stringResource(R.string.option_image_only_fallback, letter),
+        text = displayText,
         state = optionState,
         onClick = onClick,
         enabled = enabled,
+        textContent = {
+            FormattedQuestionText(
+                text = displayText,
+                textStyle = MaterialTheme.typography.bodyLarge,
+                textColor = textColor,
+            )
+        },
         imageContent = if (option.imagePath != null) {
             {
                 QuestionImageView(
@@ -296,43 +326,43 @@ private fun PlayerOptionCard(
 
 @Composable
 private fun FeedbackCard(feedback: CheckAnswerResult?) {
+    val neo = SawalTheme.neo
     val containerColor = when {
         feedback == null -> MaterialTheme.colorScheme.surfaceVariant
-        feedback.isCorrect -> MaterialTheme.colorScheme.primaryContainer
-        else -> MaterialTheme.colorScheme.errorContainer
+        feedback.isCorrect -> neo.lime
+        else -> neo.coralSurface
     }
     val textColor = when {
-        feedback == null -> MaterialTheme.colorScheme.onSurfaceVariant
-        feedback.isCorrect -> MaterialTheme.colorScheme.onPrimaryContainer
-        else -> MaterialTheme.colorScheme.onErrorContainer
+        feedback == null -> MaterialTheme.colorScheme.onSurface
+        feedback.isCorrect -> neo.onLime
+        else -> neo.onCoralSurface
     }
 
-    Surface(
-        color = containerColor,
-        shape = RoundedCornerShape(12.dp),
+    SawalCard(
+        containerColor = containerColor,
+        border = BorderStroke(neo.borderWidth, neo.border),
+        contentPadding = PaddingValues(SawalSpacing.md),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Text(
+            text = stringResource(
+                when {
+                    feedback == null -> R.string.feedback_saved_answered
+                    feedback.isCorrect -> R.string.feedback_correct
+                    else -> R.string.feedback_wrong
+                },
+            ),
+            style = MaterialTheme.typography.titleMedium,
+            color = textColor,
+        )
+        val explanation = feedback?.explanation?.takeIf { it.isNotBlank() }
+        if (explanation != null) {
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = stringResource(
-                    when {
-                        feedback == null -> R.string.feedback_saved_answered
-                        feedback.isCorrect -> R.string.feedback_correct
-                        else -> R.string.feedback_wrong
-                    },
-                ),
-                style = MaterialTheme.typography.titleMedium,
+                text = "${stringResource(R.string.label_explanation_heading)}: $explanation",
+                style = MaterialTheme.typography.bodyMedium,
                 color = textColor,
             )
-            val explanation = feedback?.explanation?.takeIf { it.isNotBlank() }
-            if (explanation != null) {
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = "${stringResource(R.string.label_explanation_heading)}: $explanation",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = textColor,
-                )
-            }
         }
     }
 }
@@ -351,25 +381,25 @@ private fun OpenQuizPlayerPreview() {
                             AttemptQuestion(
                                 questionId = "q-1",
                                 position = 0,
-                                body = "What is the time complexity of binary search?",
+                                body = "Which of the following is true regarding dynamic memory allocation in C?\n```c\nint *ptr = (int*)malloc(sizeof(int));\nif (ptr == NULL) {\n    printf(\"Memory not allocated.\\n\");\n}\n```",
                                 imagePath = null,
                                 type = QuestionType.SINGLE,
                                 selectedOptionIds = emptyList(),
                                 options = listOf(
-                                    AttemptOption("o-1", "O(log n)", null),
-                                    AttemptOption("o-2", "O(n)", null),
+                                    AttemptOption("o-1", "It allocates memory on the stack at runtime.", null),
+                                    AttemptOption("o-2", "It allocates memory on the heap at runtime.", null),
                                 ),
                             ),
                         ),
                         currentIndex = 0,
-                        selectedOptionId = "o-1",
+                        selectedOptionId = "o-2",
                         isCurrentLocked = true,
                         checkFeedback = CheckAnswerResult(
                             questionId = "q-1",
-                            selectedOptionId = "o-1",
+                            selectedOptionId = "o-2",
                             isCorrect = true,
-                            correctOptionIds = listOf("o-1"),
-                            explanation = "Binary search halves the search space each step.",
+                            correctOptionIds = listOf("o-2"),
+                            explanation = "`malloc` allocates from the heap.",
                         ),
                     ),
                 ),

@@ -1,7 +1,11 @@
 package com.devvardhan.sawal.feature.leaderboard
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,13 +13,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,10 +36,16 @@ import com.devvardhan.sawal.R
 import com.devvardhan.sawal.core.designsystem.EmptyState
 import com.devvardhan.sawal.core.designsystem.SawalCard
 import com.devvardhan.sawal.core.designsystem.SawalScaffold
+import com.devvardhan.sawal.core.designsystem.SawalSpacing
 import com.devvardhan.sawal.core.designsystem.SawalTheme
 import com.devvardhan.sawal.core.designsystem.SawalTopBar
 import com.devvardhan.sawal.core.designsystem.SawalTopBarAction
+import com.devvardhan.sawal.core.designsystem.StatusChip
+import com.devvardhan.sawal.core.designsystem.StatusChipKind
 import com.devvardhan.sawal.core.designsystem.UiStateContent
+import com.devvardhan.sawal.core.designsystem.motion.MotionTokens
+import com.devvardhan.sawal.core.designsystem.motion.NeoConfettiBurst
+import com.devvardhan.sawal.core.designsystem.motion.staggeredFadeUp
 import com.devvardhan.sawal.core.time.CountdownFormatter
 import com.devvardhan.sawal.core.ui.UiState
 import com.devvardhan.sawal.domain.model.LeaderboardEntry
@@ -119,75 +127,174 @@ fun LeaderboardScreen(
                     .fillMaxWidth()
                     .weight(1f),
             ) { data ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    if (state.actionError != null) {
-                        InlineErrorCard(
-                            message = state.actionError.asString(),
-                            isNoInternet = state.actionNoInternet,
-                            onRetry = onRefresh,
-                        )
-                    }
+                val ownEntry = data.currentUserId?.let { uid ->
+                    data.entries.firstOrNull { it.userId == uid }
+                }
+                val isFirstPlace = ownEntry?.rank == 1L
+                Box(modifier = Modifier.fillMaxSize()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        if (state.actionError != null) {
+                            InlineErrorCard(
+                                message = state.actionError.asString(),
+                                isNoInternet = state.actionNoInternet,
+                                onRetry = onRefresh,
+                            )
+                        }
 
-                    if (data.showNotRankedBanner) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            shape = MaterialTheme.shapes.medium,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.leaderboard_not_ranked_note),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.padding(12.dp),
-                            )
-                        }
-                    }
-
-                    when {
-                        data.visibility == LeaderboardVisibility.HIDDEN -> {
-                            EmptyState(
-                                title = stringResource(R.string.leaderboard_title),
-                                message = stringResource(R.string.leaderboard_hidden_message),
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        data.entries.isEmpty() -> {
-                            EmptyState(
-                                title = stringResource(R.string.leaderboard_title),
-                                message = stringResource(R.string.leaderboard_empty_message),
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        else -> {
-                            if (data.isPollingStopped) {
+                        if (data.showNotRankedBanner) {
+                            SawalCard(
+                                containerColor = SawalTheme.neo.amber,
+                                contentPadding = PaddingValues(SawalSpacing.md),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
                                 Text(
-                                    text = stringResource(R.string.leaderboard_polling_paused),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    text = stringResource(R.string.leaderboard_not_ranked_note),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = SawalTheme.neo.onAmber,
                                 )
                             }
-                            LazyColumn(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                items(
-                                    items = data.entries,
-                                    key = { "${it.rank}-${it.userId ?: it.displayName ?: it.submittedAt}" },
-                                ) { entry ->
-                                    val isOwn = data.currentUserId != null && entry.userId == data.currentUserId
-                                    LeaderboardRowCard(entry = entry, isOwnRow = isOwn)
+                        }
+
+                        when {
+                            data.visibility == LeaderboardVisibility.HIDDEN -> {
+                                EmptyState(
+                                    title = stringResource(R.string.leaderboard_title),
+                                    message = stringResource(R.string.leaderboard_hidden_message),
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                            data.entries.isEmpty() -> {
+                                EmptyState(
+                                    title = stringResource(R.string.leaderboard_title),
+                                    message = stringResource(R.string.leaderboard_empty_message),
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                            else -> {
+                                if (data.isPollingStopped) {
+                                    Text(
+                                        text = stringResource(R.string.leaderboard_polling_paused),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
                                 }
-                                item { Spacer(modifier = Modifier.height(12.dp)) }
+                                if (ownEntry != null && ownEntry.rank > 3L) {
+                                    LeaderboardRowCard(entry = ownEntry, isOwnRow = true)
+                                }
+                                LazyColumn(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    val podiumEntries = data.entries.take(3)
+                                    if (podiumEntries.isNotEmpty()) {
+                                        item(key = "podium") {
+                                            LeaderboardPodium(
+                                                topEntries = podiumEntries,
+                                                currentUserId = data.currentUserId,
+                                            )
+                                        }
+                                    }
+                                    val remaining = data.entries.drop(3)
+                                    itemsIndexed(
+                                        items = remaining,
+                                        key = { _, it -> "${it.rank}-${it.userId ?: it.displayName ?: it.submittedAt}" },
+                                    ) { idx, entry ->
+                                        val isOwn = data.currentUserId != null && entry.userId == data.currentUserId
+                                        LeaderboardRowCard(
+                                            entry = entry,
+                                            isOwnRow = isOwn,
+                                            modifier = Modifier.staggeredFadeUp(idx),
+                                        )
+                                    }
+                                    item { Spacer(modifier = Modifier.height(12.dp)) }
+                                }
                             }
                         }
                     }
+                    NeoConfettiBurst(trigger = isFirstPlace)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LeaderboardPodium(
+    topEntries: List<LeaderboardEntry>,
+    currentUserId: String?,
+) {
+    val neo = SawalTheme.neo
+    val animationsEnabled = SawalTheme.motionPolicy.animationsEnabled
+    val first = topEntries.getOrNull(0)
+    val second = topEntries.getOrNull(1)
+    val third = topEntries.getOrNull(2)
+    val ordered = listOfNotNull(second, first, third)
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = SawalSpacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(SawalSpacing.sm),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        ordered.forEach { entry ->
+            val targetHeight = when (entry.rank) {
+                1L -> 136.dp
+                2L -> 112.dp
+                else -> 96.dp
+            }
+            val heightScale by animateFloatAsState(
+                targetValue = 1f,
+                animationSpec = if (animationsEnabled) tween(MotionTokens.DURATION_SLOW_MS) else tween(0),
+                label = "podium_rise",
+            )
+            val isOwn = currentUserId != null && entry.userId == currentUserId
+            val bg = when (entry.rank) {
+                1L -> neo.lime
+                2L -> neo.purple
+                else -> MaterialTheme.colorScheme.surface
+            }
+            val fg = when (entry.rank) {
+                1L -> neo.onLime
+                2L -> neo.onPurple
+                else -> MaterialTheme.colorScheme.onSurface
+            }
+
+            SawalCard(
+                containerColor = bg,
+                contentPadding = PaddingValues(SawalSpacing.sm),
+                modifier = Modifier
+                    .weight(1f)
+                    .height(targetHeight * heightScale),
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = "#${entry.rank}${if (isOwn) " ★" else ""}",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = fg,
+                    )
+                    Text(
+                        text = entry.displayName?.takeIf { it.isNotBlank() } ?: "#${entry.rank}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = fg,
+                        maxLines = 2,
+                    )
+                    Text(
+                        text = "${entry.score}/${entry.total}",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = fg,
+                    )
                 }
             }
         }
@@ -198,14 +305,14 @@ fun LeaderboardScreen(
 private fun LeaderboardRowCard(
     entry: LeaderboardEntry,
     isOwnRow: Boolean,
+    modifier: Modifier = Modifier,
 ) {
+    val neo = SawalTheme.neo
+    val bg = if (isOwnRow) neo.lime else MaterialTheme.colorScheme.surface
+    val fg = if (isOwnRow) neo.onLime else MaterialTheme.colorScheme.onSurface
     SawalCard(
-        modifier = Modifier.fillMaxWidth(),
-        containerColor = if (isOwnRow) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceVariant
-        },
+        modifier = modifier.fillMaxWidth(),
+        containerColor = bg,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -215,11 +322,7 @@ private fun LeaderboardRowCard(
             Text(
                 text = "#${entry.rank}",
                 style = MaterialTheme.typography.titleMedium,
-                color = if (isOwnRow) {
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                } else {
-                    MaterialTheme.colorScheme.primary
-                },
+                color = fg,
             )
             Column(modifier = Modifier.weight(1f)) {
                 Row(
@@ -229,24 +332,13 @@ private fun LeaderboardRowCard(
                     Text(
                         text = entry.displayName?.takeIf { it.isNotBlank() } ?: "#${entry.rank}",
                         style = MaterialTheme.typography.titleSmall,
-                        color = if (isOwnRow) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        },
+                        color = fg,
                     )
                     if (isOwnRow) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.primary,
-                            shape = RoundedCornerShape(6.dp),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.leaderboard_you_badge),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                            )
-                        }
+                        StatusChip(
+                            kind = StatusChipKind.INFO,
+                            label = stringResource(R.string.leaderboard_you_badge),
+                        )
                     }
                 }
                 Text(

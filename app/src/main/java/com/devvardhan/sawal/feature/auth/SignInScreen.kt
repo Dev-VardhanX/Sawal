@@ -1,6 +1,7 @@
 package com.devvardhan.sawal.feature.auth
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,10 +47,12 @@ import com.devvardhan.sawal.core.designsystem.SawalScaffold
 import com.devvardhan.sawal.core.designsystem.SawalSpacing
 import com.devvardhan.sawal.core.designsystem.SawalTextField
 import com.devvardhan.sawal.core.designsystem.SawalTheme
+import com.devvardhan.sawal.core.designsystem.SawalWordmark
 import com.devvardhan.sawal.core.designsystem.SecondaryButton
 import com.devvardhan.sawal.core.designsystem.StatusChip
 import com.devvardhan.sawal.core.designsystem.StatusChipKind
 import com.devvardhan.sawal.core.designsystem.TertiaryButton
+import com.devvardhan.sawal.core.designsystem.hardShadow
 import com.devvardhan.sawal.core.util.UiText
 import com.devvardhan.sawal.data.auth.AndroidGoogleCredentialClient
 
@@ -107,29 +110,28 @@ fun SignInScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
+            val neo = SawalTheme.neo
+            val badgeShape = RoundedCornerShape(20.dp)
             Box(
                 modifier = Modifier
                     .size(72.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+                    .hardShadow(offset = neo.shadowOffset, color = neo.hardShadow, shape = badgeShape)
+                    .clip(badgeShape)
+                    .background(neo.lime, badgeShape)
+                    .border(neo.borderWidth, neo.border, badgeShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.Filled.School,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = neo.onLime,
                     modifier = Modifier.size(38.dp),
                 )
             }
 
             Spacer(modifier = Modifier.height(SawalSpacing.lg))
 
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-            )
+            SawalWordmark(fontSizeScale = 1.6f)
             Spacer(modifier = Modifier.height(SawalSpacing.xs))
             Text(
                 text = stringResource(R.string.sign_in_tagline),
@@ -177,7 +179,6 @@ fun SignInScreen(
 
             SawalCard(
                 modifier = Modifier.fillMaxWidth(),
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),

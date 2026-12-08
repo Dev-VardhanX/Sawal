@@ -67,39 +67,54 @@ object StudentShareCardRenderer {
         val bitmap = createBitmap(CARD_WIDTH_PX, CARD_HEIGHT_PX)
         val canvas = Canvas(bitmap)
 
-        // Background gradient
-        val bgPaint = Paint().apply {
-            shader = LinearGradient(
-                0f,
-                0f,
-                CARD_WIDTH_PX.toFloat(),
-                CARD_HEIGHT_PX.toFloat(),
-                intArrayOf(Color.rgb(20, 48, 92), Color.rgb(34, 86, 146), Color.rgb(18, 34, 64)),
-                null,
-                Shader.TileMode.CLAMP,
-            )
-        }
-        canvas.drawRect(0f, 0f, CARD_WIDTH_PX.toFloat(), CARD_HEIGHT_PX.toFloat(), bgPaint)
+        val neoInk = Color.rgb(10, 10, 12)
+        val neoBg = Color.rgb(249, 251, 252)
+        val neoLime = Color.rgb(163, 230, 53)
+        val neoPurple = Color.rgb(138, 63, 252)
 
-        // Elevated white inner card
+        // Neo-brutalist off-white background
+        canvas.drawColor(neoBg)
+
+        // Hard shadow behind card
         val cardRect = RectF(64f, 96f, CARD_WIDTH_PX - 64f, CARD_HEIGHT_PX - 96f)
+        val shadowRect = RectF(cardRect).apply { offset(14f, 14f) }
+        val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = neoInk
+            style = Paint.Style.FILL
+        }
+        canvas.drawRoundRect(shadowRect, 40f, 40f, shadowPaint)
+
+        // Bordered white inner card
         val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
             style = Paint.Style.FILL
         }
-        canvas.drawRoundRect(cardRect, 48f, 48f, cardPaint)
+        val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = neoInk
+            style = Paint.Style.STROKE
+            strokeWidth = 8f
+        }
+        canvas.drawRoundRect(cardRect, 40f, 40f, cardPaint)
+        canvas.drawRoundRect(cardRect, 40f, 40f, borderPaint)
 
-        // Brand pill / title
+        // Sawal. wordmark
         val brandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.rgb(26, 75, 140)
-            textSize = 48f
+            color = neoInk
+            textSize = 54f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
-        canvas.drawText(model.appTitle, 128f, 200f, brandPaint)
+        val brandText = model.appTitle
+        canvas.drawText(brandText, 128f, 198f, brandPaint)
+        val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = neoLime
+            textSize = 54f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+        canvas.drawText(".", 128f + brandPaint.measureText(brandText), 198f, dotPaint)
 
         // Subject label
         val subjectPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.rgb(86, 98, 118)
+            color = Color.rgb(66, 71, 82)
             textSize = 36f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
@@ -108,13 +123,13 @@ object StudentShareCardRenderer {
             text = model.subjectName.ifBlank { model.appTitle },
             paint = subjectPaint,
             x = 128f,
-            y = 250f,
+            y = 248f,
             maxWidth = CARD_WIDTH_PX - 256,
         )
 
         // Quiz title
         val quizTitlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.rgb(18, 24, 38)
+            color = neoInk
             textSize = 58f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
@@ -127,16 +142,19 @@ object StudentShareCardRenderer {
             maxWidth = CARD_WIDTH_PX - 256,
         )
 
-        // Score highlight block
+        // Neo lime score highlight block with hard shadow + border
         val scorePanelRect = RectF(128f, 540f, CARD_WIDTH_PX - 128f, 890f)
+        val scoreShadow = RectF(scorePanelRect).apply { offset(10f, 10f) }
+        canvas.drawRoundRect(scoreShadow, 32f, 32f, shadowPaint)
         val scorePanelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.rgb(236, 243, 255)
+            color = neoLime
             style = Paint.Style.FILL
         }
-        canvas.drawRoundRect(scorePanelRect, 36f, 36f, scorePanelPaint)
+        canvas.drawRoundRect(scorePanelRect, 32f, 32f, scorePanelPaint)
+        canvas.drawRoundRect(scorePanelRect, 32f, 32f, borderPaint)
 
         val scoreTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.rgb(20, 62, 122)
+            color = neoInk
             textSize = 132f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             textAlign = Paint.Align.CENTER
@@ -149,7 +167,7 @@ object StudentShareCardRenderer {
         )
 
         val pctPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.rgb(42, 86, 148)
+            color = neoInk
             textSize = 56f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             textAlign = Paint.Align.CENTER
@@ -161,14 +179,17 @@ object StudentShareCardRenderer {
             pctPaint,
         )
 
-        // Rank badge (only if ranked and leaderboard not hidden)
+        // Rank badge (purple pill with border & shadow)
         if (!model.rankLabel.isNullOrBlank()) {
             val rankRect = RectF(260f, 940f, CARD_WIDTH_PX - 260f, 1044f)
+            val rankShadow = RectF(rankRect).apply { offset(8f, 8f) }
+            canvas.drawRoundRect(rankShadow, 52f, 52f, shadowPaint)
             val rankBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.rgb(24, 108, 66)
+                color = neoPurple
                 style = Paint.Style.FILL
             }
             canvas.drawRoundRect(rankRect, 52f, 52f, rankBgPaint)
+            canvas.drawRoundRect(rankRect, 52f, 52f, borderPaint)
 
             val rankTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.WHITE

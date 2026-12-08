@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="sawal_splash_light">#FFF8F9FC</color>
-    <color name="sawal_splash_dark">#FF111318</color>
+    <color name="sawal_splash_light">#FFA3E635</color>
+    <color name="sawal_splash_dark">#FFA3E635</color>
 </resources>
